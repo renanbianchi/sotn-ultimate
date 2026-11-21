@@ -246,8 +246,8 @@ void CreateEntitiesBelow(s16 posY) {
     }
 }
 
-extern u16** DAT_060645e4;
-extern u16** DAT_060645f8;
+extern u16** DAT_060645E4;
+extern u16** DAT_060645F8;
 
 void InitRoomEntities(s32 arg0) {
     Tilemap* tilemap;
@@ -291,8 +291,8 @@ void InitRoomEntities(s32 arg0) {
         arg0++;
     }
     iVar9 = g_CurrentRoom.unk8 * 0x35 + arg0;
-    g_LayoutObjHorizontal = DAT_060645e4[iVar9];
-    g_LayoutObjVertical = DAT_060645f8[iVar9];
+    g_LayoutObjHorizontal = DAT_060645E4[iVar9];
+    g_LayoutObjVertical = DAT_060645F8[iVar9];
     ptrH = g_LayoutObjHorizontal;
     ptrV = g_LayoutObjVertical;
     if (*ptrH != 0xFFFE) {
@@ -305,9 +305,9 @@ void InitRoomEntities(s32 arg0) {
             }
             ptrH += 2;
         }
-        g_LayoutObjHorizontal = (u16*)(ptrH[1] * 0x10000 + ptrH[0]);
+        g_LayoutObjHorizontal = RETAIL_ADDRESS(ptrH[1] * 0x10000 + ptrH[0]);
         ptrV += i * 2 + 2;
-        g_LayoutObjVertical = (u16*)(ptrV[1] * 0x10000 + ptrV[0]);
+        g_LayoutObjVertical = RETAIL_ADDRESS(ptrV[1] * 0x10000 + ptrV[0]);
     }
     tilemap = &g_Tilemap;
     temp = tilemap->scrollX.i.hi;

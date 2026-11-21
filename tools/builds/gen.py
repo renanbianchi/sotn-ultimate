@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import ninja_syntax
 import os
 from pathlib import Path
+import re
 import sys
 import yaml
 
@@ -14,6 +15,8 @@ import yaml
 # useful to avoid adding multiple rules for the same output file
 entries = dict()
 linker_scripts = set()
+
+CMASPSX = "bin/cmaspsx"
 
 extra_cpp_defs = ""
 sotn_progress_report = "SOTN_PROGRESS_REPORT" in os.environ
@@ -42,8 +45,18 @@ def is_hd(ver: str) -> bool:
 
 def is_weapon(ovl_name: str) -> bool:
     return (
-        ovl_name == "weapon" or ovl_name.startswith("w0_") or ovl_name.startswith("w1_")
+        ovl_name == "weapon"
+        or ovl_name == "weapon1"
+        or ovl_name.startswith("w0_")
+        or ovl_name.startswith("w1_")
     )
+
+
+def weapon_hand(ovl_name: str) -> int:
+    if ovl_name == "weapon1":
+        return 1
+    else:
+        return 0
 
 
 def is_servant(ovl_name: str) -> bool:
@@ -104,6 +117,14 @@ class CompilerParams:
     mwcc_opt: str = "-Op"
     aspsx_ver: str = "2.34"
     encoding: str = "sjis"
+
+
+def sotn_str_flags(encoding: str) -> str:
+    if encoding == "sjis":
+        return "--sjis"
+    if encoding == "utf8":
+        return ""
+    raise ValueError(f"Encoding '{encoding}' is not supported")
 
 
 def get_compiler_params(source_file_path: str) -> CompilerParams:
@@ -178,7 +199,7 @@ def add_c_psx(
         rule="psx-cc",
         outputs=output,
         inputs=file_name,
-        implicit=[ld_path],
+        implicit=[ld_path, CMASPSX],
         order_only=[f"src/.assets_build_done_{ver}"],
         variables={
             "version": ver,
@@ -320,7 +341,7 @@ def add_c_psp(
             "cpp_flags": cpp_flags,
             "opt_level": c_params.mwcc_opt,
             "src_dir": os.path.dirname(file_name),
-            "encoding": c_params.encoding,
+            "str_flags": sotn_str_flags(c_params.encoding),
         },
     )
 
@@ -391,12 +412,14 @@ def add_gfx_stage(
     )
 
 
-def add_gfx_weapon(nw: ninja_syntax, ver: str, base_file: str, linker_path: str):
-    ovl_id = os.path.basename(base_file).strip("f_")
+def add_gfx_weapon(
+    nw: ninja_syntax, ver: str, base_file: str, linker_path: str, hand_id: int
+):
+    ovl_id = os.path.basename(base_file).strip("f_").strip("f1_")
     in_file = f"{base_file}.png"
     step_raw = build_path(ver, f"{base_file}.bin")
-    step_elf = build_path(ver, f"weapon/f0_{ovl_id}.elf")
-    step_bin = build_path(ver, f"weapon/f0_{ovl_id}.bin")
+    step_elf = build_path(ver, f"weapon/f{hand_id}_{ovl_id}.elf")
+    step_bin = build_path(ver, f"weapon/f{hand_id}_{ovl_id}.bin")
     nw.build(
         rule="psx-strip",
         outputs=step_bin,
@@ -420,8 +443,7 @@ def add_gfx_weapon(nw: ninja_syntax, ver: str, base_file: str, linker_path: str)
     return step_bin
 
 
-def add_weapon_splat_config(nw: ninja_syntax.Writer, ver: str, splat_config):
-    hand_id = 0  # hardcoded for the time being
+def add_weapon_splat_config(nw: ninja_syntax.Writer, ver: str, splat_config, hand_id):
     platform = str(splat_config["options"]["platform"])
     asset_path = str(splat_config["options"]["asset_path"])
     ld_path = str(splat_config["options"]["ld_script_path"])
@@ -465,34 +487,54 @@ def add_weapon_splat_config(nw: ninja_syntax.Writer, ver: str, splat_config):
             if not sotn_progress_report:
                 weapons.append(
                     add_gfx_weapon(
-                        nw, ver, os.path.join(asset_path, weapon_gfx), ld_path
+                        nw,
+                        ver,
+                        os.path.join(asset_path, weapon_gfx),
+                        ld_path,
+                        hand_id,
                     )
                 )
             continue
         if segment["type"] != "code":
             continue
-        weapon_id = weapon_gfx[2:]
+        weapon_id = re.sub(r"^f\d*_", "", weapon_gfx)
         cpp_flags = f"-DW_{weapon_id} -DWEAPON{hand_id}"
+        needs_w_init = False
         objs = []
         for subsegment in segment["subsegments"]:
             kind = subsegment[1]
+            name = subsegment[2]
             if kind == "data":
-                obj = add_s(nw, ver, f"{asm_path}/data/w_{weapon_id}.data.s", ld_path)
+                obj = add_s(nw, ver, f"{asm_path}/data/{name}.data.s", ld_path)
                 objs.append(obj)
             elif kind == "sbss":
                 obj = add_s(nw, ver, f"{asm_path}/data/w_{weapon_id}.sbss.s", ld_path)
                 objs.append(obj)
             elif kind == "c":
-                obj = add_c(nw, ver, f"{src_path}/w_{weapon_id}.c", ld_path, cpp_flags)
+                obj = add_c(nw, ver, f"{src_path}/{name}.c", ld_path, cpp_flags)
                 objs.insert(0, obj)  # the C file needs to always be linked first
             elif kind == ".data":
+                if name == "left_hand" or name == "right_hand":
+                    obj = add_c(nw, ver, f"{src_path}/{name}.c", ld_path, cpp_flags)
+                    objs.append(obj)  # the C file needs to always be linked first
+                elif name == "w_init":
+                    # this needs to be prepended before all other objects
+                    needs_w_init = True
                 continue
             elif kind == ".rodata":
                 continue
             elif kind == ".bss":
                 continue
+            elif kind == "asm":
+                obj = add_s(nw, ver, f"{asm_path}/{name}.s", ld_path)
+                objs.append(obj)
+                continue
             else:
                 raise Exception(f"unknown subsegment type {kind}")
+        if needs_w_init:
+            obj = add_c(nw, ver, f"{src_path}/w_init.c", ld_path, cpp_flags)
+            # w_init needs to come first because it's the header
+            objs.insert(0, obj)
         if sotn_progress_report:
             continue
         step_elf = build_path(ver, f"weapon/w{hand_id}_{weapon_id}.elf")
@@ -501,6 +543,7 @@ def add_weapon_splat_config(nw: ninja_syntax.Writer, ver: str, splat_config):
             f"-T {undefined_funcs_auto_path}",
             f"-T {undefined_syms_auto_path}",
         ]
+
         nw.build(
             rule="psx-ld",
             outputs=step_elf,
@@ -525,7 +568,7 @@ def add_weapon_splat_config(nw: ninja_syntax.Writer, ver: str, splat_config):
         return
     nw.build(
         rule="concat",
-        outputs=build_path(ver, f"WEAPON0.BIN"),
+        outputs=build_path(ver, f"WEAPON{hand_id}.BIN"),
         inputs=weapons,
     )
 
@@ -578,7 +621,7 @@ def add_splat_config(nw: ninja_syntax.Writer, ver: str, file_name: str):
     # the bespoke builder below. PSP ships each weapon as its own w0_/w1_
     # overlay, so those go through the generic overlay path instead.
     if not is_psp(ver) and is_weapon(ovl_name):
-        add_weapon_splat_config(nw, ver, splat_config)
+        add_weapon_splat_config(nw, ver, splat_config, weapon_hand(ovl_name))
         return
     target_path = str(splat_config["options"]["target_path"])
     asset_path = str(splat_config["options"]["asset_path"])
@@ -835,6 +878,16 @@ with open(build_ninja, "w") as f:
     nw = ninja_syntax.Writer(f)
 
     nw.rule(
+        "host-cc",
+        command="cc -O2 -Wall -Werror -static -s -o $out $in",
+        description="host cc $in",
+    )
+    nw.build(
+        rule="host-cc",
+        outputs=CMASPSX,
+        inputs="tools/builds/cmaspsx.c",
+    )
+    nw.rule(
         "splat",
         # 'touch' circumnavigates a bug where splat would not update the
         # mtime of the linker script if it is already up-to-date.
@@ -849,11 +902,10 @@ with open(build_ninja, "w") as f:
     cpp_defs = f"-Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_$version -DSOTN_STR"
     cc_command = (
         "VERSION=$version"
-        f" mipsel-linux-gnu-cpp $cpp_flags -MMD -MF $out.d -lang-c -Iinclude -Iinclude/psxsdk -undef -Wall -fno-builtin {cpp_defs} {extra_cpp_defs} $in"
-        " | tools/sotn_str/target/release/sotn_str process"
-        " | iconv --from-code=UTF-8 --to-code=Shift-JIS"
+        f" cpp -nostdinc $cpp_flags -MMD -MF $out.d -lang-c -Iinclude -Iinclude/psxsdk -undef -Wall -fno-builtin {cpp_defs} {extra_cpp_defs} $in"
+        " | tools/sotn_str/target/release/sotn_str process --sjis"
         " | bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet -mcpu=3000 -fgnu-linker -mgas -gcoff $cc_flags"
-        " | python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=$aspsx_ver"
+        f" | {CMASPSX} $aspsx_ver"
         " | mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -o $out"
     )
     nw.rule(
@@ -898,8 +950,7 @@ with open(build_ninja, "w") as f:
         "psp-cc",
         command=(
             "VERSION=$version"
-            " tools/sotn_str/target/release/sotn_str process -p -f $in"
-            " | iconv --from-code=UTF-8 --to-code=$encoding"
+            " tools/sotn_str/target/release/sotn_str process -p -f $in $str_flags"
             f" | bin/mw -o $out {extra_mw_flags}"
             " --mwcc-path bin/mwccpsp.exe --use-wibo --wibo-path bin/wibo --as-path tools/pspas/target/release/pspas"
             " --asm-dir asm/pspeu --macro-inc-path include/macro.inc "
@@ -974,7 +1025,12 @@ with open(build_ninja, "w") as f:
     )
     actual_version = os.getenv("VERSION")
     if not actual_version:
-        actual_version = "us,hd,pspeu"
+        optional = {"jp10", "jp11", "jp12", "usproto", "eu", "hk"}
+        actual_version = ",".join(
+            v
+            for v in "us,hd,jp10,jp11,jp12,usproto,eu,hk,pspeu".split(",")
+            if v not in optional or os.path.isdir(f"disks/{v}")
+        )
     for version in actual_version.split(","):
         nw.build(
             rule="assets-extract",

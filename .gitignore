@@ -79,3 +79,5 @@ mods/sotn-ultimate/tools/prs_ps1_tiles/*.png
 /mods/sotn-ultimate/include/mod_ptbr_sel.h
 /mods/sotn-ultimate/include/mod_ptbr_names.h
 mod_ptbr_script.h
+/config/saturn/weapon/*.ld
+/config/saturn/weapon/*.gen.txt

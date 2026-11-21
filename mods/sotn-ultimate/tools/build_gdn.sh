@@ -36,12 +36,11 @@ for o in $objs; do
         -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips -Dpsx \
         -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C -DLANGUAGE_C \
         -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR "$src" |
-        tools/sotn_str/target/release/sotn_str process |
-        iconv --from-code=UTF-8 --to-code=Shift-JIS |
+        tools/sotn_str/target/release/sotn_str process --sjis |
         bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse -fpcc-struct-return \
             -fcommon -fverbose-asm -msoft-float -g -quiet -mcpu=3000 -fgnu-linker -mgas \
             -gcoff -O2 |
-        python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+        bin/cmaspsx 2.34 |
         mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -o "$o"
 done
 

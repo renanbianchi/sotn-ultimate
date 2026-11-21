@@ -142,7 +142,7 @@ SPILL_C = {
     "mar": "src/boss/mar/cutscene.c",
     "bo2": "src/boss/bo2/e_cutscene_dialogue.c",
     "bo5": "src/boss/bo5/e_cutscene_dialogue.c",
-    "bo6": "src/boss/bo6/cutscene.c",
+    "bo6": "src/boss/bo6/e_cutscene_dialogue.c",
     "rbo2": "src/boss/rbo2/e_cutscene_dialogue.c",
     "rbo6": "src/boss/rbo6/e_cutscene_dialogue.c",
 }

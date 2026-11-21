@@ -13,99 +13,20 @@ segments:
     vram:  0x06004080
     subalign: 4
     subsegments:
-      - start: 0x0
-        type: c
-        file: zero
-        end: 0x57
-        function_ranges:
-          - [0x0, 0x56]
+      - [0x0, c, zero]
+      - [0x2268, text, zero]
+      - [0x2278, c, zero]
+      - [0x23C8, text, zero]
+      - [0x23F0, c, zero]
 
-      - start: 0x58
-        type: c
-        file: zero
-        end: 0xA5C3
-        function_ranges:
-          - [0x0768, 0x07C2]
-          - [0x0806, 0x0874]
-          - [0x08A4, 0x08A4]
-          - [0x09C6, 0x09E2]
-          - [0x09F4, 0x09F4]
-          - [0x40DC, 0x4110]
-          - [0x411C, 0x419C]
-          - [0x4BAC, 0x4C5E]
-          - [0x4C84, 0x4E3C]
-          - [0x4E68, 0x4F4C]
-          - [0x4F90, 0x4FCC]
-          # entry hints
-          - [0x8AA0, 0x8AA0]
-          - [0x9C24, 0x9C24]
+      - [0x2EFE, c, zero_0]
 
-      - start: 0xA5C4
-        type: data
-        file: zero
-        end: 0xADE4
-
-      - start: 0xADE5
-        type: c
-        file: zero
-        end: 0xae07
-
-      # ratan2
-      - start: 0xae08
-        type: c
-        file: zero
-        end: 0xaf3b
-
-      - start: 0xaf3c
-        type: data
-        file: zero
-        end: 0xb73b
-
-      - start: 0xb73c
-        type: c
-        file: zero
-        end: 0xb893
-        function_ranges:
-          - [0xB73C, 0xB79A]
-          - [0xB79C, 0xB7FA]
-          - [0xB7FC, 0xB892]
-
-      # squareroot12
-      - start: 0xB894
-        type: c
-        file: zero
-        end: 0xb8eb
-
-      - start: 0xb8ec
-        type: c
-        file: zero
-        end: 0xbf37
-
-      # DestroyEntity
-      - start: 0xBf38
-        type: c
-        file: zero
-        end: 0xbf87
-
-      # before DGFS
-      - start: 0xbf88
-        type: c
-        file: zero
-        end: 0xD1F7
-
-      # bug
-      - start: 0xD1F8
-        type: c
-        file: zero
-        end: 0xD9EB
-        function_ranges:
-          - [0xD1F8, 0xD9EA]
-
-      - start: 0xD9EC
+      - start: 0xD040
         type: c
         file: zero_1
         end: 0x14647
         function_ranges:
+          - [0xD1F8, 0xD9EA]
           - [0xF4B8, 0xF942]
           - [0xF944, 0x103A2]
           - [0x1052C, 0x1052C]
@@ -234,10 +155,15 @@ segments:
           - [0x29408, 0x29422]
 
       # CDC
-      - start: 0x29424
-        type: c
-        file: lib/cdc
-        end: 0x2B4CF
+      - [0x29424, c, lib/cdc/cdc_drv]
+      - [0x2963C, c, lib/cdc/cdc_cmn]
+      - [0x29C44, c, lib/cdc/cdc_reg]
+      - [0x2A180, c, lib/cdc/cdc_cfs]
+      - [0x2A434, c, lib/cdc/cdc_bio]
+      - [0x2A828, c, lib/cdc/cdc_sel]
+      - [0x2ACF4, c, lib/cdc/cdc_bif]
+      - [0x2B0E4, c, lib/cdc/cdc_dev]
+      - [0x2B208, c, lib/cdc/cdc_sub]
 
       # MTH_FIXD.SRC
       - start: 0x2B4D0
@@ -304,12 +230,27 @@ segments:
       - start: 0x2CB74
         type: c
         file: lib/sys
-        end: 0x369FB
+        end: 0x34949
+
+      - start: 0x3494A
+        type: .data
+        file: zero/zero_data_0
+        end: 0x349CB
+
+      - start: 0x349CC
+        type: .data
+        file: zero_0
+        end: 0x34C03
+
+      - start: 0x34C04
+        type: .data
+        file: zero/zero_data
+        end: 0x369BF
 
       # 68k sound driver
-      - start: 0x369FC
-        type: .text
-        file: lib/sys
+      - start: 0x369C0
+        type: .data
+        file: lib/sound_driver
         end: 0x3D1EF
 
       # post-SYS
@@ -335,7 +276,8 @@ segments:
       - [0x43620, .data, zero/fontmap]
       - [0x43798, .data, zero/stgfiles]
       - [0x44140, .data, zero/sysflag]
-      - [0x44144, .data, lib/spr/spr_data]
+      - [0x44144, .data, lib/spr/spr_1c]
+      - [0x44178, .data, lib/spr/spr_slv]
 
       # SYS vars
       - start: 0x44184
@@ -345,5 +287,9 @@ segments:
 
       - start: 0x44540
         type: .data
-        file: lib/sys_bss
+        file: zero/workbuf
         end: 0x4C560
+
+      - [0x4C560, .bss, zero/bss_0]
+      - [0x4C5F4, .bss, zero_0]
+      - [0x53630, .bss, zero/bss]

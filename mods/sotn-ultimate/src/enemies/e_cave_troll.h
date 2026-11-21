@@ -1,11 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Cave Troll (RNO4 unk_55D5C.c: func_us_801D5E90 and its two helpers),
 // for the Saturn port's Hell Garden. RNO4 keeps its own (partly INCLUDE_ASM)
-// copy; this one has StepTowards from step_towards.h, RNO4's data (US
+// copy; this one has its own StepTowards (upstream's former
+// src/st/step_towards.h, now kept by each user), RNO4's data (US
 // RNO4.BIN 0x80182344-0x801823E9) and func_us_801D6B8C in C.
 // Needs: E_CAVE_TROLL, E_CAVE_TROLL_BEAM, E_CAVE_TROLL_GLOW, E_EXPLOSION and
 // the EInits g_EInitCaveTroll, g_EInitCaveTrollBeam, g_EInitCaveTrollGlow.
-#include "../../../../src/st/step_towards.h"
+static bool StepTowards(s16* val, s32 target, s32 step) {
+    if (abs(*val - target) < step) {
+        *val = target;
+        return true;
+    }
+    if (*val > target) {
+        *val -= step;
+    }
+    if (*val < target) {
+        *val += step;
+    }
+    return false;
+}
 
 extern EInit g_EInitCaveTroll;
 extern EInit g_EInitCaveTrollBeam;
@@ -527,7 +540,7 @@ void EntityCaveTrollBeam(Entity* self) {
     }
 
     ent = self->ext.et_801D68E0.unk9C;
-#if defined(VERSION_PSP) || defined(FIX_UB)
+#if TARGET == TARGET_PSP || defined(FIX_UB)
     // Non-PSX versions fix a null pointer here
     if (ent != NULL) {
 #else

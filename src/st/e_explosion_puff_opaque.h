@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "stage.h"
 
-#ifdef VERSION_PSP
-extern s32 E_ID(EXPLODE_PUFF_OPAQUE);
-#endif
-
 extern EInit g_EInitParticle;
 
 static u8 puff_anim_one[] = {
@@ -22,33 +18,18 @@ static EntityConfig puff_config[] = {
     PUFF_PARAMS_3,
 };
 
-void CreateExplosionPuff() {
-    Entity* puff;
-    s32 rand3 = Random() & 3; // Random puff style 0, 1, 2
-    s16 initAngle = ((Random() & 0xF) << 8) - ROT(180);
-    s32 i;
-
-    for (i = 0; i < 6; i++) {
-        puff = AllocEntity(&g_Entities[224], &g_Entities[256]);
-        if (puff != NULL) {
-            CreateEntityFromEntity(
-                E_ID(EXPLODE_PUFF_OPAQUE), g_CurrentEntity, puff);
-            puff->params = 2;
-            puff->ext.opaquePuff.speed = 6 - i;
-            puff->ext.opaquePuff.angle = initAngle;
-            puff->ext.opaquePuff.puffStyle = rand3;
-        }
-    }
-}
+#include "create_explosion_puff.h"
 
 void EntityExplosionPuffOpaque(Entity* self) {
     EntityConfig* obj;
-#if defined(STAGE_IS_NZ1) || defined(STAGE_IS_RNZ1) ||                         \
-    defined(STAGE_IS_RLIB) || defined(STAGE_IS_GDN)
+#if defined(STAGE_IS_NZ1) || defined(STAGE_IS_RNZ1) || defined(STAGE_IS_GDN)
     s16 rotate;
 #endif
     s32 params;
     s32 speed;
+#if defined(STAGE_IS_RLIB)
+    s16 rotate;
+#endif
 
     switch (self->step) {
     case 0:
@@ -185,8 +166,8 @@ void EntityExplosionPuffOpaque(Entity* self) {
             self->facingLeft = Random() & 1;
             self->drawFlags |= ENTITY_SCALEX;
             self->scaleX = 0xC0;
-            rotate = self->rotate - ROT(90);
             self->drawFlags |= ENTITY_ROTATE;
+            rotate = self->rotate - ROT(90);
             self->velocityX = rcos(rotate) * FIX(0.875) >> 0xC;
             self->velocityY = rsin(rotate) * FIX(0.875) >> 0xC;
             self->step_s++;

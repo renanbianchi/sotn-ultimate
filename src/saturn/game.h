@@ -73,8 +73,8 @@ typedef enum {
 
 /* Declarations moved here by tools/saturn/move_declarations.py */
 void func_0606F1C8(Entity* entity);
-void func_0606C594(void);
-void func_0606C774(void);
+void func_0606C594(s32 arg0);
+void func_0606C774(u16 layoutId);
 s32 func_06074470(void);
 void func_0606C064(void);
 void func_0606BEE4(void);
@@ -191,15 +191,15 @@ void UpdateEquipStatBonuses(void);
 extern void SyncSpriteObjectPos(Entity* self);
 extern u32* d_06086250;
 extern u32* d_06086234;
-s32 func_0606F21C(s32 eventId, s32 action);
-extern s32 func_0606F328(s32 arg0);
+s32 TimeAttackController(s32 eventId, s32 action);
+extern s32 func_800FD664(s32 arg0);
 // GetSpellDef / func_800FE3C4
 s32 func_0606F59C(SpellDef* spell, s32 id);
 s32 func_0606FC80(SubweaponDef* subwpn, s16 subweaponId, s16 useHearts);
 // func_06078700 and GetMenuItemName
 void func_06078700(u8* dst, s8* text, s32 nChars);
-s8* func_06078748(s32 id);
-extern s8* DAT_06085DCC[];
+char* GetMenuItemName(s32 id);
+extern const char* g_StatusMenuLabelPointers[];
 extern Primitive g_PrimBuf[];
 extern PlayerHud g_PlayerHud;
 extern RelicDesc g_RelicDefs[];
@@ -216,18 +216,18 @@ extern s32 D_80137960;
 extern Accessory g_AccessoryDefs[];
 extern SpellDef g_SpellDefs[];
 extern Equipment g_EquipDefs[];
-extern void func_06079BB4(Entity* self);
 extern s32 DAT_06086134;
 extern s32 DAT_06086130;
-extern s32 DAT_0608612c;
+extern s32 DAT_0608612C;
 extern s32 DAT_06086128;
 extern u8 DAT_0608FFF8[];
 extern s16 g_SineTable[];
 void CreateEntityFromEntity(u16 entityId, Entity* source, Entity* entity);
 extern s32 DAT_06086390;
-extern SpritePart g_SpritePartPool[SPRITE_PART_MAX];       /* 0x0608D7F8 */
-extern SpriteObject g_SpriteObjectPool[SPRITE_OBJECT_MAX]; /* 0x0608AFF8 */
-s32 func_0606F378(s32 arg0);
+extern SpritePart g_SpritePartPool[SPRITE_PART_MAX]; /* 0x0608D7F8 */
+extern SpriteObject g_SpriteObjectPool[SPRITE_OBJECT_MAX];
+u8* GetRoomLoadDefTable(u16 arg0);
+s32 func_800FD6C4(EquipKind equipTypeFilter);
 
 extern s32 DAT_0605D7F4;
 extern s32 DAT_0605D7FC;

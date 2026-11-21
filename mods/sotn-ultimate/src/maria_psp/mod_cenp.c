@@ -4,7 +4,7 @@
 // which src/dra/cd.c loads instead of CEN.BIN when the select screen's
 // Alucard panel has "Maria boss: PSP" (MOD_MARIA_BOSS_PSP()).
 //
-// The PSP boss (src/st/cen_psp/e_maria*.c) is a copy of her player engine
+// The PSP boss (src/st/cen/e_maria_*.c) is a copy of her player engine
 // that its fight logic drives with simulated pad input; it is compiled with
 // mipsel gcc as MARIA2.BIN's src/maria is
 // (mods/sotn-ultimate/tools/build_cenp.sh) and linked after CEN's own code.

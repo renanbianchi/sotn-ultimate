@@ -1252,7 +1252,7 @@ void EntityBatFireball(Entity* self) {
         func_8011A328(self, 9);
         self->hitboxWidth = 4;
         self->hitboxHeight = 8;
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         break;
     case 1:
@@ -1505,7 +1505,7 @@ void EntitySubwpnReboundStone(Entity* self) {
         func_8011A290(self);
         self->hitboxWidth = 4;
         self->hitboxHeight = 4;
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         CheckCollision(self->posX.i.hi, self->posY.i.hi, &collider, 0);
         if (collider.effects & EFFECT_SOLID) {
             self->ext.reboundStone.unk84 = 4;
@@ -1808,7 +1808,7 @@ void EntitySubwpnThrownVibhuti(Entity* self) {
             prim = prim->next;
         }
         PlaySfx(SFX_WEAPON_SWISH_C);
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         break;
     case 1:
@@ -1951,7 +1951,7 @@ void EntitySubwpnAgunea(Entity* self) {
         SetSpeedX(FIX(6));
         PlaySfx(SFX_WEAPON_SWISH_C);
         CreateEntFactoryFromEntity(self, FACTORY(BP_BLINK_WHITE, 0x52), 0);
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         break;
     case 1:
@@ -2529,7 +2529,7 @@ void EntitySummonSpirit(Entity* self) {
         self->ext.summonspirit.spawnTimer = 10;
         func_80118C28(13);
         self->step++;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         func_psp_0891B0DC(0, 0);
 #endif
         return;
@@ -2561,7 +2561,7 @@ void EntitySummonSpirit(Entity* self) {
         prim->y1 = prim->y0 = selfY - 0x20;
         prim->y2 = prim->y3 = selfY + 0x1F;
         D_80138424.x = prim->x0;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
         if (g_CurrentBuffer->disp.disp.x == 0) {
             D_80138424.x += 0x100;
         }

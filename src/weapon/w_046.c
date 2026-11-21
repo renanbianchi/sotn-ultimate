@@ -181,11 +181,9 @@ static s32 D_146000_8017AC10[] = {
 static u16* g_WeaponCluts[] = {
     (u16*)pal_0, (u16*)pal_2, D_146000_8017A670, (u16*)pal_1};
 
-static s32 g_HandId = HAND_ID;
-
 #include "shared.h"
 
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     Primitive* prim;
     s16 angle;
     s16 baseX, baseY;
@@ -247,16 +245,16 @@ static void EntityWeaponAttack(Entity* self) {
             self->hitboxHeight = 20;
             self->hitboxOffY = -5;
         }
-        self->ext.weapon.unk82 = 20;
+        self->ext.weapon.angSpd = 20;
         if (self->facingLeft) {
-            self->ext.weapon.unk82 = -20;
+            self->ext.weapon.angSpd = -20;
         }
-        self->ext.weapon.unk80 = -5;
+        self->ext.weapon.angle = -5;
         if (g_Player.status & PLAYER_STATUS_CROUCH) {
-            self->ext.weapon.unk80 = 11;
+            self->ext.weapon.angle = 11;
         }
-        self->posX.i.hi = self->posX.i.hi + self->ext.weapon.unk82;
-        self->posY.i.hi = self->posY.i.hi + self->ext.weapon.unk80;
+        self->posX.i.hi = self->posX.i.hi + self->ext.weapon.angSpd;
+        self->posY.i.hi = self->posY.i.hi + self->ext.weapon.angle;
         DestroyEntityWeapon(true);
         self->ext.factory.unk84 = 0;
         if (!temp) {
@@ -294,8 +292,8 @@ static void EntityWeaponAttack(Entity* self) {
     }
 
     temp_s5 = self->ext.timer.t;
-    baseX = PLAYER.posX.i.hi + self->ext.weapon.unk82;
-    baseY = PLAYER.posY.i.hi + self->ext.weapon.unk80;
+    baseX = PLAYER.posX.i.hi + self->ext.weapon.angSpd;
+    baseY = PLAYER.posY.i.hi + self->ext.weapon.angle;
     angle = self->rotate;
 
     angle += 0x600;
@@ -331,7 +329,7 @@ static void EntityWeaponAttack(Entity* self) {
     prim->y3 = baseY - (((rsin(angle) >> 4) * temp_s5) >> 8);
 }
 
-static s32 func_ptr_80170004(Entity* self) {
+s32 func_ptr_80170004(Entity* self) {
     const int PrimCount = 0x20;
     Primitive* prim;
     s16 maskedParams;
@@ -523,28 +521,28 @@ static s32 func_ptr_80170004(Entity* self) {
     }
 }
 
-static void func_ptr_80170008(Entity* self) {}
+void func_ptr_80170008(Entity* self) {}
 
-static void func_ptr_8017000C(Entity* self) {}
+void func_ptr_8017000C(Entity* self) {}
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 46; }
+int GetWeaponId(void) { return 46; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

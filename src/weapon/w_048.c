@@ -3,7 +3,6 @@
 // Thunderbrand, Unknown#178
 #include "weapon_private.h"
 extern u16* g_WeaponCluts[];
-extern s32 g_HandId;
 #include "shared.h"
 #include "gen/w_048_1.h"
 #include "gen/w_048_2.h"
@@ -200,7 +199,7 @@ s32 func_ptr_80170004(Entity* self) {
             prim->b1 = ((blue & 0xFFFF) * (9 - i)) / 10;
             prim->g1 = ((green & 0xFFFF) * (9 - i)) / 10;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             prim->x2 = rand() & 0x7FFF;
 #else
             prim->x2 = rand();
@@ -390,26 +389,26 @@ void func_ptr_80170008(Entity* self) {
     }
 }
 
-static void func_ptr_8017000C(Entity* self) {}
+void func_ptr_8017000C(Entity* self) {}
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 48; }
+int GetWeaponId(void) { return 48; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

@@ -200,8 +200,9 @@ void RicStepWalk(void) {
 }
 
 void RicStepRun(void) {
-#ifdef VERSION_US
-    if (g_Player.unk7A != 0) {
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
+    // bugfix: force walk when running is disabled
+    if (g_Player.runDisable != 0) {
         RicSetWalk(0);
         return;
     }
@@ -664,7 +665,7 @@ static void func_80159C04(void) {
     s16 var_s1;
 
     entity = PLAYER.unkB8;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     if (!entity) {
         return;
     }
@@ -699,7 +700,7 @@ static void func_80159C04(void) {
 
 void RicStepDead(
     s32 damageEffects, s32 damageKind, s32 prevStep, s32 prevStepS);
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 ric_hit_stun_timer;
 #else
 static s32 ric_hit_stun_timer;
@@ -1133,7 +1134,7 @@ enum DeathKind {
     DEATH_BY_THUNDER,
     DEATH_BY_ICE,
 };
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern u8 dead_dissolve_bmp[0x1400];
 extern s16 D_80174F68;
 extern s16 D_80174F6C;
@@ -1400,7 +1401,7 @@ void RicStepGenericSubwpnCrash(void) {
 void RicStepGenericSubwpnCrash(void) {}
 #endif
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern s32 throw_dagger_timer;
 #else
 static s32 throw_dagger_timer;
@@ -1437,7 +1438,7 @@ void RicStepThrowDaggers(void) {}
 #endif
 
 // This happens when he dies in prologue and gets saved by Maria.
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern s32 dead_prologue_timer;
 #else
 static s32 dead_prologue_timer;
@@ -1673,7 +1674,7 @@ void RicStepSlide(void) {
     }
 
     RicDecelerateX(FIX(0.125));
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     FntPrint("pl_pose = %d\n", PLAYER.pose);
     FntPrint("pl_ptimer = %d\n", PLAYER.poseTimer);
 #endif
@@ -1889,7 +1890,7 @@ void RicStepBladeDash(void) {}
 void RicStepHighJump(void) {
     bool loadAnim;
 
-#if defined(VERSION_US)
+#if VERSION >= VER_USPROTO && TARGET != TARGET_PSP
     FntPrint("pl_vram_flag:%04x\n", g_Player.vram_flag);
     FntPrint("pl_high_jump_timer:%04x\n", g_Player.high_jump_timer);
     FntPrint("pl_step_s:%02x\n", PLAYER.step_s);

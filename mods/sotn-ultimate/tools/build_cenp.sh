@@ -9,7 +9,7 @@
 #
 # CENP = CEN's own sources compiled as the decomp does (cc1-psx) with
 # -DMOD_CENP (src/st/cen/e_maria.c, e_init.c, cen.h), linked with CEN's link
-# script, + the PSP boss (src/st/cen_psp/e_maria*.c, its player engine and
+# script, + the PSP boss (src/st/cen/e_maria_*.c, its player engine and
 # fight logic, with the glue mods/sotn-ultimate/src/maria_psp/mod_cenp.c) compiled with mipsel gcc as
 # MARIA2.BIN's src/maria is (mods/sotn-ultimate/tools/build_mar2.sh), linked after CEN's
 # code: CEN's data keeps its addresses (the scripts' portrait pointers).
@@ -59,7 +59,7 @@ done
 
 # the PSP boss + glue (gcc, as build_mar2.sh)
 boss=""
-for c in src/st/cen_psp/e_maria*.c src/st/cen_psp/spritebanks.c mods/sotn-ultimate/src/maria_psp/mod_cenp.c; do
+for c in src/st/cen/e_maria_*.c src/st/cen/spritebanks.c mods/sotn-ultimate/src/maria_psp/mod_cenp.c; do
     cp "$c" "$OUT/st/cen_psp/"
 done
 CC=mipsel-linux-gnu-gcc
@@ -85,12 +85,11 @@ for o in $objs; do
         -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C -DLANGUAGE_C \
         -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR -DMOD_CENP \
         "$src" 2>/dev/null |
-        tools/sotn_str/target/release/sotn_str process |
-        iconv --from-code=UTF-8 --to-code=Shift-JIS |
+        tools/sotn_str/target/release/sotn_str process --sjis |
         bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse -fpcc-struct-return \
             -fcommon -fverbose-asm -msoft-float -g -quiet -mcpu=3000 -fgnu-linker -mgas \
             -gcoff -O2 |
-        python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+        bin/cmaspsx 2.34 |
         mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -o "$o"
 done
 

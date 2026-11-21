@@ -2,7 +2,6 @@
 #include "bo5.h"
 #include "../../st/pfn_entity_update.h"
 
-// common
 extern RoomHeader rooms[];
 extern SpriteParts* spriteBanks[];
 extern u_long* cluts[];
@@ -23,3 +22,5 @@ AbbreviatedOverlay g_BossOverlay = {
     .gfxBanks = gfxBanks,
     .UpdateStageEntities = UpdateStageEntities,
 };
+
+STATIC_PAD_BSS(0x60);

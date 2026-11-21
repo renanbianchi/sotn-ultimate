@@ -1,31 +1,70 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "zero.h"
+#include "saturn_hw.h"
 #include "zero/sound.h"
 #include "inc_asm.h"
 #include "sattypes.h"
 
-static inline void set_sr(register Uint32 sr) {
-    __asm__ volatile("ldc	%0, sr" : : "r"(sr));
+// original name: pause_seq
+void func_060110C0(s32 arg0) {
+    switch (arg0) {
+    case 0xFE00000E:
+        if (g_SaturnSoundConfigs[DAT_060643E0[0]].unk2 == 9) {
+            SND_PauseSeq(0);
+        }
+        if (g_SaturnSoundConfigs[DAT_060643E0[1]].unk2 == 9) {
+            SND_PauseSeq(1);
+        }
+        if (g_SaturnSoundConfigs[DAT_060643E0[2]].unk2 == 9) {
+            SND_PauseSeq(2);
+        }
+        break;
+
+    case 0xFE000010:
+        if (g_SaturnSoundConfigs[DAT_060643E0[3]].unk2 == 9) {
+            SND_PauseSeq(3);
+        }
+        if (g_SaturnSoundConfigs[DAT_060643E0[4]].unk2 == 9) {
+            SND_PauseSeq(4);
+        }
+        if (g_SaturnSoundConfigs[DAT_060643E0[5]].unk2 == 9) {
+            SND_PauseSeq(5);
+        }
+        break;
+
+    case 0xFE00000F:
+        if (g_SaturnSoundConfigs[DAT_060643E0[0]].unk2 == 9) {
+            SND_ContSeq(0);
+        }
+        if (g_SaturnSoundConfigs[DAT_060643E0[1]].unk2 == 9) {
+            SND_ContSeq(1);
+        }
+        if (g_SaturnSoundConfigs[DAT_060643E0[2]].unk2 == 9) {
+            SND_ContSeq(2);
+        }
+        break;
+
+    case 0xFE000011:
+        if (g_SaturnSoundConfigs[DAT_060643E0[3]].unk2 == 9) {
+            SND_ContSeq(3);
+        }
+        if (g_SaturnSoundConfigs[DAT_060643E0[4]].unk2 == 9) {
+            SND_ContSeq(4);
+        }
+        if (g_SaturnSoundConfigs[DAT_060643E0[5]].unk2 == 9) {
+            SND_ContSeq(5);
+        }
+        break;
+    }
 }
 
-static inline Uint32 get_sr(void) {
-    Uint32 sr;
-    __asm__ volatile("stc	sr, %0" : "=r"(sr));
-    return sr;
+// func_06011264
+void SignalSlaveSh2(void) {
+    // set input capture flag on sub-sh2
+    HW_WRITE16(SH2_REG_M_FRT_IC, 0xFFFF);
 }
 
-static inline Uint32 get_imask(void) {
-    Uint32 imask = (get_sr() & 0x000000F0) >> 4;
-    return imask;
-}
-
-static inline void set_imask(register Uint32 imask) {
-    Uint32 sr = get_sr();
-
-    sr &= ~0x000000F0;
-    sr |= imask << 4;
-    set_sr(sr);
-}
+INCLUDE_ASM("asm/saturn/zero/f_nonmat", f6011278, PlaySfx);
 
 void func_06011A6C(s32 arg0) {
     s32 i;
@@ -123,10 +162,67 @@ s32 func_06011C28(s32 volume, s16 pan) {
     return result;
 }
 
-const u16 DAT_06011CE0 = 0x5344;
-const u16 DAT_06011CE2 = 0x0000;
+void func_06011CE4(void) {
+    SndIniDt sys_ini;
+    s32 temp_r0;
+    s32 i, j;
+    u32 msk;
 
-INCLUDE_ASM("asm/saturn/zero/f_nonmat", f6011CE4, func_06011CE4);
+    msk = get_imask();
+    set_imask(15);
+    func_06012108();
+    DAT_06063BD8 = 0;
+    for (i = 0; i < 4; i++) {
+        DAT_06063C30[i].unk0 = 0;
+    }
+    func_06014424();
+    DAT_06063C0C = 0x25A78000;
+    DAT_06063EBC = 0x25A78000;
+    DAT_06064480 = (u8*)0x25A76000;
+    SND_INI_PRG_ADR(sys_ini) = g_SoundDriver68k;
+    SND_INI_PRG_SZ(sys_ini) = 0x67F2;
+    SND_INI_ARA_ADR(sys_ini) = DAT_0603AA40;
+#ifdef SATZ
+    SND_INI_ARA_SZ(sys_ini) = 0x1D;
+#else
+    SND_INI_ARA_SZ(sys_ini) = 0x3A;
+#endif
+    SND_Init(&sys_ini);
+    SND_ChgMap(0);
+    DAT_0606441C = func_06012C4C(0xFF, 0);
+    DAT_060644C8 = func_06012C4C(0x10, 0);
+    SND_SetTlVl(0x7F);
+    DAT_060644C0 = 0;
+    func_06012FB4();
+    DAT_06064390 = NULL;
+    DAT_060643D0 = NULL;
+    DAT_06064404[0] = 0;
+    DAT_06064404[1] = 0;
+    DAT_06064404[2] = 0;
+    DAT_06063E90.type = GFS_DIR_NAME;
+    DAT_06063E90.dir.dir_n = &DAT_060623D0;
+    DAT_06063E90.ndir = 0x100;
+    GFS_LoadDir(GFS_NameToId("SD"), &DAT_06063E90);
+    for (j = 0; j < 0x24; j++) {
+        GFS_SetTransPara(DAT_06062290[j], 1);
+    }
+    GFS_SetTransPara(DAT_06062280, 1);
+    GFS_SetTransPara(DAT_0606223C, 1);
+    temp_r0 = func_06014C54();
+    if (temp_r0 == -1) {
+        DAT_06064218 = 0;
+    } else if (temp_r0 == 0) {
+        DAT_06064218 = 2;
+    }
+    DAT_06064390 = NULL;
+    DAT_060643D0 = NULL;
+    for (j = 0; j < 0x36; j++) {
+        DAT_06062290[j] = NULL;
+    }
+    DAT_0606223C = NULL;
+    DAT_060643C8 = 1;
+    set_imask(msk);
+}
 
 void func_06011EE0(s32 arg0, s32 arg1) {
     s32 i;
@@ -142,11 +238,10 @@ void func_06011EE0(s32 arg0, s32 arg1) {
     set_imask(msk);
 }
 
-void func_06011F40(s32 arg0);
-void func_06011F40_noInline(s32 arg0) { SND_StopPcm2(arg0); }
+void func_06011F40(s32 arg0) { SND_StopPcm(arg0); }
 
 void func_06011F58(void) {
-    func_06011F40(7);
+    ((void (*)())func_06011F40)(7);
     DAT_060641F4 = 0;
     DAT_06063EB4 = 0;
     DAT_06062258 = 0;
@@ -160,7 +255,7 @@ void func_06011F58(void) {
 
 // original name: KeyOffBGM2
 void func_06011FC8(void) {
-    func_06011F40(7);
+    ((void (*)())func_06011F40)(7);
     DAT_060641F4 = 0;
     DAT_06063EB4 = 0;
     if (DAT_06062290[DAT_06062268] != NULL) {
@@ -172,13 +267,13 @@ void func_06011FC8(void) {
 }
 
 void func_06012030(void) {
-    func_06011F40(7);
+    ((void (*)())func_06011F40)(7);
     DAT_06063BE0 = 0;
 }
 
 // original name: KeyOffVox
 void func_06012054(void) {
-    func_06011F40(6);
+    ((void (*)())func_06011F40)(6);
     if (DAT_06062280 != NULL) {
         GFS_NwStop(DAT_06062280);
         PcmClose(DAT_06062280, 1);
@@ -187,9 +282,8 @@ void func_06012054(void) {
     DAT_06064214 = 0;
 }
 
-void func_060120A0(void);
-void func_060120A0_noInline(void) {
-    func_06011F40(6);
+void func_060120A0(void) {
+    ((void (*)())func_06011F40)(6);
     if (DAT_06062280 != NULL) {
         GFS_NwStop(DAT_06062280);
     }
@@ -197,17 +291,17 @@ void func_060120A0_noInline(void) {
 }
 
 void func_060120D8(void) {
-    func_06011F40(6);
+    ((void (*)())func_06011F40)(6);
     if (DAT_06062280 != NULL) {
         GFS_NwStop(DAT_06062280);
     }
 }
 
 s32 func_06012108(void) {
-    s32 base;
+    u8* base;
 
     DAT_060641D0 = 0x11800;
-    base = 0x200000;
+    base = DAT_00200000;
     DAT_06062244 = base;
     DAT_06062378 = DAT_06062244 + 0x4000;
     DAT_06062270.unk0 = DAT_06062378 + 0x800;
@@ -344,7 +438,7 @@ void func_06012474(void) {
             DAT_06063EB4 = 1;
             DAT_060641F4 = 0;
             DAT_06063BE0 = 8;
-            func_06011F40(7);
+            ((void (*)())func_06011F40)(7);
             DAT_060623B0[0] &= ~2;
         } else {
             DAT_06063E70 = 0;
@@ -359,7 +453,7 @@ void func_06012474(void) {
             DAT_060641DC = 0;
             DAT_06064210 = 0;
             DAT_06064214 = 8;
-            func_06011F40(6);
+            ((void (*)())func_06011F40)(6);
             DAT_060623B0[1] &= ~2;
         } else {
             DAT_06062250 = DAT_06063EB0;
@@ -439,8 +533,8 @@ s32 func_060126D4(s32 arg0) {
     }
 
     if (DAT_06041280 == 0) {
-        func_06011F40(5);
-        DAT_06064390 = ((GfsHn(*)(s32, s32))PcmOpen)(DAT_06064324, 2);
+        ((void (*)())func_06011F40)(5);
+        DAT_06064390 = PcmOpen(DAT_06064324, 2);
         if (DAT_06064390 == NULL) {
             DAT_06064390 = NULL;
             DAT_060644AC = 0;
@@ -449,7 +543,7 @@ s32 func_060126D4(s32 arg0) {
         GFS_GetFileSize(DAT_06064390, &sctsz, &nsct, &lstlen);
         DAT_06057C28 = sctsz * (nsct - 1) + lstlen;
         PcmLseek(DAT_06064390, 0);
-        result = func_06016B9C(DAT_06064390, 0x211800, DAT_06057C28);
+        result = func_06016B9C(DAT_06064390, DAT_00211800, DAT_06057C28);
         if (result == -1) {
             DAT_06064390 = NULL;
             DAT_060644AC = 0;
@@ -484,8 +578,8 @@ s32 func_060127F0(s32 arg0) {
     }
 
     if (DAT_06041284 == 0) {
-        func_06011F40(5);
-        DAT_060643D0 = ((GfsHn(*)(s32, s32))PcmOpen)(DAT_06064324, 2);
+        ((void (*)())func_06011F40)(5);
+        DAT_060643D0 = PcmOpen(DAT_06064324, 2);
         if (DAT_060643D0 == NULL) {
             DAT_060643D0 = NULL;
             DAT_060644AC = 0;
@@ -495,7 +589,7 @@ s32 func_060127F0(s32 arg0) {
         GFS_GetFileSize(DAT_060643D0, &sctsz, &nsct, &lstlen);
         DAT_06057C30 = sctsz * (nsct - 1) + lstlen;
         PcmLseek(DAT_060643D0, 0);
-        result = func_06016B9C(DAT_060643D0, 0x22A000, DAT_06057C30);
+        result = func_06016B9C(DAT_060643D0, DAT_0022A000, DAT_06057C30);
         if (result == -1) {
             DAT_060643D0 = NULL;
             DAT_060644AC = 0;
@@ -518,7 +612,7 @@ s32 func_060127F0(s32 arg0) {
 }
 
 void func_06012908(void) {
-    func_06011F40(5);
+    ((void (*)())func_06011F40)(5);
     if (DAT_06064338 != NULL) {
         GFS_NwStop(DAT_06064338);
         PcmClose(DAT_06064338, 2);
@@ -528,7 +622,7 @@ void func_06012908(void) {
 }
 
 void func_06012954(void) {
-    func_06011F40(5);
+    ((void (*)())func_06011F40)(5);
     if (DAT_06064338 != NULL) {
         GFS_NwStop(DAT_06064338);
     }
@@ -536,7 +630,7 @@ void func_06012954(void) {
 }
 
 void func_0601298C(void) {
-    func_06011F40(5);
+    ((void (*)())func_06011F40)(5);
     if (DAT_06064338 != NULL) {
         GFS_NwStop(DAT_06064338);
     }
@@ -553,7 +647,7 @@ void func_06012CAC(void) {
             DAT_0606438C = 1;
             DAT_06064334 = 0;
             DAT_06064300 = 8;
-            func_06011F40(5);
+            ((void (*)())func_06011F40)(5);
             DAT_060623B0[2] &= ~2;
         } else {
             DAT_06064234 = 0;
@@ -573,7 +667,7 @@ void func_06012D30(void) {
     DAT_060642DC = 0;
 }
 
-s32 func_06012D88(void) {
+u8 func_06012D88(void) {
     if (DAT_060641D8 == 0) {
         if (DAT_060642EC < 2) {
             if (DAT_06064354 < 2 && DAT_060644AC < 2) {
@@ -585,7 +679,13 @@ s32 func_06012D88(void) {
 }
 
 // original name : xa_play_ck
-bool func_06012DD0_noInline(void) {
+bool func_06012DD0(void) {
+#ifdef SATZ
+    extern int sotn_satz_voice;
+    if (sotn_satz_voice >= 0) {
+        return sotn_satz_voice;
+    }
+#endif
     if (DAT_06063BE0 == 9 || (DAT_06063BE0 == 0 && DAT_06064214 == 0)) {
         return 0;
     } else {
@@ -594,7 +694,7 @@ bool func_06012DD0_noInline(void) {
 }
 
 // original name : vox_play_ck
-bool func_06012DFC_noInline(void) {
+bool func_06012DFC(void) {
     if (DAT_06064214 != 0) {
         return 1;
     } else {
@@ -612,8 +712,8 @@ bool CdSoundCommandQueueEmpty(void) {
 }
 
 // original name: sd_xapause_chk
-s32 func_06012E4C(void) {
-    if ((DAT_060642E8 != 0) && (func_06012DFC() == 0)) {
+s32 func_80133950(void) {
+    if ((DAT_060642E8 != 0) && (((s32(*)())func_06012DFC)() == 0)) {
         DAT_060642E8 = 0;
     }
     if ((DAT_060644C2 != 0) && (DAT_0606423C == 0)) {
@@ -621,14 +721,14 @@ s32 func_06012E4C(void) {
     }
     if ((DAT_060642E8 == 0) && (DAT_060644C2 == 0)) {
         if (DAT_06064474 != 0) {
-            if (func_06012DD0() == 0) {
+            if (((s32(*)())func_06012DD0)() == 0) {
                 DAT_06064474 = 0;
             }
             if (DAT_06064400 != 0) {
                 DAT_06064474 = 0;
             }
         }
-        if ((DAT_06064378 != 0) && (func_06012DD0() != 0) &&
+        if ((DAT_06064378 != 0) && (((s32(*)())func_06012DD0)() != 0) &&
             (DAT_06062388 == 0) && (DAT_06064350 == 0)) {
             DAT_06064378 = 0;
         }
@@ -713,7 +813,7 @@ void func_06012FB4(void) {
     }
     DAT_060644C3 = 0;
     for (i = 0; i < 0x80; i++) {
-        *((s16*)&DAT_06063ED0[i][0]) = 0;
+        *((u16*)&DAT_06063ED0[i][0]) = 0;
         DAT_06063ED0[i][2] = 0;
         DAT_06063ED0[i][3] = 0;
         DAT_06063ED0[i][4] = 0;
@@ -800,8 +900,156 @@ void UnMuteCd(void) {
 // _conve
 INCLUDE_ASM("asm/saturn/zero/f_nonmat", f60133CC, func_060133CC);
 
-// _convertDVI_STE
-INCLUDE_ASM("asm/saturn/zero/f_nonmat", f6013538, func_06013538);
+extern s32 g_AdpcmDeltaTable[];
+extern s32 g_AdpcmIndexAdjust[];
+
+// original name: convertDVI_STE
+void func_06013538(u8* arg0, u16* arg1, u16* arg2, u32 arg3, s16* arg4,
+                   s16* arg5, s32* arg6, s32* arg7) {
+#define CLAMP(x, min, max)                                                     \
+    if (x < min) {                                                             \
+        x = min;                                                               \
+    } else if (x > max) {                                                      \
+        x = max;                                                               \
+    }
+
+    s32 count;
+    u32 i;
+    s32 var_r2;
+    s32 var_r3;
+    u8 temp_r1;
+    s32 hi, lo;
+    u8* ptr;
+
+    var_r2 = *arg6;
+    var_r3 = *arg4;
+    ptr = arg0;
+    count = i = arg3 >> 2;
+    for (i = count; i > 0; i--) {
+        temp_r1 = *ptr++;
+        hi = temp_r1 >> 4;
+        lo = temp_r1 & 0xF;
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + hi];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[hi];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg1++, var_r3);
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + lo];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[lo];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg1++, var_r3);
+
+        temp_r1 = *ptr++;
+        hi = temp_r1 >> 4;
+        lo = temp_r1 & 0xF;
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + hi];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[hi];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg1++, var_r3);
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + lo];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[lo];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg1++, var_r3);
+
+        temp_r1 = *ptr++;
+        hi = temp_r1 >> 4;
+        lo = temp_r1 & 0xF;
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + hi];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[hi];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg1++, var_r3);
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + lo];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[lo];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg1++, var_r3);
+
+        temp_r1 = *ptr;
+        hi = temp_r1 >> 4;
+        lo = temp_r1 & 0xF;
+        ptr += 5;
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + hi];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[hi];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg1++, var_r3);
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + lo];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[lo];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg1++, var_r3);
+    }
+    *arg6 = var_r2;
+    *arg4 = var_r3;
+
+    var_r2 = *arg7;
+    var_r3 = *arg5;
+    ptr = arg0 + 4;
+    for (i = count; i > 0; i--) {
+        temp_r1 = *ptr++;
+        hi = temp_r1 >> 4;
+        lo = temp_r1 & 0xF;
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + hi];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[hi];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg2++, var_r3);
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + lo];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[lo];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg2++, var_r3);
+
+        temp_r1 = *ptr++;
+        hi = temp_r1 >> 4;
+        lo = temp_r1 & 0xF;
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + hi];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[hi];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg2++, var_r3);
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + lo];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[lo];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg2++, var_r3);
+
+        temp_r1 = *ptr++;
+        hi = temp_r1 >> 4;
+        lo = temp_r1 & 0xF;
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + hi];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[hi];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg2++, var_r3);
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + lo];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[lo];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg2++, var_r3);
+
+        temp_r1 = *ptr;
+        hi = temp_r1 >> 4;
+        lo = temp_r1 & 0xF;
+        ptr += 5;
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + hi];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[hi];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg2++, var_r3);
+        var_r3 += g_AdpcmDeltaTable[(var_r2 * 0x10) + lo];
+        CLAMP(var_r3, -0x8000, 0x7FFF);
+        var_r2 += g_AdpcmIndexAdjust[lo];
+        CLAMP(var_r2, 0, 0x58);
+        HW_STORE(arg2++, var_r3);
+    }
+    *arg7 = var_r2;
+    *arg5 = var_r3;
+}
 
 void func_060139C4(void);
 INCLUDE_ASM("asm/saturn/zero/f_nonmat", f60139C4, func_060139C4);
@@ -815,26 +1063,23 @@ void func_06014424(void) {
 
 INCLUDE_ASM("asm/saturn/zero/f_nonmat", f601449C, func_0601449C);
 
-void func_06014504(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    s32 savedArg3;
-
-    savedArg3 = arg3;
-
+void func_06014504(u8* arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     while (UNCACHED_SOUND_REQUESTS[arg4].unk0 != 0) {
+        SOUND_REQUEST_WAIT();
     }
 
     DAT_06063C30[arg4].unk8 = arg0;
     DAT_06063C30[arg4].unkC = arg1;
     DAT_06063C30[arg4].unk10 = arg2;
-    arg3 = 1;
     DAT_06063C30[arg4].unk14 = 1;
-    DAT_06063C30[arg4].unk18 = savedArg3;
+    DAT_06063C30[arg4].unk18 = arg3;
     DAT_06063C30[arg4].unk4 = 0;
     DAT_06063C30[arg4].unk0 = 1;
 }
 
-void func_0601454C(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s32 arg4, s32 arg5) {
+void func_0601454C(u8* arg0, s32 arg1, s32 arg2, s16 arg3, s32 arg4, s32 arg5) {
     while (UNCACHED_SOUND_REQUESTS[arg5].unk0 != 0) {
+        SOUND_REQUEST_WAIT();
     }
 
     DAT_06063C30[arg5].unk8 = arg0;
@@ -847,8 +1092,9 @@ void func_0601454C(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s32 arg4, s32 arg5) {
     DAT_06063C30[arg5].unk0 = 1;
 }
 
-void func_060145AC(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
+void func_060145AC(u8* arg0, s32 arg1, s32 arg2, s32 arg3) {
     while (UNCACHED_SOUND_REQUESTS[arg3].unk0 != 0) {
+        SOUND_REQUEST_WAIT();
     }
 
     DAT_06063C30[arg3].unk8 = arg0;
@@ -859,8 +1105,9 @@ void func_060145AC(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     DAT_06063C30[arg3].unk0 = 1;
 }
 
-void func_060145F8(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s32 arg4, s32 arg5) {
+void func_060145F8(u8* arg0, s32 arg1, s32 arg2, s16 arg3, s32 arg4, s32 arg5) {
     while (UNCACHED_SOUND_REQUESTS[arg5].unk0 != 0) {
+        SOUND_REQUEST_WAIT();
     }
 
     DAT_06063C30[arg5].unk8 = arg0;
@@ -873,8 +1120,9 @@ void func_060145F8(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s32 arg4, s32 arg5) {
     DAT_06063C30[arg5].unk0 = 1;
 }
 
-void func_06014658(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
+void func_06014658(u8* arg0, s32 arg1, s32 arg2, s32 arg3) {
     while (UNCACHED_SOUND_REQUESTS[arg3].unk0 != 0) {
+        SOUND_REQUEST_WAIT();
     }
 
     DAT_06063C30[arg3].unk8 = arg0;
@@ -885,9 +1133,10 @@ void func_06014658(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     DAT_06063C30[arg3].unk0 = 1;
 }
 
-void func_060146A4(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s16 arg4, s32 arg5,
+void func_060146A4(u8* arg0, s32 arg1, s32 arg2, s16 arg3, s16 arg4, s32 arg5,
                    s32 arg6, s32 arg7, s32 arg8) {
     while (UNCACHED_SOUND_REQUESTS[arg8].unk0 != 0) {
+        SOUND_REQUEST_WAIT();
     }
 
     DAT_06063C30[arg8].unk8 = arg0;
@@ -897,27 +1146,22 @@ void func_060146A4(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s16 arg4, s32 arg5,
     DAT_06063C30[arg8].unk26 = arg4;
     DAT_06063C30[arg8].unk1C = arg5;
     DAT_06063C30[arg8].unk20 = arg6;
-    arg3 = 1;
     DAT_06063C30[arg8].unk14 = 1;
     DAT_06063C30[arg8].unk18 = arg7;
     DAT_06063C30[arg8].unk4 = 2;
     DAT_06063C30[arg8].unk0 = 1;
 }
 
-void func_06014724(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
-    s32 savedArg3;
-
-    savedArg3 = arg3;
-
+void func_06014724(u8* arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     while (UNCACHED_SOUND_REQUESTS[arg4].unk0 != 0) {
+        SOUND_REQUEST_WAIT();
     }
 
     DAT_06063C30[arg4].unk8 = arg0;
     DAT_06063C30[arg4].unkC = arg1;
     DAT_06063C30[arg4].unk10 = arg2;
-    arg3 = 1;
     DAT_06063C30[arg4].unk14 = 1;
-    DAT_06063C30[arg4].unk18 = savedArg3;
+    DAT_06063C30[arg4].unk18 = arg3;
     DAT_06063C30[arg4].unk4 = 2;
     DAT_06063C30[arg4].unk0 = 1;
 }
@@ -939,12 +1183,12 @@ s32 func_06014C20(void) {
 // original name: OpenVoxFile
 s32 func_06014C54(void) {
     if (DAT_06062280 != NULL) {
-        func_06011F40(6);
+        ((void (*)())func_06011F40)(6);
         PcmClose(DAT_06062280, 1);
         DAT_06062280 = NULL;
     }
 
-    DAT_06062280 = ((s32(*)(s32, s32))PcmOpen)(0xF00000F0, 1);
+    DAT_06062280 = PcmOpen(0xF00000F0, 1);
     if (DAT_06062280 == NULL) {
         return -1;
     }
@@ -955,12 +1199,12 @@ s32 func_06014C54(void) {
 
 s32 func_06014CB8(s32 arg0) {
     if (DAT_06062290[arg0] != NULL) {
-        func_06011F40(7);
+        ((void (*)())func_06011F40)(7);
         PcmClose(DAT_06062290[arg0], 0);
         DAT_06062290[arg0] = 0;
     }
 
-    DAT_06062290[arg0] = ((s32(*)(s32, s32))PcmOpen)(arg0 + 0xE0000000, 0);
+    DAT_06062290[arg0] = PcmOpen(arg0 + 0xE0000000, 0);
     if (DAT_06062290[arg0] == NULL)
         return -1;
     DAT_060623B0[0] &= ~2;
@@ -993,7 +1237,7 @@ void func_06016614(void) {
 
 INCLUDE_ASM("asm/saturn/zero/f_nonmat", f6016644, func_06016644);
 
-s32 PcmOpen(s32 code) {
+GfsHn PcmOpen(s32 code, s32 arg1) {
     u8 name[0x10];
     code2name(code, name);
     return func_06017F5C(name);
@@ -1004,15 +1248,15 @@ s32 PcmLseek(GfsHn gfs, Sint32 offset) {
     return GFS_Seek(gfs, sector - 1, GFS_SEEK_SET);
 }
 
-s32 func_06016B9C(GfsHn gfs, s32 arg1, s32 arg2) {
+s32 func_06016B9C(GfsHn gfs, void* arg1, s32 arg2) {
     return func_06017FA4(arg1, arg2, gfs);
 }
 
-void func_06016BBC(GfsHn gfs, s32 arg1, s32 arg2) {
+void func_06016BBC(GfsHn gfs, void* arg1, s32 arg2) {
     func_06017FA4(arg1, arg2, gfs);
 }
 
-void PcmClose_noInline(GfsHn gfs, s32 arg1) {
+void PcmClose(GfsHn gfs, s32 arg1) {
     GFS_Close(gfs);
     DAT_060623B0[arg1] = 0;
 }
@@ -1057,7 +1301,7 @@ void func_06016D84(void) {
             if (DAT_06064498 == 0) {
                 DAT_0606423C = 0;
                 if (DAT_060644E4 == 0) {
-                    func_060120A0();
+                    ((void (*)())func_060120A0)();
                 }
             }
         } else if (DAT_06064350 != 0) {
@@ -1154,12 +1398,12 @@ char num2char(u32 num) {
 
 s32 func_06016FB8(void) {
     if (DAT_06064338 != NULL) {
-        func_06011F40(5);
-        PcmClose(DAT_06064338, 2);
+        ((void (*)())func_06011F40)(5);
+        ((void (*)())PcmClose)(DAT_06064338, 2);
         DAT_06064338 = NULL;
     }
 
-    DAT_06064338 = ((s32(*)(s32, s32))PcmOpen)(0xF00000F5, 2);
+    DAT_06064338 = ((GfsHn(*)())PcmOpen)(0xF00000F5, 2);
     if (DAT_06064338 == NULL)
         return -1;
 
@@ -1178,9 +1422,18 @@ void func_060174D8(void) {
     }
 }
 
+#ifdef SATZ
+void sotn_snd_ram_copy(u8* dst, const void* src, u32 count);
+void sotn_snd_ram_clear(u8* dst, u32 count);
+#undef memcpy
+#undef memset
+#define memcpy(dst, src, count) sotn_snd_ram_copy((u8*)(dst), (src), (count))
+#define memset(dst, value, count) sotn_snd_ram_clear((u8*)(dst), (count))
+#endif
+
 // original name: voxvdSpuTransOnmemNoloop
 void func_06017508(void) {
-    SndPcmPlayAdr sp0;
+    SndPcmPlayAdr pcm_adr;
     s32 temp_r6;
 
     switch (DAT_06064300 & 0xF) {
@@ -1191,7 +1444,7 @@ void func_06017508(void) {
             if (DAT_06064360 > 0x800) {
                 memcpy(DAT_06064480 + DAT_0606434C, DAT_060644E8, 0x800);
                 DAT_060644E8 += 0x800;
-                DAT_06064408 = (DAT_06064408 + 0x800) & 0x1FFF;
+                DAT_06064408 = (DAT_06064408 + 0x800) % 0x2000;
                 DAT_06064360 -= 0x800;
                 DAT_0606434C = 0x800;
                 DAT_06064238 = 0;
@@ -1204,7 +1457,7 @@ void func_06017508(void) {
                     memset(
                         DAT_06064480 + DAT_0606434C + DAT_06064360, 0, temp_r6);
                 }
-                DAT_06064408 = (DAT_06064408 + DAT_06064360) & 0x1FFF;
+                DAT_06064408 = (DAT_06064408 + DAT_06064360) % 0x2000;
                 DAT_0606434C = 0x800;
                 DAT_06064360 = 0;
                 DAT_06064238 = 0;
@@ -1216,8 +1469,8 @@ void func_06017508(void) {
                     memcpy(DAT_06064480 + DAT_0606434C, DAT_060644E8, 0x800);
                     DAT_060644E8 += 0x800;
                     DAT_06064360 -= 0x800;
-                    DAT_06064408 = (DAT_06064408 + 0x800) & 0x1FFF;
-                    DAT_0606434C = (DAT_0606434C + 0x800) & 0x1FFF;
+                    DAT_06064408 = (DAT_06064408 + 0x800) % 0x2000;
+                    DAT_0606434C = (DAT_0606434C + 0x800) % 0x2000;
                     DAT_06064300 = 4;
                 } else {
                     memcpy(DAT_06064480 + DAT_0606434C, DAT_060644E8,
@@ -1228,9 +1481,9 @@ void func_06017508(void) {
                         memset(DAT_06064480 + DAT_0606434C + DAT_06064360, 0,
                                temp_r6);
                     }
-                    DAT_06064408 = (DAT_06064408 + DAT_06064360) & 0x1FFF;
+                    DAT_06064408 = (DAT_06064408 + DAT_06064360) % 0x2000;
                     DAT_06064360 = 0;
-                    DAT_0606434C = (DAT_0606434C + 0x800) & 0x1FFF;
+                    DAT_0606434C = (DAT_0606434C + 0x800) % 0x2000;
                     DAT_06064300 = 4;
                 }
             } else {
@@ -1240,7 +1493,7 @@ void func_06017508(void) {
 
         if ((DAT_06064408 & 0xFFF) == 0) {
             DAT_06064490[DAT_06064484] = 0;
-            DAT_06064484 = (DAT_06064484 + 1) & 1;
+            DAT_06064484 = (DAT_06064484 + 1) % 2;
         }
         /* fallthrough */
     case 4:
@@ -1265,8 +1518,9 @@ void func_06017508(void) {
         break;
 
     case 5:
-        SND_GetPcmPlayAdr(&sp0, 5);
-        if (sp0.radr == (DAT_0606434C >> 0xC) && (DAT_0606434C & 0xFFF) == 0) {
+        SND_GetPcmPlayAdr(&pcm_adr, 5);
+        if (pcm_adr.radr == (DAT_0606434C / 0x1000) &&
+            (DAT_0606434C % 0x1000) == 0) {
             break;
         }
         if (DAT_06064360 != 0) {
@@ -1286,43 +1540,48 @@ void func_06017508(void) {
                 }
                 DAT_06064408 += DAT_06064360;
                 DAT_06064360 = 0;
-                DAT_0606434C = (DAT_0606434C + 0x800) & 0x1FFF;
+                DAT_0606434C = (DAT_0606434C + 0x800) % 0x2000;
                 DAT_06064300++;
             }
         }
-        if ((DAT_06064408 & 0xFFF) == 0) {
+        if ((DAT_06064408 % 0x1000) == 0) {
             DAT_06064490[DAT_06064484] = 0;
-            DAT_06064484 = (DAT_06064484 + 1) & 1;
+            DAT_06064484 = (DAT_06064484 + 1) % 2;
         }
         break;
 
     case 6:
-        SND_GetPcmPlayAdr(&sp0, 5);
+        SND_GetPcmPlayAdr(&pcm_adr, 5);
         if (DAT_0604410C == 0) {
-            if (sp0.radr != (DAT_0606434C >> 0xC)) {
+            if (pcm_adr.radr != (DAT_0606434C >> 0xC)) {
                 memset(DAT_06064480 + DAT_0606434C, 0, 0x800);
-                DAT_06044108 = (DAT_0606434C + 0x800) & 0x1FFF;
+                DAT_06044108 = (DAT_0606434C + 0x800) % 0x2000;
                 DAT_0604410C = 1;
             } else if (DAT_0606434C & 0x800) {
                 memset(DAT_06064480 + DAT_0606434C, 0, 0x800);
-                DAT_0606434C = (DAT_0606434C + 0x800) & 0x1FFF;
+                DAT_0606434C = (DAT_0606434C + 0x800) % 0x2000;
             }
         }
         if (DAT_0604410C == 1) {
-            if (sp0.radr == (DAT_0606434C >> 0xC)) {
+            if (pcm_adr.radr == (DAT_0606434C >> 0xC)) {
                 DAT_06064300++;
-            } else if (DAT_06044108 & 0xFFF) {
+            } else if (DAT_06044108 % 0x1000) {
                 memset(DAT_06064480 + DAT_06044108, 0, 0x800);
-                DAT_06044108 = (DAT_06044108 + 0x800) & 0x1FFF;
+                DAT_06044108 = (DAT_06044108 + 0x800) % 0x2000;
             }
         }
         break;
 
     case 7:
-        SND_StopPcm2(5);
+        SND_StopPcm(5);
         break;
     }
 }
+
+#ifdef SATZ
+#undef memcpy
+#undef memset
+#endif
 
 INCLUDE_ASM("asm/saturn/zero/f_nonmat", f6017988, func_06017988);
 
@@ -1337,8 +1596,8 @@ s32 func_06017F28(void) {
     }
 }
 
-s32 func_06017F5C(char* fname) {
-    s32 handle;
+GfsHn func_06017F5C(char* fname) {
+    GfsHn handle;
 
     GFS_SetDir(&DAT_06063E90);
     handle = GFS_Open(GFS_NameToId(fname));

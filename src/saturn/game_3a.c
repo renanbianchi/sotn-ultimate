@@ -5,28 +5,37 @@
 
 #define _SPR2_
 #include "lib/spr/spr.h"
+#ifdef SATZ
+u8 func_06012D88(void);
+#endif
 
 void DestroyEntity(Entity* entity);
 
-INCLUDE_ASM("asm/saturn/game/f_nonmat", f606B6F8, LoadSubDisplayFiles);
+// func_0606B6F8
+void LoadSubDisplayFiles(void) {
+    ReadFileToAddr("SUB.PRG", (void*)(0x060D6000));
+    if (g_FileLoadEnabled != 0) {
+        func_0601AF5C();
+    }
+    ReadFileToAddr("KANJI.FON", DAT_00252000);
+    ReadFileToAddr("SUB_DISP.MAP", DAT_002B2000);
+}
+
+const char DAT_0606B754[] = "OYAJI.CHR";
 
 // _READ_SUB_OUT_MODE
 INCLUDE_ASM("asm/saturn/game/f_nonmat", f606B760, func_0606B760);
 
-extern s32 DAT_0605BEC4;
-extern s32 DAT_060937F8;
 extern char DAT_0606BB34[];
 extern char DAT_0606BB40[];
-extern char DAT_0606B754[];
-extern char* g_StageAlternateMapNames[];
-extern Unk0605D770 DAT_0605D770;
-
-void func_0600C00C();
-void func_0601AC48();
-void func_0600C114();
-void SetStageOverlayAddress();
-void AllocGameSprite(s32);
-void ResetSpriteVram();
+extern char* DAT_06048178[];
+extern char* DAT_06048180[];
+extern char* DAT_06048188[];
+extern char* DAT_06048194[];
+extern char* DAT_0604819C[];
+extern char* DAT_060481A4[];
+extern char* DAT_060481AC[];
+extern char* DAT_060481B8[];
 
 s32 func_0606BB4C(void) {
     bool bVar1;
@@ -64,10 +73,10 @@ s32 func_0606BB4C(void) {
     }
     SetStageOverlayAddress();
     ReadFileToAddr(g_StageFileRecords[g_CurrentRoom.stageID].chr,
-                   VRAM_ADDR + DAT_0605BEC4);
+                   (void*)(VRAM_ADDR + DAT_0605BEC4));
     func_0600C114();
     if (g_CurrentRoom.stageID == 0x40) {
-        ReadFileToAddr(DAT_0606B754, 0x262000);
+        ReadFileToAddr(DAT_0606B754, DAT_00252000 + 0x10000);
         g_CurrentRoom.unk8 = 0;
     }
     iVar3 = 0;
@@ -75,38 +84,38 @@ s32 func_0606BB4C(void) {
         (g_CurrentRoom.stageID == 0x39)) {
         iVar3 = GetEnemyPlayerCharaAddr();
     }
-    DAT_0605D7DC = iVar3 + 0x252000;
+    DAT_0605D7DC = DAT_00252000 + iVar3;
     switch (g_CurrentRoom.stageID) {
     case 0x6:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 0];
+        ptr = DAT_06048178[g_CurrentRoom.unk8];
         break;
     case 0x26:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 9];
+        ptr = DAT_0604819C[g_CurrentRoom.unk8];
         break;
     case 0x9:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 4];
+        ptr = DAT_06048188[g_CurrentRoom.unk8];
         break;
     case 0x29:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 13];
+        ptr = DAT_060481AC[g_CurrentRoom.unk8];
         break;
     case 0xB:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 2];
+        ptr = DAT_06048180[g_CurrentRoom.unk8];
         break;
     case 0x2B:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 11];
+        ptr = DAT_060481A4[g_CurrentRoom.unk8];
         break;
     case 0x3:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 7];
+        ptr = DAT_06048194[g_CurrentRoom.unk8];
         break;
     case 0x23:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 16];
+        ptr = DAT_060481B8[g_CurrentRoom.unk8];
         break;
     default:
         ptr = g_StageFileRecords[g_CurrentRoom.stageID].map;
         break;
     }
     DAT_0605D7DC += ReadFileToAddr(ptr, DAT_0605D7DC);
-    if (DAT_0605D7DC & 1) {
+    if ((uptr)DAT_0605D7DC & 1) {
         DAT_0605D7DC++;
     }
     func_0601AC48();
@@ -120,8 +129,10 @@ s32 func_0606BB4C(void) {
         ReadFileToAddr(DAT_0606BB40, &DAT_060937F8);
     }
     if (func_0600607C(g_CurrentRoom.stageID)) {
-        ReadFileToAddr(func_06005E3C(0, g_CurrentRoom.stageID), 0x25E22000);
-        ReadFileToAddr(func_06005E3C(1, g_CurrentRoom.stageID), 0x25E60000);
+        ReadFileToAddr(
+            func_06005E3C(0, g_CurrentRoom.stageID), (void*)(0x25E22000));
+        ReadFileToAddr(
+            func_06005E3C(1, g_CurrentRoom.stageID), (void*)(0x25E60000));
         func_06074470();
     }
     if (D_80097C98 == 0) {
@@ -130,7 +141,6 @@ s32 func_0606BB4C(void) {
     return 0;
 }
 
-void func_0600C2EC();
 void func_0600C1A0();
 
 void func_0606BEE4(void) {
@@ -142,49 +152,47 @@ void func_0606BEE4(void) {
     AllocGameSprite(g_PlayableCharacter);
     func_0600C1A0();
     func_0600C00C();
-    func_0600C2EC();
+    SetLocalPalData();
     func_0600C114();
     func_060645A4();
-    DAT_0605D7DC = 0x252000;
+    DAT_0605D7DC = DAT_00252000;
     switch (g_CurrentRoom.stageID) {
     case 0x6:
-        ptr = g_StageAlternateMapNames[idx + 0];
+        ptr = DAT_06048178[idx];
         break;
     case 0xB:
-        ptr = g_StageAlternateMapNames[idx + 2];
+        ptr = DAT_06048180[idx];
         break;
     case 0x9:
-        ptr = g_StageAlternateMapNames[idx + 4];
+        ptr = DAT_06048188[idx];
         break;
     case 0x3:
-        ptr = g_StageAlternateMapNames[idx + 7];
+        ptr = DAT_06048194[idx];
         break;
     case 0x26:
-        ptr = g_StageAlternateMapNames[idx + 9];
+        ptr = DAT_0604819C[idx];
         break;
     case 0x2B:
-        ptr = g_StageAlternateMapNames[idx + 11];
+        ptr = DAT_060481A4[idx];
         break;
     case 0x29:
-        ptr = g_StageAlternateMapNames[idx + 13];
+        ptr = DAT_060481AC[idx];
         break;
     case 0x23:
-        ptr = g_StageAlternateMapNames[idx + 16];
+        ptr = DAT_060481B8[idx];
         break;
     default:
         ptr = NULL;
         break;
     }
-    DAT_0605D7DC += ReadFileToAddr(ptr, 0x252000);
-    if (DAT_0605D7DC & 1) {
+    DAT_0605D7DC += ReadFileToAddr(ptr, DAT_00252000);
+    if ((uptr)DAT_0605D7DC & 1) {
         DAT_0605D7DC++;
     }
     func_0601AC48();
 }
 
-void func_0606C064(void) { ReadFileToAddr("GAMEOVER.MAP", 0x00252000); }
-
-extern s32 DAT_060389F4[];
+void func_0606C064(void) { ReadFileToAddr("GAMEOVER.MAP", DAT_00252000); }
 
 s32 func_0606C088(u16 arg0) {
     switch (DAT_0605D770.unk8) {
@@ -216,7 +224,7 @@ s32 func_0606C088(u16 arg0) {
     case 3:
     case3:
         if (g_Servant != 0) {
-            PlaySfx(DAT_060389F4[g_Servant]);
+            PlaySfx(DAT_060389F8[g_Servant - 1]);
             DAT_0605D770.unk8++;
             return 1;
         }
@@ -231,10 +239,12 @@ s32 func_0606C088(u16 arg0) {
     return 0;
 }
 
-void PlaySfx(s32 sfxId);
-
 extern u16 g_ItemIconSlots[];
 extern u16 UNK_Invincibility0[];
+
+#ifdef SATZ
+extern unsigned sotn_satz_updates;
+#endif
 
 void Update(void) {
     s16 x, y;
@@ -243,6 +253,9 @@ void Update(void) {
     s32 flags;
     s16 iFramePalette;
     s32 i;
+#ifdef SATZ
+    sotn_satz_updates++;
+#endif
 
     s16 temp = (g_Tilemap.vSize << 8) - (g_Tilemap.scrollY.i.hi - 0x80);
 
@@ -654,7 +667,7 @@ void func_800F2404(s32 arg0) {
         g_unkGraphicsStruct.D_80097450 = 0;
         func_0600FB34();
         func_060195F0();
-        DAT_0605c6e4 = 0;
+        DAT_0605C6E4 = 0;
         break;
     }
 }
@@ -732,7 +745,7 @@ void func_0606D554(s32 arg0) {
                 g_CurrentRoom.stageID ^= 0x20;
             }
         }
-        D_801375BC.def = DAT_0606459c + ptr->roomId + 4;
+        D_801375BC.def = (RoomLoadDef*)(DAT_0606459C + ptr->roomId + 4);
         g_CurrentRoom.unk4 = D_801375BC.def->tileLayoutId;
     }
 }
@@ -828,10 +841,10 @@ void func_0606D798(void) {
 }
 
 // func_0606D804
-s32 GetRoomLoadDefTable(u16 arg0) {
-    s32 ret;
+u8* GetRoomLoadDefTable(u16 arg0) {
+    u8* ret;
 
-    ret = DAT_0606459c;
+    ret = DAT_0606459C;
 
     switch (arg0) {
     case 6:
@@ -890,7 +903,7 @@ void UpdateEquipStatBonuses(void) {
     }
 
     // different
-    hourOfDay = (DAT_06057f62 / 16) * 10 + DAT_06057f62 % 16;
+    hourOfDay = (DAT_06057F60[2] / 16) * 10 + DAT_06057F60[2] % 16;
 
     // Hours of sunstone effectiveness
     if (6 <= hourOfDay && hourOfDay < 18) {
@@ -1171,7 +1184,7 @@ void ServantWorkClear(void) {
 }
 
 // original name: init_work_sub_out_p
-void init_work_sub_out_p(void) {
+void func_0606E074(void) {
     s32 i;
     Entity* entity;
 

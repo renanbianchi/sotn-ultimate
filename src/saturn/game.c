@@ -2,6 +2,7 @@
 #include "inc_asm.h"
 #include "sattypes.h"
 #include "game.h"
+#include "saturn_hw.h"
 
 void PlaySfx(s32 sfxId);
 
@@ -62,9 +63,6 @@ void func_800F2860(void) {
     }
 }
 
-extern s32 DAT_0605C6D4;
-extern s32 stopMusicFlag;
-extern u16 DAT_0605D744;
 extern s32 DAT_06085508;
 extern s32 DAT_0608550C;
 extern s32 DAT_06085520;
@@ -84,13 +82,12 @@ void UpdateCameraShake();
 s32 func_800F0CD8(u16);
 void func_0606D554(s32);
 void Update();
-void func_06066854();
+void UpdateRoomPosition();
 void InitRoom();
 void func_0600A030();
 void ScrollEntitiesWithCamera(s32, s32, s32, s32);
-void func_06070988();
+void func_800F2860();
 void HitDetection();
-void func_06009CCC();
 void func_0600FC04();
 void func_06071C3C();
 void StartColorOffsetFade(s32, s32);
@@ -145,9 +142,9 @@ void RunMainEngine(void) {
         } else {
             DAT_0605cd70.unk8++;
             if (D_80097C98 != 0) {
-                DAT_0605c110 = 1;
+                DAT_0605C110 = 1;
             } else {
-                DAT_0605c110 = 0;
+                DAT_0605C110 = 0;
             }
             goto LAB_06070f5a;
         }
@@ -221,7 +218,7 @@ void RunMainEngine(void) {
             DAT_0605ceb0 = 1;
         }
     case 4:
-        if (DAT_0605becc == 0) {
+        if (DAT_0605BECC == 0) {
             DAT_0605cd70.unk0 = 5;
             DAT_0605D7F0 = false;
             D_80097C98 = 0;
@@ -241,7 +238,7 @@ void RunMainEngine(void) {
         break;
     case 5:
         if (DAT_0605cd70.unk0 == 5) {
-            DAT_0605c110 = 1;
+            DAT_0605C110 = 1;
         }
     LAB_06070f5a:
         g_GameTimer++;
@@ -258,7 +255,7 @@ void RunMainEngine(void) {
         }
         func_06064604();
         func_06064664();
-        func_06066854();
+        UpdateRoomPosition();
     LAB_06070fd2:
         Update();
         if (DAT_0605cd70.unk0 == 3) {
@@ -272,7 +269,7 @@ void RunMainEngine(void) {
             }
             return;
         }
-        func_06070988();
+        func_800F2860();
         if (DAT_0605C6D4 == 3) {
             DAT_0605C6D4 = 0;
             D_80097C98 = 0x8000000;
@@ -341,9 +338,9 @@ void RunMainEngine(void) {
             DAT_0605cd70.unk0 = 0x70;
             PlaySfx(SET_PAUSE_SFX_SCRIPTS);
         } else {
-            iVar9 = func_800F0CD8(DAT_0605c110);
+            iVar9 = func_800F0CD8(DAT_0605C110);
             if (iVar9 != 0) {
-                DAT_0605c110 = 0;
+                DAT_0605C110 = 0;
                 DAT_0605D7F0 = true;
                 if (iVar9 > 1) {
                     D_8006C374 = iVar9 - 2;
@@ -418,7 +415,7 @@ void RunMainEngine(void) {
             if ((DAT_0605cd70.unk0 & 0x80) != 0) {
                 return;
             }
-            if (DAT_0605becc != 0) {
+            if (DAT_0605BECC != 0) {
                 return;
             }
             if (D_801375C8 != 0) {
@@ -475,7 +472,7 @@ void RunMainEngine(void) {
         StartColorOffsetFade(2, 8);
         break;
     case 0x83:
-        if (DAT_0605becc != 0) {
+        if (DAT_0605BECC != 0) {
             return;
         }
         if (DAT_060860AC == 2) {
@@ -557,7 +554,7 @@ void RunMainEngine(void) {
         }
         break;
     case 0x90:
-        if (DAT_0605becc != 0) {
+        if (DAT_0605BECC != 0) {
             break;
         }
         DAT_0605cd70.unk0++;
@@ -664,7 +661,7 @@ void RunMainEngine(void) {
                     DAT_06086258 = 0;
                 }
             } else {
-                if (((g_pads[0].tapped & PAD_L1) && (DAT_0605D744 != 0)) &&
+                if ((g_pads[0].tapped & PAD_L1) && g_canRevealMap &&
                     (func_06076718() != 0)) {
                     DAT_060860AC = 4;
                     StartColorOffsetFade(0, 8);
@@ -693,7 +690,7 @@ void RunMainEngine(void) {
 
 INCLUDE_ASM("asm/saturn/game/f_nonmat", f6071C3C, func_06071C3C);
 
-extern s32 DAT_0605C120;
+extern s16* DAT_0605C120[];
 
 // original name: INIT_ROOM
 void InitRoom(void) {
@@ -732,7 +729,7 @@ void InitRoom(void) {
         g_CurrentRoom.unkA != g_CurrentRoom.unk8) {
         g_CurrentRoom.unkA = g_CurrentRoom.unk8;
     } else {
-        DAT_0605D7DC = DAT_0605C120;
+        DAT_0605D7DC = (u8*)DAT_0605C120[0];
     }
     func_06009510(g_CurrentRoom.unk4);
     PLAYER.posX.i.hi = PLAYER.posX.i.hi % 0x140;
@@ -863,7 +860,7 @@ void SetDefaultSCLPriority(s32 arg0) {
     u8* ptr;
 
     if (g_CurrentRoom.unk4 < 0x20) {
-        ptr = &DAT_060645b8[g_CurrentRoom.unk4 * 12];
+        ptr = &DAT_060645B8[g_CurrentRoom.unk4 * 12];
         SCL_SetPriority(0x4, ptr[0]);
         SCL_SetPriority(0x8, ptr[1]);
         SCL_SetPriority(0x10, ptr[2]);
@@ -942,7 +939,7 @@ void SubDisp(void) {
         DAT_06057f68++;
         break;
     case 2:
-        if (DAT_0605becc == 0) {
+        if (DAT_0605BECC == 0) {
             DAT_06057f68++;
         }
         break;
@@ -955,12 +952,12 @@ void SubDisp(void) {
         DAT_06057f68++;
         break;
     case 5:
-        if (DAT_0605becc == 0) {
+        if (DAT_0605BECC == 0) {
             DAT_06057f68++;
         }
         break;
     }
-    if ((g_PlayableCharacter == 0) && (DAT_0605becc == 0) &&
+    if ((g_PlayableCharacter == 0) && (DAT_0605BECC == 0) &&
         (DAT_0605cd70.unk0 > 3) && !DAT_0605D7F0) {
         if ((g_pads[0].tapped & PAD_START) && (DAT_06086270 == 0) &&
             (DAT_0605cd70.unk0 < 0x14)) {
@@ -1101,8 +1098,8 @@ LAB_06072d9e:
             PlaySfx(SET_KEY_ON_20_21);
             PlaySfx(SET_KEY_ON_22_23);
         }
-        DAT_0605c6e4 = 0;
-        DAT_0605c110 = 0;
+        DAT_0605C6E4 = 0;
+        DAT_0605C110 = 0;
         DAT_06086270 = 0;
         DAT_06057f68 = 0;
         DAT_0605c664 = 0;
@@ -1389,7 +1386,7 @@ void func_06073E58(s32 arg0) {
         var_r8 = &g_MenuNavigation.cursorEquipType[D_801375D4];
     }
 
-    temp_r3 = func_0606F378(D_801375CC);
+    temp_r3 = func_800FD6C4(D_801375CC);
 
     if (arg0 != 0) {
         if (g_pads[0].repeat & PAD_L1) {
@@ -1450,7 +1447,7 @@ void func_800FAF44(bool isAccessory) {
     s32 i;
     s32* ptr;
 
-    D_801375D8 = (s32*)0x002F2000;
+    D_801375D8 = DAT_002F2000;
     ptr = D_801375D8;
 
     if (!isAccessory) {
@@ -1528,7 +1525,7 @@ void func_060744F8(s32 arg0) {
         size = *glyphData;
     }
 
-    source = (s32*)(offset + 0x25E22000);
+    source = (s32*)(offset + 0x25E22000ul);
     DMA_CpuMemCopy2((s32*)0x25E20000, source, size >> 1);
     while (DMA_CpuResult() == 2) {
     }
@@ -1564,12 +1561,14 @@ void func_060745A0(Point16u* arg0, u16 arg1, s32 arg2) {
     dst = dst + (arg0->y >> 3) * 64 + x;
     src = src + (arg2 / 0x20) * 128 + (arg2 & 0x1F) * 2;
 
-    *dst++ = *src++;
-    *dst = *src;
+    HW_STORE(dst, HW_LOAD(src));
+    dst++;
+    src++;
+    HW_STORE(dst, HW_LOAD(src));
     src += 63;
     dst += 63;
-    dst[0] = src[0];
-    dst[1] = src[1];
+    HW_STORE(&dst[0], HW_LOAD(&src[0]));
+    HW_STORE(&dst[1], HW_LOAD(&src[1]));
 }
 
 // TODO: inline this once this file is split
@@ -1588,7 +1587,8 @@ void ClearVdp2CharRamA1(void) {
 
     char_ram = (u32*)SCL_VDP2_VRAM_A1;
     for (i = 0; i < 0x800; i++) {
-        *char_ram++ = 0;
+        HW_STORE(char_ram, 0);
+        char_ram++;
     }
 }
 

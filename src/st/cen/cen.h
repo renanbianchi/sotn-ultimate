@@ -127,7 +127,7 @@ enum MarEntities {
 void EntityExplosionVariants(Entity* entity);
 void EntityGreyPuff(Entity* entity);
 
-#if defined(MOD_SATURN) && defined(VERSION_US)
+#if defined(MOD_SATURN) && VERSION == VER_US
 #include "../../../mods/sotn-ultimate/src/maria_saturn/cen_mod_maria_boss.h"
 #endif
 
@@ -152,7 +152,7 @@ extern ObjInit D_8018125C[];
 
 #include "../../maria/maria_common.h"
 
-#if defined(VERSION_PSP) || defined(MOD_CENP_BOSS)
+#if TARGET == TARGET_PSP || defined(MOD_CENP_BOSS)
 enum MarPalette {
     /* 0x812E */ PAL_UNK_812E = 0x812E,
     /* 0x812F */ PAL_UNK_812F,

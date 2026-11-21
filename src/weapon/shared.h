@@ -3,7 +3,7 @@
 
 #include "../destroy_entity.h"
 
-static void LoadWeaponPalette(s32 clutIndex) {
+void LoadWeaponPalette(s32 clutIndex) {
     RECT dstRect;
     u16* src;
     u16* dst;
@@ -18,7 +18,7 @@ static void LoadWeaponPalette(s32 clutIndex) {
         *dst++ = *src++;
     }
 
-#if defined(VERSION_PSP) || defined(W_029)
+#if TARGET == TARGET_PSP || defined(W_029)
     dstRect.x = 0;
     dstRect.w = 0x100;
     dstRect.h = 3;

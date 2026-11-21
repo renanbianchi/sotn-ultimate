@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <game.h>
 
-#ifndef PRIM_HELPER_ROT
-#define PRIM_HELPER_ROT {0, 0, 0}
-#endif
-
 void UnkPrimHelper(Primitive* prim) {
     SVECTOR sp10; // FAKE, not really an svector
     SVECTOR stackpad;
@@ -15,7 +11,7 @@ void UnkPrimHelper(Primitive* prim) {
     SVECTOR sp48;
     SVECTOR sp50;
     MATRIX m;
-    SVECTOR rot = PRIM_HELPER_ROT;
+    SVECTOR rot = {0, 0, 0};
     u8 temp_v1_2;
     u16 temp;
 
@@ -122,7 +118,7 @@ s32 UpdateAnimation(u8* texAnimations, Primitive* prim) {
     }
 
     prim->p2--;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
     retVal |= 1;
 #endif
     retVal = (retVal | 1) & 0xFFFF;
@@ -242,7 +238,7 @@ void UnkPolyFunc0(Primitive* prim) {
     prim->next->drawMode = DRAW_HIDE;
 }
 
-#if !defined(VERSION_BETA) && !defined(STAGE_IS_TEK)
+#if VERSION >= VER_BETA_HD
 s32 PrimDecreaseBrightness(Primitive2* prim, u8 amount) {
     s32 isEnd;
     s32 i, j;

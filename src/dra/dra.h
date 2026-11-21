@@ -13,7 +13,7 @@
 #define DAMAGE_FLAG_IMMUNE 0xC000
 
 #define SFX_START (0x600)
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 #define SFX_LAST (0x90B)
 #else
 #define SFX_LAST (0x8E0)
@@ -45,7 +45,7 @@ typedef enum {
     MENU_DG_TIME_ATTACK,
     MENU_DG_EQUIP_SORT,
     MENU_DG_FAMILIARS,
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     MENU_PSP_EXTRA_1,
     MENU_PSP_EXTRA_2,
     MENU_PSP_EXTRA_3,
@@ -461,7 +461,7 @@ typedef struct {
     s32 tpage;
     s32 clut;
 } RicSubwpnIconParams;
-#if defined(MOD_SATURN_MARIA) && !defined(VERSION_PSP)
+#if defined(MOD_SATURN_MARIA) && TARGET != TARGET_PSP
 // Saturn port: the Richter HUD's subweapon icon table (src/dra/5F60C.c);
 // the PSP Maria's overlay points it at her own icons, cd.c resets it
 extern RicSubwpnIconParams g_ricSubwpnIcons[];
@@ -589,6 +589,13 @@ extern u32 D_800A04F8;
 extern s32 D_800A2438;
 
 extern RoomTeleport D_800A245C[];
+#if defined(PLATFORM_PSYZ) && defined(ENABLE_SATURN_STAGES)
+#define RETAIL_ROOM_TELEPORT_COUNT 131
+RoomTeleport* PC_GetRoomTeleport(int id);
+#define ROOM_TELEPORT(id) PC_GetRoomTeleport(id)
+#else
+#define ROOM_TELEPORT(id) (&D_800A245C[id])
+#endif
 extern u32 D_800A2D24;
 extern const char* D_800A83AC[];
 
@@ -597,14 +604,14 @@ extern u16 g_JosephsCloakColors[4];
 extern GfxBank** g_GfxSharedBank[];
 extern s16** D_800A3B70[18];
 extern u_long* D_800A3BB8[];
-extern Lba g_StagesLba[80];
+extern Lba g_StagesLba[];
 #if defined(MOD_SATURN)
 u32 ModStageMusic(void);
 #endif
 
 extern SubweaponDef g_SubwpnDefs[13];
 // These are different on PSP since they have text that needs translating.
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern char** g_SaveAreaNamesSecondPart;
 extern char** g_SaveAreaNames;
 extern RelicDesc* g_RelicDefs;
@@ -647,7 +654,7 @@ extern Point16 g_SensorsCeiling[];
 extern Point16 g_SensorsFloor[];
 extern Point16 g_SensorsWall[];
 
-#if !defined(VERSION_US)
+#if VERSION < VER_US || TARGET == TARGET_PSP
 extern s32 D_800ACEDC_hd;
 #define TRANSFORM_LOCKOUT_TIMER D_800ACEDC_hd
 #else
@@ -664,42 +671,8 @@ extern unionD_800ACFB4 D_800ACFB4[];
 extern s16* D_800CF324[];
 extern s16* D_800CFE48[];
 extern PfnEntityUpdate D_800AD0C4[];
-extern s16 D_800AD54C[6];
-extern s32 D_800AD558[6];
-extern s16 D_800AD570[6];
-extern AnimationFrame D_800AD57C[25];
-extern u8 D_800AD5E0[14];
-extern u8 D_800AD5F0[10];
-extern AnimationFrame D_800AD5FC[];
-extern s32 D_800AD630[];
-extern s16 D_800AD670[42][10];
-extern s16 D_800AD9B8[24][5];
-extern AnimationFrame D_800ADBD4[];
-extern AnimationFrame D_800ADC10[];
-extern AnimationFrame D_800ADC44[];
-extern u16 D_800ADC7C[2];
-extern Point16* D_800ADCC8[];
-extern s16 D_800ADDE8[][6];
-extern u8 D_800AE120[];
+extern AnimationFrame D_800AD57C[];
 extern RECT D_800AE130;
-extern RECT D_800AE138;
-extern u8 D_800AE140[][8];
-extern Unkstruct_800AE180 D_800AE180[];
-extern s16 D_800AE190[];
-extern s16 D_800AE1B0[];
-extern s16 D_800AE1F0[];
-extern u32 D_800AE230[8];
-extern u32 D_800AE250[8];
-extern s32 D_800AE270;
-extern s32 D_800AE274;
-extern s32 D_800AE278;
-extern s32 D_800AE27C;
-extern s32 D_800AE280;
-extern s32 D_800AE284;
-extern s32 D_800AE288;
-extern s32 D_800AE28C;
-extern s32 D_800AE290;
-extern AnimationFrame D_800AE294[];
 extern AnimationFrame D_800AFC50[];
 extern AnimationFrame D_800AFDA4[];
 extern RECT c_backbufferClear;
@@ -730,25 +703,6 @@ extern s32 D_800BD1C4;
 extern s32 g_VabAddrs[6];
 extern s8* g_SfxScripts[172];
 extern u8* D_800C52F8[];
-extern const char D_800DB524[];
-extern const char a0104x04x;
-extern const char a2304x04x;
-extern const char aBlue;
-extern const char aDr03x;
-extern const char aEff03x;
-extern const char aEnv03x;
-extern const char aG403x;
-extern const char aGreen;
-extern const char aGt303x;
-extern const char aGt403x;
-extern const char aHalfOff;
-extern const char aHalfOn;
-extern const char aLine03x;
-extern const char aRed;
-extern const char aRgb02x02x02x;
-extern const char aSp03x;
-extern const char aSp1603x;
-extern const char aTile03x;
 extern Unkstruct_800BF554 g_SfxData[];
 
 #if defined(MOD_SATURN)
@@ -761,16 +715,6 @@ s32 ModHolderOn(void); // MOD_HOLDER_ON() as a call (menu.c size)
 s32 ModHolderUse(void);
 void EntityModHolderFood(Entity* self);
 #endif
-
-extern char* aLightTimer02x;
-extern SVECTOR D_800E2024;
-extern SVECTOR D_800E202C;
-extern helper_8012F178 D_800B08CC[6];
-extern s32 D_800B0914;
-extern s32 D_800B0918;
-extern s32 D_800B091C;
-extern s32 D_800B0920;
-
 void func_801072DC(Primitive* prim);
 void InitializePads(void);
 void ReadPads(void);
@@ -810,6 +754,9 @@ void resetMapTileOnCastleBlueprint(s32, s32);
 void paintMapTileOnCastleBlueprint(s32, s32, s32);
 void RevealSecretPassageOnMap(s32, s32, s32);
 void func_800F2120(void);
+#if VERSION == VER_USPROTO
+void DrawE3Banner(void);
+#endif
 void CalcDefense(void);
 bool IsAlucart(void);
 void make_all(void);
@@ -869,6 +816,7 @@ void func_8010E570(s32);
 void func_8010E83C(bool);
 void DoGravityJump(void);
 bool WolfFormFinished(void);
+bool IsWolfTouchingFloor(void);
 bool StatusPause(s32 arg0);
 s32 func_801104D0();
 bool CheckGravityBootsInput(void);
@@ -998,14 +946,14 @@ s16 func_80110394(void);
 int MemcardDetectSave(s32 nPort, u8* expectedSaveName, s32 block);
 #endif
 
-#if defined(MOD_SATURN) && defined(VERSION_US) && !defined(MOD_ULTIMATE_DEBUG)
+#if defined(MOD_SATURN) && VERSION == VER_US && !defined(MOD_ULTIMATE_DEBUG)
 // Saturn port: US never calls FntFlush (only HD and the mod's debug build
 // do), so DRA's FntPrint debug lines never reach the screen. Dropped for
 // room (MOD_DRA_PAD): the PSP dub toggle's voice table (sound.c)
 #define FntPrint(...) ((void)0)
 #endif
 
-#if defined(MOD_SATURN) && defined(VERSION_US)
+#if defined(MOD_SATURN) && VERSION == VER_US
 // Saturn port: DRA code the US disc build can never run is dropped to free
 // room for the mod (MOD_DRA_PAD). Each removal says why it is dead. No
 // overlay calls DRA's code directly

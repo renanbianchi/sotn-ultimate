@@ -14,7 +14,7 @@ typedef struct {
     /* 0x10 */ u16 portraitAnimTimer;
     /* 0x12 */ u8 unk12;
     /* 0x13 */ u8 clutIndex;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     /* 0x14 */ u8 nextCharTimer;
     /* 0x15 */ u8 unk17;
 #endif
@@ -27,7 +27,7 @@ typedef struct {
     /* 0x2C */ s32 clutArrLength;
     /* 0x30 */ s32 : 32;
     /* 0x34 */ u8* script;
-#ifndef VERSION_PSP
+#if TARGET != TARGET_PSP
     /* 0x38 */ u16 hasEvents;
     /* 0x3A */ u16 timer;
 #endif
@@ -99,20 +99,34 @@ void func_801B1198(s16 yVal) {
 
 u16* func_801B11E8(u8 ch) {
     u16 jCh;
-#ifndef VERSION_PC
+#ifdef PLATFORM_PSYZ
+// use raw Shift-JIS values
+#define SJIS_A 0x8260
+#define SJIS_a 0x8281
+#define SJIS_COMMA 0x8143
+#define SJIS_PERIOD 0x8144
+#define SJIS_APOSTROPHE 0x8166
+#else
+#define SJIS_A 'Ａ'
+#define SJIS_a 'ａ'
+#define SJIS_COMMA '，'
+#define SJIS_PERIOD '．'
+#define SJIS_APOSTROPHE '’'
+#endif
+
     if (ch >= 'a') {
-        jCh = ('ａ' - 'a') + ch;
+        jCh = (SJIS_a - 'a') + ch;
     } else if (ch >= 'A') {
-        jCh = ('Ａ' - 'A') + ch;
+        jCh = (SJIS_A - 'A') + ch;
     } else if (ch == ',') {
-        jCh = '，';
+        jCh = SJIS_COMMA;
     } else if (ch == '.') {
-        jCh = '．';
+        jCh = SJIS_PERIOD;
     } else if (ch == '\'') {
-        jCh = '’';
+        jCh = SJIS_APOSTROPHE;
     } else if (ch == ' ') {
         return NULL;
-#if defined(MOD_SATURN) && defined(VERSION_US)
+#if defined(MOD_SATURN) && VERSION == VER_US
     } else if (ch == '-') {
         // Saturn port: the PSP scroll's "full-moon" (retail's text has no
         // hyphen: the arithmetic below lands it on an empty code, 0x824C).
@@ -121,14 +135,11 @@ u16* func_801B11E8(u8 ch) {
         jCh = 0x817C; // Shift-JIS '－' (the char literal does not parse)
 #endif
     } else {
-        jCh = ('Ａ' - 'A') + ch;
+        jCh = (SJIS_A - 'A') + ch;
         if (ch >= 'a') {
             ++jCh;
         }
     }
-#else
-    jCh = 'A';
-#endif
 
     return g_api.func_80106A28(jCh, 0);
 }
