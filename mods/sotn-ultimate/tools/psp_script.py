@@ -115,7 +115,7 @@ OVERLAYS = {
     "no4": ("ST/NO4/NO4.BIN", "stno4", [
         {"yaml": "assets/st/no4/cutscene_data_ferryman_left_psx.yaml"},
         {"yaml": "assets/st/no4/cutscene_data_ferryman_right_psx.yaml"}]),
-    "sel": ("ST/SEL/SEL.BIN", "stsel", [{"yaml": "assets/st/sel/cutscene_endings.yaml"}]),
+    "sel": ("ST/SEL/SEL.BIN", "stsel", [{"yaml": "assets/st/sel/us/cutscene_endings.yaml"}]),
     "mar": ("BOSS/MAR/MAR.BIN", "bomar", [{"yaml": "assets/boss/mar/cutscene_data.yaml"}]),
     # SetCutsceneScript arguments in the asm (asm/us/boss/*/nonmatchings)
     "bo2": ("BOSS/BO2/BO2.BIN", "bobo2", [{"addr": 0x80181CCC}, {"addr": 0x80181DC5}]),
@@ -1386,7 +1386,7 @@ def write_spill_headers(spills):
                 s += HDR_FN
         if sp:
             s = s.replace("#define MOD_PSP_SCRIPT\n",
-                          "#if defined(MOD_SATURN) && defined(VERSION_US)\n"
+                          "#if defined(MOD_SATURN) && VERSION == VER_US\n"
                           "#define MOD_PSP_SCRIPT\n", 1) + "#endif\n"
         if not os.path.exists(path) or open(path).read() != s:
             open(path, "w").write(s)

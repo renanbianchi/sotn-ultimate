@@ -11,6 +11,8 @@
 #define TENDRIL_COUNT 8
 #define DART_CLUT_START (PAL_VENUS_WEED + 0x00)
 #define DEATH_CLUT (PAL_VENUS_WEED + 0x06)
+// (the header's former literal, RNO3's: as before the upstream sync)
+#define DEATH_CLUT_END 0x24F
 #define PLANT_CLUT (PAL_VENUS_WEED + 0x10)
 #define SPIKE_CLUT_START (PAL_VENUS_WEED + 0x1A)
 #define SPIKE_CLUT_END (PAL_VENUS_WEED + 0x28)

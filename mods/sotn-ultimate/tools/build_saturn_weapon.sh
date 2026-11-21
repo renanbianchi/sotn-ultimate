@@ -51,11 +51,13 @@ for id in "${ids[@]}"; do
                 -O1 -G0 -o "$OUT/w${hand}_$id.c.o"
         # (weapon1.ld lists no .bss: any lands in an orphan section after the
         # overlay, which the size check below still counts)
+        # upstream's weapon layout (#3813): the header is w_init.c, g_HandId the
+        # hand object's (left_hand.c: 0, right_hand.c: 1)
         mipsel-linux-gnu-ld -nostdlib --no-check-sections -Map "$OUT/w${hand}_$id.map" \
             -T weapon$hand.ld -T config/undefined_syms.us.txt \
             -T build/us/config/undefined_funcs_auto.us.weapon.txt \
             -T build/us/config/undefined_syms_auto.us.weapon.txt \
-            -o "$OUT/w${hand}_$id.elf" "$OUT/w${hand}_$id.c.o"
+            -o "$OUT/w${hand}_$id.elf" build/us/src/weapon/w_init.c.o "$OUT/w${hand}_$id.c.o"             "build/us/src/weapon/$([ $hand = 0 ] && echo left || echo right)_hand.c.o"
         mipsel-linux-gnu-objcopy -O binary "$OUT/w${hand}_$id.elf" "$OUT/w${hand}_$id.code"
         base=$((0x8017A000 + hand * 0x3000))
         # everything the overlay uses, bss included, must end in its 0x3000

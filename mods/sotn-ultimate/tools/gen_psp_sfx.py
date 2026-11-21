@@ -473,8 +473,9 @@ def stages():
     name is NO0's)"""
     src = open(os.path.join(ROOT, "src/dra/lba_stage.c")).read()
     out = {}  # only the US rows use LBA_NAMES
-    for m in re.finditer(r"LBA_NAMES\(\s*\"[^\"]*\",\s*\"[^\"]*\",\s*\"(\w+)\",\s*(\w+)\)", src):
-        out.setdefault(m.group(2), m.group(1))
+    # (the CEN row's name is upstream's NAME_CEN: "rou" on the PS1)
+    for m in re.finditer(r"LBA_NAMES\(\s*\"[^\"]*\",\s*\"[^\"]*\",\s*(?:\"(\w+)\"|NAME_CEN),\s*(\w+)\)", src):
+        out.setdefault(m.group(2), m.group(1) or "rou")
     assert len(out) > 40, len(out)
     return out
 

@@ -50,6 +50,9 @@ LBA_BEFORE=$(sha1sum include/lba_us.h 2>/dev/null || true)
 
 python3 mods/sotn-ultimate/tools/gen_mod_layouts.py
 # the Cursed Prison's doors in NO4 / NO0 (room table copies, doorway tiles)
+# the generators below read the stages' generated headers (src/st/*/gen):
+# in a clean tree, make them first (build_assets runs again further down)
+[ -f src/st/no4/gen/layers.h ] || make build_assets >/dev/null
 python3 mods/sotn-ultimate/tools/gen_prs_links.py
 # the Saturn's familiar card placements (NO2, ARE layouts, in place)
 python3 mods/sotn-ultimate/tools/gen_card_layouts.py
@@ -97,8 +100,7 @@ if [ "${MOD_PTBR:-0}" = 1 ]; then
         --bin build/us/ptbr_sound_btn.bin >/dev/null
 fi
 python3 mods/sotn-ultimate/tools/patch_status_asm.py
-# the Song Lyrics Card: the Saturn Yousei's singing rule in TT_005
-python3 mods/sotn-ultimate/tools/patch_tt005_song.py
+# (the Song Lyrics Card: src/servant/tt_005/sprite.c, MOD_SATURN)
 make build_assets >/dev/null
 # Richter's Ultimate stairs stances: src/ric/gen/mod_ric_stairs.h, from his
 # own frames in assets/ric (src/ric/pl_main.c RicInit)
@@ -242,7 +244,7 @@ bash mods/sotn-ultimate/tools/build_rprs.sh
 # the Hell Garden, the inverted castle's Garden (TE3.BIN / F_TE3.BIN slots)
 bash mods/sotn-ultimate/tools/build_rgdn.sh
 # Left-hand copies of the weapons the mod changes (WEAPON1.BIN; the decomp
-# only builds WEAPON0.BIN). Weapon 21 throws food; weapon 17 (Pentagram /
+# links most of WEAPON1 from the retail asm). Weapon 21 throws food; weapon 17 (Pentagram /
 # Bat Pentagram) follows the Balance row. 37 (Jewel / Stone sword: gold),
 # 44 (Heart Refresh: hearts) and 52 (Alucard Shield: its Shield Rod spell
 # spends MP) touch g_Status fields the mod moved by 0x14 (HAND_ITEMS_CAP):

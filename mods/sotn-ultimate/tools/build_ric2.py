@@ -457,7 +457,7 @@ def stairs_original(sprites):
     e = yaml.safe_load(open(os.path.join(st.ASSETS, "richter.yaml")))[st.SLOT]
     img = np.array(Image.open(os.path.join(st.ASSETS, e["name"])))
     q = sprites[st.SLOT][5]
-    sprites[st.SLOT] = (img.shape[1], img.shape[0], e["pivotx"], e["pivoty"],
+    sprites[st.SLOT] = (img.shape[1], img.shape[0], e.get("pivotx", 0), e.get("pivoty", 0),
                         img, q)
 
 

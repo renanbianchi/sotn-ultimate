@@ -47,7 +47,18 @@ root = data(16)[156:156 + 34]
 walk(struct.unpack_from("<I", root, 2)[0], struct.unpack_from("<I", root, 10)[0], "")
 
 src = read_src("src/dra/cd.c")
-us = src[src.index("#if defined(VERSION_US)"):src.index("#elif defined(VERSION_HD)")]
+us = src
+# cd.c's sectors are include/lba_us.h names (make disk writes them) or
+# literals: both are checked against the image
+LBA = dict(re.findall(r"^#define (\w+) (0x[0-9A-Fa-f]+|\d+)",
+                      open("include/lba_us.h").read(), re.M))
+
+
+def num(s):
+    s = s.strip()
+    return int(LBA.get(s, s), 0)
+
+
 CDFILES = {
     "g_LbaBinTitle": "BIN/F_TITLE0.BIN",
     "g_LbaBinProlo": "BIN/F_PROLO0.BIN",
@@ -68,7 +79,7 @@ CDFILES = {
     "g_LbaBinMonster": "BIN/MONSTER.BIN",
     "g_LbaBinDemokey": "BIN/DEMOKEY.BIN",
     "g_LbaBinRichter": "BIN/RIC.BIN",
-    "g_LbaBinAlucard": "BIN/ARC_F.BIN",
+    "g_LbaBinAlucard": "BIN/ARC_F2.BIN",  # the mod's (cd.c MOD_SATURN: Alucard + sysopt)
     "g_LbaOpnWsStr": "OPN_WS.STR",
     "g_LbaBinGo": "BIN/F_GO.BIN",
     "g_LbaBinEnd": "BIN/F_END.BIN",
@@ -88,16 +99,16 @@ def want(what, value, path, field=0):
 
 
 for name, path in CDFILES.items():
-    m = re.search(r"CdFile %s = \{(0x[0-9A-Fa-f]+)," % name, us)
+    m = re.search(r"CdFile %s = \{(\w+)," % name, us)
     if not m:
         fails.append(f"{name}: not found in cd.c")
         continue
-    want(name, int(m.group(1), 16), path)
+    want(name, num(m.group(1)), path)
 
 
 def table(name):
     m = re.search(r"%s\[\] = \{([^}]*)\}" % name, us)
-    return [int(x, 0) for x in m.group(1).replace("\n", " ").split(",") if x.strip()]
+    return [num(x) for x in m.group(1).replace("\n", " ").split(",") if x.strip()]
 
 
 for i, x in enumerate(table("g_LbaServantChrOff")):
@@ -113,7 +124,7 @@ for i, x in enumerate(table("g_LbaServantVbLen")):
 
 # SEL's movies, in table order
 movies = ["LOGO15XA.STR", "OPN_WS.STR", "TYK_WS.STR", "END_WS.STR"]
-offs = [int(x, 0) for x in re.findall(r"\.cdOffset = (0x[0-9a-fA-F]+)",
+offs = [num(x) for x in re.findall(r"\.cdOffset = (\w+)",
                                       open("src/st/sel/stream_info.c").read())]
 if len(offs) != len(movies):
     fails.append(f"stream_info.c: {len(offs)} cdOffsets, expected {len(movies)}")

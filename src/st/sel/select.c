@@ -808,7 +808,7 @@ void func_801AD490(void) {
     DrawString16x16("your", 0x100, 0x30, 1);
     DrawString16x16("destiny", 0xE8, 0x40, 1);
 #if defined(MOD_SATURN)
-    func_801B27A8(
+    DrawGlyph(
         MOD_MENU_BTN_X(MOD_MENU_SOUND), MOD_MENU_BTN_Y(MOD_MENU_SOUND),
         MOD_SOUND_BTN_W, MOD_SOUND_BTN_H, 0, MOD_SOUND_BTN_V,
         g_MainMenuCursor == MOD_MENU_SOUND ? 0x203 : 0x200, MOD_SOUND_BTN_TPAGE,

@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Saturn port mod: build the left-hand (WEAPON1) copy of modded weapons.
 #
-# The decomp only builds WEAPON0.BIN (right hand). The left hand loads the
-# same weapon from WEAPON1.BIN: identical graphics, code linked by weapon1.ld
-# (0x8017D000) with g_HandId = 1. Retail WEAPON1 would mismatch any weapon the
-# mod changes (e.g. weapon 21's food frames), so this compiles those weapons
-# for hand 1 the way tools/builds/gen.py compiles hand 0, and splices them
+# The left hand loads the same weapon from WEAPON1.BIN: its own graphics,
+# code linked by weapon1.ld (0x8017D000) with g_HandId = 1 (upstream's
+# src/weapon/right_hand.c; the header is w_init.c). The decomp links most
+# WEAPON1 copies from the retail asm, which would mismatch any weapon the mod
+# changes (e.g. weapon 21's food frames), so this compiles those weapons for
+# hand 1 the way tools/builds/gen.py compiles hand 0, and splices them
 # into a copy of the retail file as build/us/WEAPON1.BIN (make disk prefers
 # build/us). Each weapon slot is 0x7000 bytes: 0x4000 graphics, 0x3000 code.
 #
@@ -32,22 +33,28 @@ for id in "$@"; do
         bin/cmaspsx 2.34 |
         mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
             -O1 -G0 -o "$OUT/w_$id.c.o"
-    # same data, but g_HandId = 1 (weapons whose data is all C, as w_017,
-    # get HAND_ID 1 from -DWEAPON1 and have no data .s)
-    DATA_O=""
-    if [ -f "asm/us/weapon/data/w_$id.data.s" ]; then
-    DATA_O="$OUT/w_$id.data.s.o"
-    python3 - "$id" "$OUT" <<'EOF'
+    # the objects upstream links for hand 0 (build.ninja's w0_$id.elf), with
+    # this hand-1 compile of the weapon and right_hand.c (g_HandId = 1) in
+    # place of left_hand.c; a data .s it lists is assembled here as is
+    OBJS=$(python3 - "$id" "$OUT" <<'EOF'
 import re, sys
 wid, out = sys.argv[1:]
-s = open(f"asm/us/weapon/data/w_{wid}.data.s").read()
-s, n = re.subn(r"(glabel g_HandId\n\s*/\*[^*]*\*/ \.word )0x00000000", r"\g<1>0x00000001", s)
-assert n == 1, "g_HandId not found"
-open(f"{out}/w_{wid}.data.s", "w").write(s)
+t = open("build.ninja").read()
+m = re.search(r"^build build/us/weapon/w0_%s\.elf: psx-ld weapon0\.ld \| \$\n(.*?)\n  version" % wid,
+              t, re.S | re.M)
+objs = m.group(1).replace("$", " ").split()
+res = []
+for o in objs:
+    if o == "build/us/src/weapon/w_%s.c.o" % wid:
+        res.append("%s/w_%s.c.o" % (out, wid))
+    elif o == "build/us/src/weapon/left_hand.c.o":
+        res.append("build/us/src/weapon/right_hand.c.o")
+    else:
+        res.append(o)
+assert "%s/w_%s.c.o" % (out, wid) in res and "build/us/src/weapon/right_hand.c.o" in res, objs
+print(" ".join(res))
 EOF
-    mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 \
-        -o "$OUT/w_$id.data.s.o" "$OUT/w_$id.data.s"
-    fi
+)
     # the weapon's own BSS that splat lists at its hand-0 address (e.g.
     # w_017's D_7B000_8017B0F4): the hand-1 copy has it 0x3000 higher
     DEFSYMS=$(mipsel-linux-gnu-nm -u "$OUT/w_$id.c.o" | awk '{print $2}' |
@@ -62,14 +69,14 @@ for l in open("build/us/config/undefined_syms_auto.us.weapon.txt"):
     mipsel-linux-gnu-ld -nostdlib --no-check-sections -Map "$OUT/w1_$id.map" -T weapon1.ld \
         -T config/undefined_syms.us.txt -T build/us/config/undefined_funcs_auto.us.weapon.txt \
         -T build/us/config/undefined_syms_auto.us.weapon.txt -o "$OUT/w1_$id.elf" \
-        "$OUT/w_$id.c.o" $DATA_O $DEFSYMS
+        $OBJS $DEFSYMS
     mipsel-linux-gnu-objcopy -O binary "$OUT/w1_$id.elf" "$OUT/w1_$id.bin"
     size=$(stat -c %s "$OUT/w1_$id.bin")
     if [ "$size" -gt 12288 ]; then echo "FAIL weapon $id hand 1 code is $size bytes (> 0x3000)"; exit 1; fi
     truncate -c -s 12288 "$OUT/w1_$id.bin"
-    gfx=build/us/weapon/f0_$id.bin
-    [ "$(stat -c %s "$gfx")" = 16384 ] || { echo "FAIL $gfx is not 0x4000 bytes"; exit 1; }
     slot=$((10#$id * 0x7000))
+    # (only the code: the slot keeps WEAPON1's own graphics, which the mod
+    # leaves alone and which differ from WEAPON0's for some weapons)
     if [ $CHECK = 1 ]; then
         if cmp -s <(tail -c +$((slot + 0x4000 + 1)) disks/us/BIN/WEAPON1.BIN | head -c 12288) "$OUT/w1_$id.bin"; then
             echo "OK   weapon $id hand 1 code matches retail WEAPON1"
@@ -79,7 +86,6 @@ for l in open("build/us/config/undefined_syms_auto.us.weapon.txt"):
         fi
         continue
     fi
-    dd if="$gfx" of="$OUT/WEAPON1.BIN" bs=1 seek=$slot conv=notrunc status=none
     dd if="$OUT/w1_$id.bin" of="$OUT/WEAPON1.BIN" bs=1 seek=$((slot + 0x4000)) conv=notrunc status=none
     echo "weapon $id: hand 1 copy spliced into WEAPON1.BIN"
 done

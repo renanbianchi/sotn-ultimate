@@ -416,7 +416,7 @@ static void ModCharselBox(
     g_GpuUsage.g4++;
 }
 
-// func_801B27A8 with a vertex colour and a VRAM CLUT id (OT slot 0x20)
+// DrawGlyph with a vertex colour and a VRAM CLUT id (OT slot 0x20)
 static void ModCharselSprt(
     s32 x, s32 y, s32 w, s32 h, s32 u, s32 v, u16 clut, s32 tpage, u32 c) {
     SPRT* sp = &g_CurrentBuffer->sprite[g_GpuUsage.sp];
@@ -464,10 +464,10 @@ static void ModCharselTextRGB(const u8* s, s32 x, s32 y, u32 c) {
     }
 }
 
-// the 8x8 menu font (DrawImages8x8) at brightness c
+// the 8x8 menu font (DrawString8x8) at brightness c
 static void ModCharselText(const u8* s, s32 x, s32 y, s32 c) {
     for (; *s != 0xFF; s++, x += 8) {
-        func_801B27A8(
+        DrawGlyph(
             x, y, 8, 8, (*s & 0xF) * 8, (*s & 0xF0) / 2, 0x196, 0x1E, 0, c);
     }
 }
@@ -786,14 +786,14 @@ static void ModCharselDraw(void) {
     x = MOD_CHARSEL_CENTRE_X -
         (3 * (16 + 4) + MOD_HINT_W0 + MOD_HINT_W1 + MOD_HINT_W2 + 2 * 16) / 2;
     y = MOD_CHARSEL_HINT_Y;
-    func_801B27A8(x, y, 16, 16, 0xA0, 0x50, 0x200, 0xC, 1, 0x80);
-    DrawImages8x8(STR_SELECT, x + 20, y + 4, 1);
+    DrawGlyph(x, y, 16, 16, 0xA0, 0x50, 0x200, 0xC, 1, 0x80);
+    DrawString8x8(STR_SELECT, x + 20, y + 4, 1);
     x += 16 + 4 + MOD_HINT_W0 + 16;
-    func_801B27A8(x, y, 16, 16, 0xA0, 0x70, 0x200, 0xC, 1, 0x80);
-    DrawImages8x8(STR_DECIDE, x + 20, y + 4, 1);
+    DrawGlyph(x, y, 16, 16, 0xA0, 0x70, 0x200, 0xC, 1, 0x80);
+    DrawString8x8(STR_DECIDE, x + 20, y + 4, 1);
     x += 16 + 4 + MOD_HINT_W1 + 16;
-    func_801B27A8(x, y, 16, 16, 0xA0, 0x60, 0x202, 0xC, 1, 0x80);
-    DrawImages8x8(STR_CANCEL, x + 20, y + 4, 1);
+    DrawGlyph(x, y, 16, 16, 0xA0, 0x60, 0x202, 0xC, 1, 0x80);
+    DrawString8x8(STR_CANCEL, x + 20, y + 4, 1);
 }
 
 // the retail name entry's last steps (Upd_Eng_17), for the chosen character
@@ -1120,14 +1120,14 @@ static void ModSoundDraw(void) {
     x = MOD_CHARSEL_CENTRE_X -
         (16 + 4 + 48 + 16 + 16 + 4 + 72 + 16 + 16 + 4 + 32) / 2;
     y = MOD_CHARSEL_HINT_Y;
-    func_801B27A8(x, y, 16, 16, 0xA0, 0x50, 0x200, 0xC, 1, 0x80);
-    DrawImages8x8(STR_SELECT, x + 20, y + 4, 1);
+    DrawGlyph(x, y, 16, 16, 0xA0, 0x50, 0x200, 0xC, 1, 0x80);
+    DrawString8x8(STR_SELECT, x + 20, y + 4, 1);
     x += 16 + 4 + 48 + 16;
-    func_801B27A8(x, y, 16, 16, 0xA0, 0x70, 0x200, 0xC, 1, 0x80);
-    DrawImages8x8((u8*)g_ModSoundHint, x + 20, y + 4, 1);
+    DrawGlyph(x, y, 16, 16, 0xA0, 0x70, 0x200, 0xC, 1, 0x80);
+    DrawString8x8((u8*)g_ModSoundHint, x + 20, y + 4, 1);
     x += 16 + 4 + 72 + 16;
-    func_801B27A8(x, y, 16, 16, 0xA0, 0x60, 0x202, 0xC, 1, 0x80);
-    DrawImages8x8((u8*)g_ModSoundBack, x + 20, y + 4, 1);
+    DrawGlyph(x, y, 16, 16, 0xA0, 0x60, 0x202, 0xC, 1, 0x80);
+    DrawString8x8((u8*)g_ModSoundBack, x + 20, y + 4, 1);
 }
 
 static void ModSoundMove(s32 d) {

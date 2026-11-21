@@ -112,7 +112,7 @@ void EntityCaveTroll(Entity* self) {
         self->primIndex = primIndex;
 
         prim = &g_PrimBuf[primIndex];
-        self->ext.et_801D5E90.prim7C = prim;
+        self->ext.et_caveTroll.prim7C = prim;
 
         while (prim) {
             prim->u0 = (prim->v0 = 1);
@@ -265,19 +265,19 @@ void EntityCaveTroll(Entity* self) {
                 SetSubStep(8);
                 break;
             } else {
-                self->ext.et_801D5E90.unk8C = angle;
+                self->ext.et_caveTroll.unk8C = angle;
                 self->animCurFrame = 0x14;
                 self->velocityY = 0;
                 self->rotate = 0;
                 self->drawFlags |= ENTITY_ROTATE;
-                self->ext.et_801D5E90.unk91 = 1;
+                self->ext.et_caveTroll.unk91 = 1;
                 self->step_s++;
             }
 
         case 5:
-            FntPrint("angle %x\n", self->ext.et_801D5E90.unk8C);
+            FntPrint("angle %x\n", self->ext.et_caveTroll.unk8C);
 
-            angle = self->ext.et_801D5E90.unk8C;
+            angle = self->ext.et_caveTroll.unk8C;
             angle -= 0x380;
             if (StepTowards(&self->rotate, angle, 0x28)) {
                 self->step_s += 1;
@@ -289,7 +289,7 @@ void EntityCaveTroll(Entity* self) {
             if (explosion) {
                 CreateEntityFromEntity(E_CAVE_TROLL_BEAM, self, explosion);
                 explosion->facingLeft = self->facingLeft;
-                angle = self->ext.et_801D5E90.unk8C;
+                angle = self->ext.et_caveTroll.unk8C;
 
                 if (self->facingLeft) {
                     explosion->posX.i.hi += (rsin(angle) * 9) >> 12;
@@ -298,20 +298,20 @@ void EntityCaveTroll(Entity* self) {
                 }
 
                 explosion->posY.i.hi += (9 * rcos(angle)) >> 0xc;
-                explosion->ext.et_801D5E90.unk8C = angle;
-                explosion->ext.et_801D5E90.ent9C = self;
+                explosion->ext.et_caveTroll.unk8C = angle;
+                explosion->ext.et_caveTroll.ent9C = self;
             }
 
-            self->ext.et_801D5E90.unk80 = 0x40;
+            self->ext.et_caveTroll.unk80 = 0x40;
             PlaySfxPositional(SFX_GUARD_TINK);
             self->step_s += 1;
 
             break;
 
         case 7:
-            if (!(self->ext.et_801D5E90.unk80 -= 1)) {
+            if (!(self->ext.et_caveTroll.unk80 -= 1)) {
                 self->animCurFrame = 0x13;
-                self->ext.et_801D5E90.unk91 = 0;
+                self->ext.et_caveTroll.unk91 = 0;
                 self->step_s += 1;
             }
             break;
@@ -339,7 +339,7 @@ void EntityCaveTroll(Entity* self) {
     case 0x5:
         switch (self->step_s) {
         case 0:
-            self->ext.et_801D5E90.unk90 = 0;
+            self->ext.et_caveTroll.unk90 = 0;
             genericInt = (GetSideToPlayer() & 0x1) ^ 0x1;
 
             if (self->facingLeft == genericInt) {
@@ -362,7 +362,7 @@ void EntityCaveTroll(Entity* self) {
                 CreateEntityFromEntity(E_CAVE_TROLL_GLOW, self, explosion);
                 explosion->facingLeft = self->facingLeft;
                 explosion->zPriority = self->zPriority + 1;
-                explosion->ext.et_801D5E90.ent9C = self;
+                explosion->ext.et_caveTroll.ent9C = self;
                 SetSubStep(3);
             } else {
                 SetStep(3);
@@ -371,14 +371,14 @@ void EntityCaveTroll(Entity* self) {
 
         case 3:
             if (!AnimateEntity(anim_glow_start, self)) {
-                self->ext.et_801D5E90.unk90 = 1U;
+                self->ext.et_caveTroll.unk90 = 1U;
                 SetSubStep(4);
             }
             break;
 
         case 4:
             AnimateEntity(anim_glow_loop, self);
-            if (!self->ext.et_801D5E90.unk90) {
+            if (!self->ext.et_caveTroll.unk90) {
                 SetStep(3);
             }
             break;
@@ -417,8 +417,8 @@ void EntityCaveTroll(Entity* self) {
     self->hitboxWidth = *(frameParts++);
     self->hitboxHeight = *(frameParts++);
 
-    if (self->ext.et_801D5E90.unk91) {
-        prim = self->ext.et_801D5E90.prim7C;
+    if (self->ext.et_caveTroll.unk91) {
+        prim = self->ext.et_caveTroll.prim7C;
         prim = FindFirstUnkPrim(prim);
         if (prim) {
             posX = self->posX.i.hi;
@@ -434,7 +434,7 @@ void EntityCaveTroll(Entity* self) {
         }
     }
 
-    prim = self->ext.et_801D5E90.prim7C;
+    prim = self->ext.et_caveTroll.prim7C;
     while (prim) {
         if (prim->p3) {
             CaveTrollUpdateDust(prim);
@@ -481,7 +481,7 @@ void EntityCaveTrollBeam(Entity* self) {
         self->flags |= FLAG_HAS_PRIMS;
         self->primIndex = primIndex;
         prim = &g_PrimBuf[primIndex];
-        self->ext.et_801D68E0.unk7C = prim;
+        self->ext.et_caveTroll.prim7C = prim;
 
         prim->x0 = (prim->x1 = self->posX.i.hi);
         prim->y0 = (prim->y1 = self->posY.i.hi);
@@ -495,7 +495,7 @@ void EntityCaveTrollBeam(Entity* self) {
         prim->drawMode =
             DRAW_TPAGE2 | DRAW_TPAGE | DRAW_COLORS | DRAW_UNK02 | DRAW_TRANSP;
 
-        angle = self->ext.et_801D68E0.unk8C;
+        angle = self->ext.et_caveTroll.unk8C;
 
         if (self->facingLeft) {
             angle = -angle;
@@ -503,16 +503,16 @@ void EntityCaveTrollBeam(Entity* self) {
 
         self->velocityX = rsin(angle) * (-0x80);
         self->velocityY = rcos(angle) << 7;
-        self->ext.et_801D68E0.unk80 = 0x20;
+        self->ext.et_caveTroll.unk80 = 0x20;
 
     case 1:
         MoveEntity();
 
-        prim = self->ext.et_801D68E0.unk7C;
+        prim = self->ext.et_caveTroll.prim7C;
         xPosition = (prim->x0 = self->posX.i.hi);
         yPosition = (prim->y0 = self->posY.i.hi);
 
-        if (!(self->ext.et_801D68E0.unk80 -= 1)) {
+        if (!(self->ext.et_caveTroll.unk80 -= 1)) {
             self->step = 2;
         }
 
@@ -526,11 +526,11 @@ void EntityCaveTrollBeam(Entity* self) {
     case 3:
         MoveEntity();
 
-        prim = self->ext.et_801D68E0.unk7C;
+        prim = self->ext.et_caveTroll.prim7C;
         xPosition = (prim->x0 = self->posX.i.hi);
         yPosition = (prim->y0 = self->posY.i.hi);
 
-        prim = self->ext.et_801D68E0.unk7C;
+        prim = self->ext.et_caveTroll.prim7C;
         xPosition -= prim->x1;
         yPosition -= prim->y1;
 
@@ -539,7 +539,7 @@ void EntityCaveTrollBeam(Entity* self) {
         }
     }
 
-    ent = self->ext.et_801D68E0.unk9C;
+    ent = self->ext.et_caveTroll.ent9C;
 #if TARGET == TARGET_PSP || defined(FIX_UB)
     // Non-PSX versions fix a null pointer here
     if (ent != NULL) {
@@ -568,18 +568,18 @@ void EntityCaveTrollGlow(Entity* self) {
         self->animCurFrame = 0;
         break;
     case 1:
-        if (self->ext.et_801D5E90.ent9C->pose == 4) {
+        if (self->ext.et_caveTroll.ent9C->pose == 4) {
             self->step++;
         }
         break;
     case 2:
         AnimateEntity(anim_orb_grow, self);
-        troll = self->ext.et_801D5E90.ent9C;
-        if (troll->ext.et_801D5E90.unk90) {
+        troll = self->ext.et_caveTroll.ent9C;
+        if (troll->ext.et_caveTroll.unk90) {
             self->drawFlags = ENTITY_SCALEX | ENTITY_SCALEY;
             self->scaleX = self->scaleY = 0x180;
             self->facingLeft = 0;
-            self->ext.et_801D5E90.unk80 = 0x60;
+            self->ext.et_caveTroll.unk80 = 0x60;
             self->zPriority = troll->zPriority - 1;
             SetStep(3);
         }
@@ -589,14 +589,14 @@ void EntityCaveTrollGlow(Entity* self) {
         if (self->scaleX < 0x200) {
             self->scaleY += 0x20;
             self->scaleX = self->scaleY;
-        } else if (!--self->ext.et_801D5E90.unk80) {
+        } else if (!--self->ext.et_caveTroll.unk80) {
             SetStep(4);
         }
         /* fallthrough */
     case 4:
         AnimateEntity(anim_orb, self);
         if (!self->scaleX) {
-            self->ext.et_801D5E90.ent9C->ext.et_801D5E90.unk90 = 0;
+            self->ext.et_caveTroll.ent9C->ext.et_caveTroll.unk90 = 0;
             DestroyEntity(self);
             return;
         }
@@ -616,7 +616,7 @@ void EntityCaveTrollGlow(Entity* self) {
         break;
     }
     self->palette = (g_Timer & 1) ? 0x8163 : 0x819C;
-    if (self->ext.et_801D5E90.ent9C->entityId != E_CAVE_TROLL) {
+    if (self->ext.et_caveTroll.ent9C->entityId != E_CAVE_TROLL) {
         DestroyEntity(self);
     }
 }

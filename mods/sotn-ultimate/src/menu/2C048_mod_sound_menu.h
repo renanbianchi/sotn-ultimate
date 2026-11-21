@@ -12,7 +12,7 @@ static void ModGothic(const char* s, s32 x, s32 y, s32 clut) {
 
     for (; *s; s++, x += 16) {
         i = *s == ' ' ? 38 : *s - 'a'; // 38: u 0xE0, v 0xF0
-        func_801B27A8(x, y, 16, 16, 0x80 + (i & 7) * 16, 0xB0 + (i >> 3) * 16,
+        DrawGlyph(x, y, 16, 16, 0x80 + (i & 7) * 16, 0xB0 + (i >> 3) * 16,
                       clut, 12, 1, 0x40);
     }
 }

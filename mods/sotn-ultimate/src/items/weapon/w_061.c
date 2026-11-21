@@ -96,7 +96,6 @@ typedef struct {
     /* 0x7E */ s16 hits;
 } ET_Thorn;
 
-static s32 g_HandId = HAND_ID;
 
 #include "../../../../../src/weapon/shared.h"
 
@@ -111,7 +110,7 @@ static void SetPrimImage(Primitive* prim, s32 u, s32 v, s32 w, s32 h) {
     prim->v2 = prim->v3 = v + h - 1;
 }
 
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     s32 anim1;
     s32 anim2;
     s32 attackButton;
@@ -247,14 +246,14 @@ static void EntityWeaponAttack(Entity* self) {
 
 s32 func_ptr_80170004(Entity* self) {}
 
-static void func_ptr_80170008(Entity* self) {}
+void func_ptr_80170008(Entity* self) {}
 
-static void func_ptr_8017000C(Entity* self) {}
+void func_ptr_8017000C(Entity* self) {}
 
 // Saturn 060D64E0: the thorn burst (blueprint 78, from the vine's hits). It
 // sticks to the enemy it hit and hits it again, up to 3 times, for half the
 // spell's attack; it pulses for 160 frames, then shrinks away.
-static s32 func_ptr_80170010(Entity* self) {
+s32 func_ptr_80170010(Entity* self) {
     ET_Thorn* ext;
     Entity* target;
     Primitive* prim;
@@ -325,13 +324,13 @@ static s32 func_ptr_80170010(Entity* self) {
     prim->y2 = prim->y3 = self->posY.i.hi + ext->size;
 }
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
 // the Saturn's returns 8 (its code is the Leather shield's); unused by DRA
-static int GetWeaponId(void) { return 61; }
+int GetWeaponId(void) { return 61; }
 
 // Saturn 060D6764
-static void EntityWeaponShieldSpell(Entity* self) {
+void EntityWeaponShieldSpell(Entity* self) {
     Primitive* prim;
     s16 x;
     s16 y;
@@ -460,7 +459,7 @@ static void EntityWeaponShieldSpell(Entity* self) {
 // enemy (turning 0x70 a frame) at 16 pixels a frame, laying a leaf quad
 // each frame (40 at most); off screen or out of quads, its tail is erased a
 // quad a frame. Every hit spawns a thorn burst on the enemy.
-static void func_ptr_80170024(Entity* self) {
+void func_ptr_80170024(Entity* self) {
     ET_Vine* ext;
     Primitive* prim;
     Primitive* next;
@@ -572,14 +571,14 @@ static void func_ptr_80170024(Entity* self) {
     }
 }
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

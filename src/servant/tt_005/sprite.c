@@ -1550,6 +1550,25 @@ void UpdateServantSitOnShoulder(Entity* self) {
                 s_RoomSpecialState == ROOM_SPECIAL_STATE_UNK1 ||
                 s_SpriteStats.level < 5) {
                 self->step = 5;
+#if defined(MOD_SATURN)
+            // Saturn port: the Song Lyrics Card (T_FAIRY2.PRG's helper
+            // 0x060D1DE4): from level 10, while Alucard sits; with the card
+            // in an accessory slot she always sings, else by chance (more
+            // often at higher levels); then 1800 frames
+            } else if (s_ServantId != FAM_ACTIVE_YOUSEI ||
+                       s_SpriteStats.level < 10 || PLAYER.step_s != 4) {
+                self->step = 5;
+            } else if (!g_api.CheckEquipmentItemCount(92, 4) && // the card
+                       (rand() & 31) <= (s_SpriteStats.level < 23   ? 26
+                                         : s_SpriteStats.level < 44 ? 20
+                                                                    : 6)) {
+                self->step = 5;
+            } else {
+                self->ext.faerie.unkB4 = 0;
+                self->ext.faerie.frameCounter = g_SpriteFrameCount2;
+                self->step++;
+            }
+#else
             } else if (s_ServantId != FAM_ACTIVE_YOUSEI ||
                        s_SpriteStats.level < 50 || PLAYER.step_s != 4) {
                 self->step = 5;
@@ -1564,6 +1583,7 @@ void UpdateServantSitOnShoulder(Entity* self) {
                 }
                 self->step++;
             }
+#endif
 #endif
         }
         break;

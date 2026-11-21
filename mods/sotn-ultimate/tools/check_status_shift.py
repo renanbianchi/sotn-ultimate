@@ -47,8 +47,9 @@ for path, sha in sorted(retail.items()):
         continue
     orig_path = "disks/us/SLUS_000.67" if name == "main.exe" else find_retail(name)
     orig = open(orig_path, "rb").read()
-    if name == "WEAPON0.BIN":
-        # weapons the mod changes on purpose (0x7000-byte slots per weapon)
+    if name in ("WEAPON0.BIN", "WEAPON1.BIN"):
+        # weapons the mod changes on purpose (0x7000-byte slots per weapon;
+        # both hands: upstream builds and checks WEAPON1 too)
         for wid in MODDED_WEAPONS:
             lo, hi = wid * 0x7000, (wid + 1) * 0x7000
             orig = orig[:lo] + bytes(hi - lo) + orig[hi:]

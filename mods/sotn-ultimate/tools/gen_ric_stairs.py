@@ -131,7 +131,7 @@ def ps1_part(frame):
     (part,) = anim[frame]
     e = sheet[part["flags"] & 0x7FFF]
     img = np.array(Image.open(os.path.join(ASSETS, e["name"])))
-    return img, part["x"] + e["pivotx"], part["y"] + e["pivoty"]
+    return img, part["x"] + e.get("pivotx", 0), part["y"] + e.get("pivoty", 0)
 
 
 def main():

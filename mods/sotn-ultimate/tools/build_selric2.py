@@ -24,7 +24,7 @@ import struct
 import build_bo6ric2 as B
 
 SEL_RAM = 0x80180000
-SPRITES = {0: "D_8018C718", 6: "D_8018C92C", 37: "D_8018CB4C"}
+SPRITES = {0: "D_8018C718", 6: "D_8018C92C", 37: "D_8018CB4C"}  # retail names
 PALS = "D_8018D5D4"  # RIC 0x120-0x14F
 
 
@@ -37,9 +37,11 @@ def main():
     r2p = B.sheet(ric2, B.RIC_RAM, rs["richter_sprites"])
     out = bytearray(sel)
     for i, sym in SPRITES.items():
-        at = ss[sym] - SEL_RAM
+        # (upstream builds SEL's images from its "ending" spritesheet asset:
+        # statics with no map symbol; found by their bytes, once each)
         retail = B.sprite(ric, B.RIC_RAM, rp[i])
-        assert sel[at:at + len(retail)] == retail, "SEL image %s" % sym
+        at = sel.find(retail)
+        assert at >= 0 and sel.find(retail, at + 1) < 0, "SEL image %s" % sym
         coat = B.sprite(ric2, B.RIC_RAM, r2p[i])
         assert coat[:2] == retail[:2] and len(coat) == len(retail), sym
         out[at:at + len(coat)] = coat
