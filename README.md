@@ -14,6 +14,9 @@ notes), the licence and the credits.
 Please do NOT join the sotn-decomp oficial discord to talk about this mod.
 There is no oficial discord for this mod.
 
+If you want to talk about it, i'm checking frequently on [RetroGameTalk forums](https://retrogametalk.com/threads/released-castlevania-symphony-of-the-night-true-ultimate-mod-for-psx-ps1-psx-emulator-its-not-a-pc-port.72408/).
+
+
 ---
 
 # About sotn-decomp (upstream)
