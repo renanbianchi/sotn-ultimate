@@ -147,7 +147,7 @@ static s32 ModDlgWarp(void) {
         // -> Maria + Richter in the keep), stop 15 without (Richter dies)
         ModDlgHead(stop == 10 ? ITEM_HOLY_GLASSES : ITEM_EMPTY_HEAD);
     } else if (stop == 12) {
-        cf[SHAFT_FIGHT_CS_UNK2] = 0;
+        cf[TOP_FIGHT_CS_UNK2] = 0;
     }
 #endif
     g_StageId = g_ModDlgStops[stop].stageId;

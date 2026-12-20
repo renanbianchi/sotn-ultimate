@@ -3,7 +3,7 @@
 #include "../dra/mod_xa_music.h" // MU_MOD_* (the Saturn tracks)
 #endif
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 extern s32 E_ID(LIGHTNING_THUNDER);
 extern s32 E_ID(LIGHTNING_CLOUD);
 #endif

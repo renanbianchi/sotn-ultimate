@@ -89,7 +89,7 @@ assert struct.unpack_from(">H", lib, LIST - 2)[0] == 0 and     struct.unpack_fro
 
 src = read_src("src/st/collision.h")
 us = [int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", re.search(
-    r"VERSION_US\)\s*static u16 g_testCollEnemyLookup\[\] = \{(.*?)\};",
+    r"REGION != REGION_JP\s*static u16 g_testCollEnemyLookup\[\] = \{(.*?)\};",
     src, re.S).group(1))]
 assert len(us) == 400 and max(us) == RETAIL
 

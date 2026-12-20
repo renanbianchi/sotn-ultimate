@@ -2,7 +2,7 @@
 // Saturn port: MOD_BLOOD_ONLY leaves out the Bloody Zombie (for a stage that
 // only needs EntityBloodSplatter / EntityBloodDrips, e.g. the Flying Zombie)
 
-#if !(defined(VERSION_PSP) && defined(STAGE_IS_RNO2)) &&                       \
+#if (TARGET != TARGET_PSP || !defined(STAGE_IS_RNO2)) &&                       \
     !defined(MOD_BLOOD_ONLY)
 typedef enum {
     BLOODY_ZOMBIE_INIT,
@@ -209,7 +209,7 @@ void EntityBloodSplatter(Entity* self) {
     }
 }
 
-#if !(defined(VERSION_PSP) && defined(STAGE_IS_RNO2)) &&                       \
+#if (TARGET != TARGET_PSP || !defined(STAGE_IS_RNO2)) &&                       \
     !defined(MOD_BLOOD_ONLY)
 static void func_801C53AC(Primitive* prim) {
     switch (prim->next->u2) {

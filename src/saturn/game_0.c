@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#include "inc_asm.h"
 #include "sattypes.h"
 #include "game.h"
 
@@ -11,7 +10,7 @@ static void CreateEntityFromLayout(Entity* entity, LayoutEntity* initDesc) {
     DestroyEntity(entity);
     entity->entityId = initDesc->entityId & 0x3FF;
     entityId = entity->entityId - 1;
-    entity->pfnUpdate = (*PfnEntityUpdates)[entityId]->func;
+    entity->pfnUpdate = PfnEntityUpdates[entityId]->func;
     entity->posX.i.hi = initDesc->posX - g_Tilemap.scrollX.i.hi;
     entity->posY.i.hi = initDesc->posY - g_Tilemap.scrollY.i.hi;
     entity->params = initDesc->params;
@@ -19,6 +18,7 @@ static void CreateEntityFromLayout(Entity* entity, LayoutEntity* initDesc) {
     entity->unk68 = (initDesc->entityId >> 0xA) & 0x7;
 }
 
+// 0x06066040
 void CreateEntityWhenInVerticalRange(LayoutEntity* obj) {
     s16 yClose;
     s16 yFar;
@@ -55,6 +55,7 @@ void CreateEntityWhenInVerticalRange(LayoutEntity* obj) {
     }
 }
 
+// 0x060661BC
 void CreateEntityWhenInHorizontalRange(LayoutEntity* obj) {
     s16 xClose;
     s16 xFar;
@@ -113,6 +114,7 @@ static void FindFirstEntityToTheLeft(s16 posX) {
     }
 }
 
+// 0x06066330
 void CreateEntitiesToTheRight(s16 posX) {
     u8 roomIndex;
 
@@ -142,6 +144,7 @@ void CreateEntitiesToTheRight(s16 posX) {
     }
 }
 
+// 0x06066400
 void CreateEntitiesToTheLeft(s16 posX) {
     u8 roomIndex;
 
@@ -192,6 +195,7 @@ static void FindFirstEntityBelow(u16 posY) {
     }
 }
 
+// 0x060664E0
 void CreateEntitiesAbove(s16 posY) {
     u8 roomIndex;
 
@@ -217,6 +221,7 @@ void CreateEntitiesAbove(s16 posY) {
     }
 }
 
+// 0x060665BC
 void CreateEntitiesBelow(s16 posY) {
     u8 roomIndex;
 
@@ -246,9 +251,10 @@ void CreateEntitiesBelow(s16 posY) {
     }
 }
 
-extern u16** DAT_060645e4;
-extern u16** DAT_060645f8;
+extern u16** DAT_060645E4;
+extern u16** DAT_060645F8;
 
+// 0x060666A4
 void InitRoomEntities(s32 arg0) {
     Tilemap* tilemap;
     s16 temp;
@@ -291,8 +297,8 @@ void InitRoomEntities(s32 arg0) {
         arg0++;
     }
     iVar9 = g_CurrentRoom.unk8 * 0x35 + arg0;
-    g_LayoutObjHorizontal = DAT_060645e4[iVar9];
-    g_LayoutObjVertical = DAT_060645f8[iVar9];
+    g_LayoutObjHorizontal = DAT_060645E4[iVar9];
+    g_LayoutObjVertical = DAT_060645F8[iVar9];
     ptrH = g_LayoutObjHorizontal;
     ptrV = g_LayoutObjVertical;
     if (*ptrH != 0xFFFE) {
@@ -305,9 +311,9 @@ void InitRoomEntities(s32 arg0) {
             }
             ptrH += 2;
         }
-        g_LayoutObjHorizontal = (u16*)(ptrH[1] * 0x10000 + ptrH[0]);
+        g_LayoutObjHorizontal = RETAIL_ADDRESS(ptrH[1] * 0x10000 + ptrH[0]);
         ptrV += i * 2 + 2;
-        g_LayoutObjVertical = (u16*)(ptrV[1] * 0x10000 + ptrV[0]);
+        g_LayoutObjVertical = RETAIL_ADDRESS(ptrV[1] * 0x10000 + ptrV[0]);
     }
     tilemap = &g_Tilemap;
     temp = tilemap->scrollX.i.hi;
@@ -329,6 +335,7 @@ void InitRoomEntities(s32 arg0) {
     }
 }
 
+// 0x06066854
 void UpdateRoomPosition(void) {
     Tilemap* tilemap = &g_Tilemap;
     s16 tmp;
@@ -356,7 +363,7 @@ void UpdateRoomPosition(void) {
     }
 }
 
-// SAT: func_060668D4
+// 0x060668D4
 void func_8011A9D8(void) {
     Entity* entity;
     s32 i;

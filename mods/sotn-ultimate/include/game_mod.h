@@ -153,7 +153,7 @@
 #define MOD_PTBR_TEXT_PT()                                                     \
     (MOD_PTBR_BLOB[1] == MOD_PTBR_MAGIC && !MOD_PTBR_BLOB[2])
 #endif
-// The Saturn's New Game character select (src/st/sel/2C048.c): Maria's
+// The Saturn's New Game character select (src/st/sel/select.c): Maria's
 // portrait, and she can be chosen.
 #define MOD_SATURN_MARIA
 // START skips any dialogue / cutscene from a fresh game.
@@ -346,7 +346,7 @@ typedef struct {
 #define MOD_HOLDER_MAGIC 0x484F4C44
 #define MOD_ARC_F_LEN 0x34000 // ARC_F2.BIN: up to 0x80170000
 // The JP dub's tables are SEL rodata (no room in DRA): SEL copies them into
-// g_ModDub.jp every frame its menu runs (src/st/sel/2C048.c Update), which
+// g_ModDub.jp every frame its menu runs (src/st/sel/select.c Update), which
 // every way into a game passes (new game, the prologue, load, after the
 // ending or a game over); DRA plays the JP versions only once magic is set
 #define MOD_JP_MAGIC 0x4A504455

@@ -3,7 +3,6 @@
 // Muramasa
 #include "weapon_private.h"
 extern u16* g_WeaponCluts[];
-extern s32 g_HandId;
 #include "shared.h"
 #include "gen/w_056_1.h"
 #include "gen/w_056_2.h"
@@ -205,16 +204,16 @@ s32 func_ptr_80170004(Entity* self) {
 
     if (self->step == 0) {
         self->facingLeft = PLAYER.facingLeft;
-        self->ext.weapon.unk82 = 20;
+        self->ext.weapon.angSpd = 20;
         if (self->facingLeft != 0) {
-            self->ext.weapon.unk82 = -20;
+            self->ext.weapon.angSpd = -20;
         }
-        self->ext.weapon.unk80 = -5;
+        self->ext.weapon.angle = -5;
         if (g_Player.status & PLAYER_STATUS_CROUCH) {
-            self->ext.weapon.unk80 = 11;
+            self->ext.weapon.angle = 11;
         }
-        self->posX.i.hi += self->ext.weapon.unk82;
-        self->posY.i.hi += self->ext.weapon.unk80;
+        self->posX.i.hi += self->ext.weapon.angSpd;
+        self->posY.i.hi += self->ext.weapon.angle;
 
         self->primIndex = g_api.AllocPrimitives(PRIM_GT4, 1);
 
@@ -298,16 +297,16 @@ s32 func_ptr_80170004(Entity* self) {
     if (params >= 0x1E && params < 0x32) {
         self->hitboxOffX = 0x12;
     } else {
-        self->ext.weapon.unk82 = 0x26;
+        self->ext.weapon.angSpd = 0x26;
         if (self->facingLeft) {
-            self->ext.weapon.unk82 = -0x26;
+            self->ext.weapon.angSpd = -0x26;
         }
-        self->ext.weapon.unk80 = -5;
+        self->ext.weapon.angle = -5;
         if (g_Player.status & PLAYER_STATUS_CROUCH) {
-            self->ext.weapon.unk80 = 0xB;
+            self->ext.weapon.angle = 0xB;
         }
-        self->posX.i.hi = self->ext.weapon.unk82 + PLAYER.posX.i.hi;
-        self->posY.i.hi = self->ext.weapon.unk80 + PLAYER.posY.i.hi;
+        self->posX.i.hi = self->ext.weapon.angSpd + PLAYER.posX.i.hi;
+        self->posY.i.hi = self->ext.weapon.angle + PLAYER.posY.i.hi;
     }
 
     x = self->posX.i.hi;
@@ -356,28 +355,28 @@ s32 func_ptr_80170004(Entity* self) {
     prim->y3 = y - (((rsin(angle) >> 4) * lifetime) >> shift);
 }
 
-static void func_ptr_80170008(Entity* self) {}
+void func_ptr_80170008(Entity* self) {}
 
-static void func_ptr_8017000C(Entity* self) {}
+void func_ptr_8017000C(Entity* self) {}
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 56; }
+int GetWeaponId(void) { return 56; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

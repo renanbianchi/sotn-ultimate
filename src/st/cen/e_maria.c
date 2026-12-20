@@ -45,7 +45,7 @@ void EntityMaria(Entity* self) {
 #if defined(MOD_MARIA_BOSS)
         g_ModMariaFight = 0;
 #endif
-#if !defined(VERSION_HD)
+#if VERSION >= VER_JP10
         /* Has player seen Maria Holy Glasses Cutscene? */
         if (CEN_MARIA_DONE()) {
             DestroyEntity(self);

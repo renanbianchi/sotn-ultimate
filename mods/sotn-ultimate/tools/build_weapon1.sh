@@ -20,19 +20,28 @@ mkdir -p "$OUT"
 # always start from the retail file so slots the mod leaves alone stay retail
 if [ $CHECK = 0 ]; then cp disks/us/BIN/WEAPON1.BIN "$OUT/WEAPON1.BIN"; fi
 
-for id in "$@"; do
-    VERSION=us mipsel-linux-gnu-cpp -DW_$id -DWEAPON1 -lang-c -Iinclude -Iinclude/psxsdk \
+# psx_cc SRC OUT CPPFLAGS...: compile one C file as tools/builds/gen.py does
+psx_cc() {
+    VERSION=us mipsel-linux-gnu-cpp "${@:3}" -lang-c -Iinclude -Iinclude/psxsdk \
         -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
         -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
         -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-        src/weapon/w_$id.c | tools/sotn_str/target/release/sotn_str process |
+        "$1" | tools/sotn_str/target/release/sotn_str process |
         iconv --from-code=UTF-8 --to-code=Shift-JIS |
         bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
             -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
             -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
         python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
         mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
-            -O1 -G0 -o "$OUT/w_$id.c.o"
+            -O1 -G0 -o "$2"
+}
+
+for id in "$@"; do
+    # with the overlay header (w_init.c, linked first) and g_HandId = 1
+    # (right_hand.c), as gen.py links WEAPON1's
+    psx_cc src/weapon/w_$id.c "$OUT/w_$id.c.o" -DW_$id -DWEAPON1
+    psx_cc src/weapon/w_init.c "$OUT/w_init_$id.c.o" -DW_$id -DWEAPON1
+    psx_cc src/weapon/right_hand.c "$OUT/hand_$id.c.o" -DW_$id -DWEAPON1
     # same data, but g_HandId = 1 (weapons whose data is all C, as w_017,
     # get HAND_ID 1 from -DWEAPON1 and have no data .s)
     DATA_O=""
@@ -43,7 +52,7 @@ import re, sys
 wid, out = sys.argv[1:]
 s = open(f"asm/us/weapon/data/w_{wid}.data.s").read()
 s, n = re.subn(r"(glabel g_HandId\n\s*/\*[^*]*\*/ \.word )0x00000000", r"\g<1>0x00000001", s)
-assert n == 1, "g_HandId not found"
+assert n <= 1, "g_HandId twice"  # (upstream: in right_hand.c, not here)
 open(f"{out}/w_{wid}.data.s", "w").write(s)
 EOF
     mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 \
@@ -63,7 +72,7 @@ for l in open("build/us/config/undefined_syms_auto.us.weapon.txt"):
     mipsel-linux-gnu-ld -nostdlib --no-check-sections -Map "$OUT/w1_$id.map" -T weapon1.ld \
         -T config/undefined_syms.us.txt -T build/us/config/undefined_funcs_auto.us.weapon.txt \
         -T build/us/config/undefined_syms_auto.us.weapon.txt -o "$OUT/w1_$id.elf" \
-        "$OUT/w_$id.c.o" $DATA_O $DEFSYMS
+        "$OUT/w_init_$id.c.o" "$OUT/w_$id.c.o" $DATA_O "$OUT/hand_$id.c.o" $DEFSYMS
     mipsel-linux-gnu-objcopy -O binary "$OUT/w1_$id.elf" "$OUT/w1_$id.bin"
     size=$(stat -c %s "$OUT/w1_$id.bin")
     if [ "$size" -gt 12288 ]; then echo "FAIL weapon $id hand 1 code is $size bytes (> 0x3000)"; exit 1; fi

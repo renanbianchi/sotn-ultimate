@@ -6,7 +6,7 @@
 #include "zero.h"
 #include "sattypes.h"
 #include <saturn_sprite.h>
-#include "inc_asm.h"
+#include "../../include/castle_flags.h"
 
 #define DAMAGE_FLAG_NORMAL 0x0000
 #define DAMAGE_FLAG_CRITICAL 0x4000
@@ -71,10 +71,21 @@ typedef enum {
     NUM_BODY_ITEMS = 92,
 } BodyItems;
 
+typedef struct {
+    s16 unk0;
+    s16 unk2;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+    s32 unk10;
+} UNK060862B0;
+
+extern UNK060862B0 DAT_060862B0[];
+
 /* Declarations moved here by tools/saturn/move_declarations.py */
 void func_0606F1C8(Entity* entity);
-void func_0606C594(void);
-void func_0606C774(void);
+void func_0606C594(s32 arg0);
+void func_0606C774(u16 arg0);
 s32 func_06074470(void);
 void func_0606C064(void);
 void func_0606BEE4(void);
@@ -84,6 +95,7 @@ void LoadSubDisplayFiles(void);
 void func_8011A9D8(void);
 void ModeGame(void);
 void EntityOlroxDrool(Entity* self);
+void InitializeServant(s32 mode);
 extern const char g_StatusMenuUnknown[];
 extern const char g_StatusMenuButtonAssignment[];
 extern const char g_StatusMenuReversibleCloak[];
@@ -128,8 +140,9 @@ extern s32 g_NewAttackLeftHand;
 extern s32 g_NewAttackRightHand;
 extern s32 g_NewPlayerStatsTotal[];
 extern s32 g_MenuPageScrollActive;
+extern u8 g_NO1WeatherOptions[16];
 void SetVdp2DisplayMode(s32);
-extern s16 DAT_06086220[];
+extern s16 DAT_06086220[10];
 extern s16 DAT_060862A4;
 extern s16 g_ButtonMask[];
 void CheckWeaponCombo(void);
@@ -145,11 +158,15 @@ extern s32 g_StatusWindowColorRed;
 void func_800F2404(s32);
 void SetDefaultSCLPriority(s32);
 void InitRoomEntities(s32);
-extern s32 D_801375A4;
 extern s32 D_8013759C;
-extern RoomLoadDefHolder D_801375BC;
 extern s32 D_801375A0;
+extern s32 D_801375A4;
 extern s32 D_801375A8;
+extern s32 D_801375AC;
+extern s32 D_801375B0;
+extern s32 D_801375B4;
+extern s32 D_801375B8;
+extern RoomLoadDefHolder D_801375BC;
 extern s32 DAT_060860c0;
 extern s32 DAT_060860bc;
 extern u8 g_LayoutObjPosVertical;
@@ -161,7 +178,7 @@ extern u8 g_HudSpriteH[];
 extern u8 g_HudSpriteW[];
 extern u8 g_HudSpriteY[];
 extern u8 g_HudSpriteX[];
-extern u8 DAT_06085d3c[];
+extern u8 DAT_06085D3C[];
 extern SaturnSpriteResource* DAT_06086388;
 void func_0607672C(void);
 void func_06075838(void);
@@ -180,7 +197,7 @@ extern s32 g_ExpNext[];
 extern s32 g_LevelHPIncrease[];
 void ApplyJosephsCloakPalette(void);
 void ResetNewGameSettings(void);
-extern s32 DAT_0608609c;
+extern s32 DAT_0608609C;
 void func_060728B4(void);
 void SubDisp(void);
 void RunMainEngine(void);
@@ -191,16 +208,15 @@ void UpdateEquipStatBonuses(void);
 extern void SyncSpriteObjectPos(Entity* self);
 extern u32* d_06086250;
 extern u32* d_06086234;
-s32 func_0606F21C(s32 eventId, s32 action);
-extern s32 func_0606F328(s32 arg0);
+s32 TimeAttackController(s32 eventId, s32 action);
+extern s32 func_800FD664(s32 arg0);
 // GetSpellDef / func_800FE3C4
 s32 func_0606F59C(SpellDef* spell, s32 id);
 s32 func_0606FC80(SubweaponDef* subwpn, s16 subweaponId, s16 useHearts);
 // func_06078700 and GetMenuItemName
 void func_06078700(u8* dst, s8* text, s32 nChars);
-s8* func_06078748(s32 id);
-extern s8* DAT_06085DCC[];
-extern Primitive g_PrimBuf[];
+char* GetMenuItemName(s32 id);
+extern const char* g_StatusMenuLabelPointers[];
 extern PlayerHud g_PlayerHud;
 extern RelicDesc g_RelicDefs[];
 extern s32 D_801375C8;
@@ -216,21 +232,24 @@ extern s32 D_80137960;
 extern Accessory g_AccessoryDefs[];
 extern SpellDef g_SpellDefs[];
 extern Equipment g_EquipDefs[];
-extern void func_06079BB4(Entity* self);
 extern s32 DAT_06086134;
 extern s32 DAT_06086130;
-extern s32 DAT_0608612c;
+extern s32 DAT_0608612C;
 extern s32 DAT_06086128;
 extern u8 DAT_0608FFF8[];
 extern s16 g_SineTable[];
 void CreateEntityFromEntity(u16 entityId, Entity* source, Entity* entity);
 extern s32 DAT_06086390;
-extern SpritePart g_SpritePartPool[SPRITE_PART_MAX];       /* 0x0608D7F8 */
-extern SpriteObject g_SpriteObjectPool[SPRITE_OBJECT_MAX]; /* 0x0608AFF8 */
-s32 func_0606F378(s32 arg0);
+extern SpritePart g_SpritePartPool[SPRITE_PART_MAX]; /* 0x0608D7F8 */
+extern SpriteObject g_SpriteObjectPool[SPRITE_OBJECT_MAX];
+u8* GetRoomLoadDefTable(u16 arg0);
+s32 func_800FD6C4(EquipKind equipTypeFilter);
+u8* GetEquipOrder(EquipKind kind);
 
 extern s32 DAT_0605D7F4;
 extern s32 DAT_0605D7FC;
+extern s32 DAT_06085534;
+extern s32 DAT_060860C4;
 extern s32 DAT_06086298;
 void func_06009DB0(void);
 typedef struct {
@@ -241,5 +260,23 @@ s32 func_0606FC60(s32 arg0);
 s32 func_06070410(s32 arg0, s32 arg1);
 bool StatusPause(s32 arg0);
 /* End moved declarations */
+
+typedef struct {
+    u32 graphicsOffset;
+    u32 parameter;
+    u32 graphicsOffset2;
+    u32 parameter2;
+    u32 graphicsOffset3;
+    u32 parameter3;
+} SaturnScreenLayerConfig;
+
+typedef struct {
+    SaturnScreenLayerConfig layers[2];
+} SaturnScreenConfig;
+
+extern SaturnScreenConfig DAT_060846D4;
+extern SaturnScreenConfig DAT_06084704;
+extern SaturnScreenConfig DAT_06084734;
+extern SaturnScreenConfig DAT_06084764;
 
 #endif

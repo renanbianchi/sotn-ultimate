@@ -26,6 +26,6 @@ PlayerOvl RIC_player = {
 // Saturn port: the Saturn Maria's images
 // (mods/sotn-ultimate/tools/gen_mar_assets.py)
 #include "mar_sprites.h"
-#elif !defined(VERSION_PSP)
+#elif TARGET != TARGET_PSP
 #include "gen/richter.h"
 #endif

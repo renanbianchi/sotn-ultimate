@@ -103,7 +103,7 @@ void func_8010E6AC(bool forceAnim13) {
 #if defined(MOD_GODSPEED)
     // Saturn func_060A59E0: a second walk start within the tap window
     // becomes a sprint
-    if (g_GodspeedTapTimer && !g_Player.unk7A &&
+    if (g_GodspeedTapTimer && !g_Player.runDisable &&
         IsRelicActive(RELIC_GODSPEED_SHOES)) {
         GodspeedStartSprint();
         return;

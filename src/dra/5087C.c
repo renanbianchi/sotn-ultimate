@@ -15,7 +15,7 @@ extern s32 D_psp_091CE578;
 extern void (*D_psp_08CE9C48)();
 extern s32 D_psp_091CE570;
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 #define CAN_PAUSE g_PauseAllowed&& D_psp_091CE578
 #else
 #define CAN_PAUSE g_PauseAllowed
@@ -38,7 +38,7 @@ static s32 D_801375B0;
 static s32 D_801375B4;
 static s32 D_801375B8;
 static RoomLoadDefHolder D_801375BC;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 bool g_canRevealMap;
 #endif
 static s32 D_801375C8;
@@ -60,7 +60,11 @@ RoomTeleport D_800A245C[] = {
     {752, 132, 0x0050, STAGE_NO3, STAGE_NZ0},
     {240, 132, 0x0018, STAGE_NO3, STAGE_WRP},
     {16, 180, 0x0000, STAGE_DRE, STAGE_DRE},
+#if VERSION == VER_USPROTO
+    {16, 388, 0x0050, STAGE_CAT, STAGE_ST0},
+#else
     {16, 388, 0x0050, STAGE_CAT, STAGE_CHI},
+#endif
     {112, 644, 0x0000, STAGE_NO3, STAGE_NO3},
     {240, 132, 0x0088, STAGE_CHI, STAGE_CAT},
     {16, 132, 128, STAGE_CHI, STAGE_NO4},
@@ -116,7 +120,7 @@ RoomTeleport D_800A245C[] = {
     {752, 132, 0x0068, 0x0037, STAGE_NO2},
     {496, 132, 0x0000, 36, STAGE_MAR},
     {128, 388, 0x0000, 0x0038, STAGE_CEN},
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
     {496, 132, 0x0000, 0x0001, STAGE_BO4},
 #else
     {128, 77, 0x0010, 0x0028, STAGE_BO6},
@@ -222,6 +226,9 @@ RoomTeleport D_800A245C[] = {
 #if defined(MOD_SATURN)
 // the MOD_TP_* indices in include/game.h must match the table
 typedef char ModTeleportCountCheck[LEN(D_800A245C) == MOD_TP_END ? 1 : -1];
+#elif defined(PLATFORM_PSYZ) && defined(ENABLE_SATURN_STAGES)
+_Static_assert(LEN(D_800A245C) == RETAIL_ROOM_TELEPORT_COUNT,
+               "stitched door triggers assume the retail teleport count");
 #endif
 
 RoomBossTeleport g_RoomBossTeleports[] = {
@@ -234,7 +241,7 @@ RoomBossTeleport g_RoomBossTeleports[] = {
     {0x14, 0x16, STAGE_ARE, TIMEATTACK_EVENT_MINOTAUR_WEREWOLF_DEFEAT, 0x73},
     {0x28, 0x27, STAGE_NO4, TIMEATTACK_EVENT_SCYLLA_DEFEAT, 0x6F},
     {0x39, 0x17, STAGE_NO1, TIMEATTACK_EVENT_DOPPLEGANGER_10_DEFEAT, 0x6C},
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
     {0x3A, 0x17, STAGE_NO1, TIMEATTACK_EVENT_DOPPLEGANGER_10_DEFEAT, 0x48},
 #endif
     {0x17, 0x0D, STAGE_DAI, TIMEATTACK_EVENT_HYPPOGRYPH_DEFEAT, 0x68},
@@ -369,7 +376,7 @@ s32 SetNextRoomToLoad(u32 x, u32 y) {
         // Don't know what this is testing for.
         loader[0] = &room->load;
         if (loader[0]->tilesetId == 0xFF) {
-            tele = &D_800A245C[loader[0]->tileLayoutId];
+            tele = ROOM_TELEPORT(loader[0]->tileLayoutId);
             if (tele->stageId == STAGE_ST0) {
                 return 0;
             }
@@ -401,7 +408,7 @@ s32 func_800F0CD8(s32 arg0) {
                 ret = SetNextRoomToLoad(
                     g_Tilemap.left - 1, g_Tilemap.top + (g_PlayerY >> 8));
                 if (ret) {
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
                     if (PLAYER.posX.i.hi < 4) {
                         PLAYER.posX.i.hi = -1;
                         PLAYER.posX.i.lo = 0;
@@ -420,7 +427,7 @@ s32 func_800F0CD8(s32 arg0) {
                 ret = SetNextRoomToLoad(
                     g_Tilemap.right + 1, g_Tilemap.top + (g_PlayerY >> 8));
                 if (ret) {
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
                     if (PLAYER.posX.i.hi > 252) {
                         PLAYER.posX.i.hi = 256;
                         PLAYER.posX.i.lo = 0;
@@ -526,7 +533,7 @@ block_25:
 // evident so far. It's possible the real code is somewhere in between.
 // Perhaps Saturn or X360 version could someday reveal the truth.
 // Or just someone REALLY clever coming along ;). Good luck!
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
             g_Tilemap.scrollY.i.hi = g_Tilemap.y + 4;
             PLAYER.posY.i.hi = g_PlayerY - g_Tilemap.scrollY.i.hi;
         }
@@ -605,7 +612,7 @@ void func_800F14CC(void) {
         SetNextRoomToLoad(g_Tilemap.left, g_Tilemap.top);
         return;
     }
-    temp_a2 = &D_800A245C[D_8006C374];
+    temp_a2 = ROOM_TELEPORT(D_8006C374);
 
     // TODO: !FAKE Ugly casts, need to work this out.
     D_801375BC.def =
@@ -649,6 +656,7 @@ void func_800F14CC(void) {
 #include "../../mods/sotn-ultimate/src/castle/5087C_mod_test_warp.h"
 #endif
 
+// original name: PSX_TO_STAGE_NO_GET
 s32 func_800F16D0(void) {
     s32 stageId;
     RoomTeleport* tele;
@@ -668,7 +676,7 @@ s32 func_800F16D0(void) {
         return STAGE_LIB;
 #endif
     else {
-        tele = &D_800A245C[D_8006C374];
+        tele = ROOM_TELEPORT(D_8006C374);
         stageId = tele->stageId;
         if (g_StageId & STAGE_INVERTEDCASTLE_FLAG) {
             stageId ^= STAGE_INVERTEDCASTLE_FLAG;
@@ -863,7 +871,7 @@ void func_800F1B08(s32 tileX, s32 tileY, s32 arg2) {
         (u_long*)buffer, 0, 0, VramPosX + tileX, VramPosY + tileY * 4, 8, 5);
 }
 
-void DrawSecretPassageOnMap(s32 x, s32 y, s32 direction) {
+void DrawSecretPassageOnMap(s32 x, s32 y, s32 dir) {
 #define VramPosX 0x340
 #define VramPosY 0x100
     RECT rect;
@@ -876,16 +884,16 @@ void DrawSecretPassageOnMap(s32 x, s32 y, s32 direction) {
     rect.h = 5;
     StoreImage(&rect, (u_long*)bitmap);
     DrawSync(0);
-    if (direction == WALL_TOP) {
+    if (dir == WALL_TOP) {
         writeColorToBuffer(bitmap, 2, 0, readColorFromBuffer(bitmap, 2, 1));
     }
-    if (direction == WALL_LEFT) {
+    if (dir == WALL_LEFT) {
         writeColorToBuffer(bitmap, 0, 2, readColorFromBuffer(bitmap, 1, 2));
     }
-    if (direction == WALL_BOTTOM) {
+    if (dir == WALL_BOTTOM) {
         writeColorToBuffer(bitmap, 2, 4, readColorFromBuffer(bitmap, 2, 3));
     }
-    if (direction == WALL_RIGHT) {
+    if (dir == WALL_RIGHT) {
         writeColorToBuffer(bitmap, 4, 2, readColorFromBuffer(bitmap, 3, 2));
     }
     LoadTPage((u_long*)bitmap, 0, 0, x + VramPosX, y * 4 + VramPosY, 8, 5);
@@ -913,40 +921,32 @@ u8 D_800A2BC0[] = {
 // clang-format on
 
 void RevealSecretPassageOnMap(s32 playerTileX, s32 playerTileY, s32 flagId) {
-    s32 currentTileX;
-    s32 currentTileY;
-    s32 passageDirection;
-    s32 castleFlagId;
-    s32 reverseCastleFlagId;
-    u8* secretMapWallEntry;
+    u8* ptr;
 
     if (g_StageId & STAGE_INVERTEDCASTLE_FLAG) {
-        playerTileX = 63 - playerTileX;
-        playerTileY = 63 - playerTileY;
+        playerTileX = 0x3F - playerTileX;
+        playerTileY = 0x3F - playerTileY;
     }
-    secretMapWallEntry = D_800A2BC0;
-    while (*secretMapWallEntry) {
-        currentTileX = *secretMapWallEntry++;
-        currentTileY = *secretMapWallEntry++;
-        passageDirection = *secretMapWallEntry++;
-        castleFlagId = *secretMapWallEntry++;
-        reverseCastleFlagId = *secretMapWallEntry++;
+    ptr = D_800A2BC0;
+    while (*ptr) {
+        s32 tileX = *ptr++;
+        s32 tileY = *ptr++;
+        s32 dir = *ptr++;
+        s32 castleFlagId = *ptr++;
+        s32 invertedCastleFlagId = *ptr++;
+
         if (g_StageId & STAGE_INVERTEDCASTLE_FLAG) {
-            // Use the equivalent flag in Reverse Castle instead
-            castleFlagId = reverseCastleFlagId;
+            castleFlagId = invertedCastleFlagId;
         }
+
         if (castleFlagId != 0xFF) {
             if (flagId != 0xFFFF) {
                 if (flagId == castleFlagId) {
-                    DrawSecretPassageOnMap(
-                        currentTileX, currentTileY, passageDirection);
+                    DrawSecretPassageOnMap(tileX, tileY, dir);
                 }
-            } else {
-                if (currentTileX == playerTileX &&
-                    currentTileY == playerTileY &&
-                    g_CastleFlags[castleFlagId]) {
-                    DrawSecretPassageOnMap(
-                        currentTileX, currentTileY, passageDirection);
+            } else if (tileX == playerTileX && tileY == playerTileY) {
+                if (g_CastleFlags[castleFlagId]) {
+                    DrawSecretPassageOnMap(tileX, tileY, dir);
                 }
             }
         }
@@ -966,6 +966,7 @@ static const u8 g_ModRcavCeil[][2] = {
     {49, 20}, {47, 20}, {20, 21}, {19, 21}, {18, 21}, {15, 21}};
 #endif
 
+// original name: all_map_check
 void func_800F2014(void) {
     s32 tileX;
     s32 tileY;
@@ -1260,6 +1261,9 @@ void DrawMapCursor(void) {
     g_GpuUsage.gt4++;
 }
 
+#if VERSION == VER_JP10
+bool func_800F27F4(s32 arg0) { return false; }
+#else
 bool func_800F27F4(s32 arg0) {
     if (arg0 == 0) {
         if (g_unkGraphicsStruct.D_800973FC != 0 || D_8006BB00 != 0) {
@@ -1273,6 +1277,7 @@ bool func_800F27F4(s32 arg0) {
     }
     D_801375C8 = 8;
 }
+#endif
 
 // Needs PlaySfx to have a signature of
 // void PlaySfx(s32 sfxId); but changing it causes other parts
@@ -1352,7 +1357,7 @@ void RunMainEngine(void) {
     u32 tempX;
     u32 tempY;
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
     if (g_InfiniteHearts) {
         g_Status.hearts = 99;
     }
@@ -1367,7 +1372,7 @@ void RunMainEngine(void) {
         D_8006BB00 = 0;
         D_801375C8 = 0;
         g_PauseAllowed = true;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         D_psp_091CE578 = 1;
 #endif
         g_StageId = func_800F16D0();
@@ -1411,11 +1416,22 @@ void RunMainEngine(void) {
 #else
         currentMusicId = g_StagesLba[g_StageId].musicId;
 #endif
+#if VERSION == VER_JP12
+        if (g_StageId == STAGE_NO3) {
+            if (D_8003C730 == 0) {
+                currentMusicId = SE_INTRO_WIND;
+            } else {
+                currentMusicId = MU_DRACULAS_CASTLE;
+                g_StagesLba[STAGE_NO3].musicId = MU_DRACULAS_CASTLE;
+            }
+        }
+#else
         if (g_StageId == STAGE_NO3 && D_8003C730 == 0) {
             currentMusicId = SE_INTRO_WIND;
         }
+#endif
         if (
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
             (D_8003C730 == 4) ||
 #endif
             (D_8003C730 == 0) && !(D_8003C708.flags & FLAG_UNK_20)) {
@@ -1497,7 +1513,7 @@ void RunMainEngine(void) {
         if (D_8003C730 == 3) {
             D_8003C730 = 0;
         }
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         if (D_8003C730 == 4) {
             D_8003C730 = 0;
             stopMusicFlag = true;
@@ -1514,7 +1530,7 @@ void RunMainEngine(void) {
         }
 #endif
         func_800F24F4();
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         g_unkGraphicsStruct.primIndex = (s16)AllocPrimitives(PRIM_GT4, 16);
 #else
         g_unkGraphicsStruct.primIndex = AllocPrimitives(PRIM_GT4, 16);
@@ -1530,14 +1546,18 @@ void RunMainEngine(void) {
         }
         RefreshCapePalette();
         g_GameEngineStep++; // Move to Engine_Normal
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         func_psp_090DFBD0();
 #endif
         return;
     case Engine_Normal:
         g_GameTimer++;
-#if defined(VERSION_HD)
+#if VERSION < VER_JP10
         func_800F1424();
+#elif VERSION == VER_USPROTO
+        if (!g_CutsceneHasControl) {
+            DrawE3Banner();
+        }
 #endif
         func_800F2014();
         g_ScrollDeltaX = g_Tilemap.scrollX.i.hi - g_PrevScrollX;
@@ -1562,7 +1582,7 @@ void RunMainEngine(void) {
         g_api.o.UpdateRoomPosition();
         g_api.o.Update();
 
-#if !defined(VERSION_HD)
+#if VERSION >= VER_JP11
         if (g_GameState == Game_Ending) {
             if (D_80097C98 == 6) {
                 D_80097C98 = 0;
@@ -1653,7 +1673,7 @@ void RunMainEngine(void) {
                 g_GameStep = Play_PrepareNextStage;
                 return;
             }
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
             func_psp_08932B50();
 #endif
             g_GameEngineStep = Engine_3;
@@ -1764,7 +1784,7 @@ void RunMainEngine(void) {
                 D_8006BB00 = 0;
             }
         }
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         D_psp_091CE570 = 0;
 #endif
         if (g_Player.status & PLAYER_STATUS_DEAD) {
@@ -1781,14 +1801,14 @@ void RunMainEngine(void) {
                  && MOD_PS1_BALANCE()
 #endif
                      )) {
-#if !defined(VERSION_PSP)
+#if TARGET != TARGET_PSP
                 if (!StatusPause(0)) {
                     return;
                 }
 #endif
                 D_800974A4 = 1;
                 g_GameEngineStep = Engine_0x70;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
                 g_MenuStep = MENU_STEP_INIT;
 #endif
                 PlaySfx(SET_RELEASE_RATE_LOW_22_23);
@@ -1797,7 +1817,7 @@ void RunMainEngine(void) {
 #if defined(MOD_SATURN)
                 // Saturn port: the music pauses (src/dra/sound.c)
                 ModPauseCd(0);
-#elif defined(VERSION_US)
+#elif IS_VER_INTL
                 if (g_StageId == STAGE_ST0) {
                     MuteCd();
                 }
@@ -1809,7 +1829,7 @@ void RunMainEngine(void) {
                 SetFadeMode(FADE_TO_BLACK);
                 g_GameEngineStep++; // Goes from 1 to 2, into Engine_Menu
                 g_MenuStep = MENU_STEP_INIT;
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
                 D_psp_091CE570 = 1;
 #endif
             }
@@ -1823,10 +1843,16 @@ void RunMainEngine(void) {
         }
         break;
     case Engine_0x70:
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
         DrawHudSubweapon2();
 #else
         DrawHudSubweapon();
+#if VERSION >= VER_EU
+        if (g_pads[0].tapped & PAD_SELECT) {
+            g_Settings.isSoundMono ^= 1;
+            ApplySoundMode();
+        }
+#endif
         if ((g_pads[0].tapped & PAD_START) && StatusPause(1)) {
             D_800974A4 = 0;
             g_GameEngineStep = Engine_Normal;
@@ -1835,7 +1861,7 @@ void RunMainEngine(void) {
             PlaySfx(SET_KEY_ON_22_23);
 #if defined(MOD_SATURN)
             ModPauseCd(1); // Saturn port: the music goes on from there
-#elif defined(VERSION_US)
+#elif IS_VER_INTL
             if (g_StageId == STAGE_ST0) {
                 UnMuteCd();
             }
@@ -2062,7 +2088,7 @@ void RunMainEngine(void) {
             if (D_80097C98 == 3) {
                 g_GameEngineStep = Engine_Normal;
             }
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
             func_8011A9D8();
 #endif
             g_MenuStep++;
@@ -2109,7 +2135,7 @@ void RunMainEngine(void) {
                         g_api.o.UpdateStageEntities();
                         UpdateCameraShake();
                     }
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
                 } else if (g_PlayableCharacter == PLAYER_RICHTER) {
                     g_api.o.UpdateStageEntities();
                     UpdateCameraShake();

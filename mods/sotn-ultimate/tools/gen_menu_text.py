@@ -8,7 +8,7 @@ through, in g_ModDub (DRA's dead 4 KB buffers, BSS: no DRA file bytes).
 FIXED, the same with every dub (Natto, "[2 handed]", "Restores HP", the
 Silver Ring's "...in...Room", the Medal's "ATT+1", the Faerie Scroll's stray
 space, the enemy name fixes): SEL builds each new string in
-g_ModDub.fixedText and points DRA's table entry at it (src/st/sel/2C048.c
+g_ModDub.fixedText and points DRA's table entry at it (src/st/sel/select.c
 ModDubTextCopy). SEL has little room, so a description change is kept as an
 edit of DRA's retail string (at byte pos: drop del bytes, insert these) and
 only names are stored whole.

@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#include "inc_asm.h"
 #include "sattypes.h"
 #include "game.h"
 
 void PlaySfx(s32 sfxId);
 void make_all(void);
 
-extern s32 DAT_060486A0[];
-
 extern SaturnSpriteResource** DAT_060645EC;
 
-extern u8 g_PrimitiveUvOffsetByType[6];
+extern u8 g_PrimitiveUvOffsetByType[8];
 extern u16 g_testCollEnemyLookup[];
 extern u8 g_testCollLuckCutoff[];
 extern u16 g_testCollElementLookup[];
@@ -20,7 +17,7 @@ extern u16 g_jewelSwordDropTable[];
 
 u16 Random(void);
 void FreePrimitives(s32);
-void func_06019074(const char*, s32);
+void BottomCornerText(const char*, u8);
 // DestroyEntity is deliberately absent from game.h: overlays declare it with
 // conflicting signatures, and the prototype in scope here is what matches.
 void DestroyEntity(Entity* entity);
@@ -32,6 +29,11 @@ static u16 LookupTblNoToVram(u16 arg0) {
     } else {
         return SPR_2LookupTblNoToVram(arg0 & 0xFFF);
     }
+}
+
+static void SetUnk(Primitive* prim, u16* arg1) {
+    prim->unk8 = arg1[0];
+    prim->unkA = arg1[1];
 }
 
 // SAT: func_0606E0D0
@@ -54,10 +56,9 @@ void HitDetection(void) {
     EnemyDef* enemyDef;
     u8 miscVar2;
     u16 miscVar3;
-    u16* ptr;
 
-    spHitboxState = &DAT_060485E0[0];
-    spHitbox = &DAT_060486A0[0];
+    spHitboxState = &g_WorkBuffer.hit.state[0];
+    spHitbox = &g_WorkBuffer.hit.box[0];
     for (entity = &g_Entities[0]; entity < &g_Entities[0x30]; spHitboxState++,
         entity++) {
         *spHitboxState = entity->hitboxState;
@@ -109,8 +110,8 @@ void HitDetection(void) {
         hitboxWidth = entity->hitboxWidth - 1;
         hitboxHeight = entity->hitboxHeight - 1;
         if (miscVar3) {
-            spHitboxState = &DAT_060485E0[1];
-            spHitbox = &DAT_060486A0[4];
+            spHitboxState = &g_WorkBuffer.hit.state[1];
+            spHitbox = &g_WorkBuffer.hit.box[4];
             for (iterEnt = &g_Entities[1]; iterEnt < &g_Entities[0x30];
                  iterEnt++) {
                 if ((*spHitboxState & miscVar3) &&
@@ -171,8 +172,8 @@ void HitDetection(void) {
 
         if ((miscVar1 & 1) && !miscVar2) {
             iterEnt = &g_Entities[0];
-            spHitboxState = &DAT_060485E0[0];
-            spHitbox = &DAT_060486A0[0];
+            spHitboxState = &g_WorkBuffer.hit.state[0];
+            spHitbox = &g_WorkBuffer.hit.box[0];
             if (!entity->unk6D[iterEnt->enemyId] && (*spHitboxState & 1)) {
                 hitboxCheck2 = *spHitbox++ - x;
                 hitboxCheck1 = hitboxWidth + *spHitbox++;
@@ -226,7 +227,7 @@ void HitDetection(void) {
         if (miscVar1) {
             miscVar1--;
             miscVar3 = 1 << (miscVar1 & 7);
-            g_CastleFlags[(miscVar1 >> 3) + 0x190] |= miscVar3;
+            g_CastleFlags[(miscVar1 >> 3) + ENEMY_LIST_190] |= miscVar3;
         }
         if ((g_Status.relics[0xF] & 2) &&
             ((entityHit->flags & FLAG_NOT_AN_ENEMY) == 0)) {
@@ -234,7 +235,7 @@ void HitDetection(void) {
                 FreePrimitives(g_unkGraphicsStruct.BottomCornerTextPrims);
                 g_unkGraphicsStruct.BottomCornerTextTimer = 0;
             }
-            func_06019074(g_EnemyDefs[entityHit->enemyId].name, 0);
+            BottomCornerText(g_EnemyDefs[entityHit->enemyId].name, false);
             entityHit->flags |= FLAG_NOT_AN_ENEMY;
         }
         miscVar2 = 0;
@@ -277,8 +278,7 @@ void HitDetection(void) {
                         DestroyEntity(otherEntity);
                         otherEntity->entityId = 4;
                         otherEntity->pfnUpdate =
-                            (*PfnEntityUpdates)[otherEntity->entityId - 1]
-                                ->func;
+                            PfnEntityUpdates[otherEntity->entityId - 1]->func;
                         otherEntity->posX.i.hi = x;
                         otherEntity->posY.i.hi = y;
                         otherEntity->params = miscVar1;
@@ -318,7 +318,7 @@ void HitDetection(void) {
                 miscVar1 &= 0x3FFF;
                 if (entityHit->flags & FLAG_UNK_10) {
                     if (g_PlayableCharacter == 1) {
-                        PlaySfx(SFX_VALHALLA_KNIGHT_NEIGH);
+                        PlaySfx(SFX_RIC_WHIP_HIT);
                     } else if (g_PlayableCharacter == 2) {
                         if (iterEnt->hitEffect & 0x80) {
                             if (iterEnt->hitEffect & 0x100) {
@@ -328,7 +328,7 @@ void HitDetection(void) {
                             }
                         } else {
                             if (iterEnt->hitEffect & 0x100) {
-                                PlaySfx(SFX_MARIONETTE_YELL);
+                                PlaySfx(SFX_UNK_MARIA_726);
                             } else {
                                 PlaySfx(SFX_WEAPON_HIT_A);
                             }
@@ -497,10 +497,8 @@ void HitDetection(void) {
     while (prim != NULL) {
         if (prim->drawMode != DRAW_HIDE) {
             miscVar2 = prim->x3;
-            ptr = DAT_0605aec0[DAT_060645EC[2]->allocationIndex +
-                               g_PrimitiveUvOffsetByType[miscVar2]];
-            prim->unk8 = ptr[0];
-            prim->unkA = ptr[1];
+            SetUnk(prim, DAT_0605AEC0[DAT_060645EC[2]->allocationIndex +
+                                      g_PrimitiveUvOffsetByType[miscVar2]]);
             prim->unk6 = LookupTblNoToVram(DAT_060645EC[2]->flags);
             miscVar2++;
             if (miscVar2 > 6) {
@@ -517,7 +515,7 @@ void HitDetection(void) {
 void ModeGame(void) {
     switch (DAT_0605cea0.unk0) {
     case 1:
-        ResetPlayState(DAT_0605c11a);
+        ResetPlayState(D_8003C730);
         UpdateCapePalette();
         CheckWeaponCombo();
         func_06005208(1);
@@ -551,9 +549,9 @@ void ResetPlayState(u16 arg0) {
     stageID = g_CurrentRoom.stageID;
     if (arg0 == 0) {
         ResetNewGameSettings();
-        DAT_0608609c = DAT_0605c10c;
+        DAT_0608609C = DAT_0605C10C;
     } else {
-        DAT_0608609c = DAT_0605c10c;
+        DAT_0608609C = DAT_0605C10C;
     }
     func_800F2120();
     func_800FDE00();
@@ -579,15 +577,15 @@ void ResetNewGameSettings(void) {
     for (i = 0; i < 0x300; i++) {
         g_CastleFlags[i] = 0;
     }
-    g_CastleFlags[0xB9] = 1;
-    g_CastleFlags[0x9B] = 1;
+    g_CastleFlags[RARE_ELEVATOR_ACTIVATED] = 1;
+    g_CastleFlags[RTOP_SECRET_STAIRS] = 1;
     if (g_PlayableCharacter != 0) {
-        g_CastleFlags[0x35] = 1;
-        g_CastleFlags[0x62] = 1;
-        g_CastleFlags[0x63] = 1;
-        g_CastleFlags[0x85] = 1;
-        g_CastleFlags[0x95] = 1;
-        g_CastleFlags[0x96] = 1;
+        g_CastleFlags[IVE_BEEN_ROBBED] = 1;
+        g_CastleFlags[MET_MARIA_AFTER_HIPPOGRYPH] = 1;
+        g_CastleFlags[MET_MARIA_IN_DAI] = 1;
+        g_CastleFlags[MET_MARIA_IN_NZ0] = 1;
+        g_CastleFlags[SHAFT_ORB_DEFEATED] = 1;
+        g_CastleFlags[INVERTED_CASTLE_UNLOCKED] = 1;
     }
     for (i = 0, ptr = (u8*)&g_MenuNavigation; i < sizeof(MenuNavigation); i++) {
         *ptr++ = 0;
@@ -615,8 +613,8 @@ void ResetNewGameSettings(void) {
 
 // func_0606F14C
 void UpdatePlayTimer(void) {
-    g_Status.timerFrames += DAT_0605c10c - DAT_0608609c;
-    DAT_0608609c = DAT_0605c10c;
+    g_Status.timerFrames += DAT_0605C10C - DAT_0608609C;
+    DAT_0608609C = DAT_0605C10C;
     if (g_Status.timerFrames >= 60) {
         g_Status.timerFrames -= 60;
         g_Status.timerSeconds++;

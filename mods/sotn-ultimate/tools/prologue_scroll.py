@@ -111,7 +111,7 @@ def generate(off):
          "// JP dub's English retranslation (Gemini, throughhim413, Tom; used with\n"
          "// permission) and the PSP dub's English scroll; byte 0 = the first\n"
          "// line's x, then a retail-format script\n"
-         "#if defined(MOD_SATURN) && defined(VERSION_US)\n"
+         "#if defined(MOD_SATURN)\n"
          "#define MOD_PROLOGUE_SCROLL\n"
          "static const u8 g_ModScrollJp[%d] = {\n%s\n};\n" % (len(jp), c_bytes(jp)))
     if psp:

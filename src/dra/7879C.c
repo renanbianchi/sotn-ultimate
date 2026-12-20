@@ -483,7 +483,7 @@ typedef struct {
     u16 mode;
 } GuardTextControl;
 
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 GuardTextControl D_psp_091835F0[] = {
     0x43, 0x4A,   0x59,   0x52, 0x0185, 0x0001, 0x4E, 0x53,   0x66,
     0x5B, 0x01B1, 0x0001, 0x20, 0x53,   0x36,   0x5B, 0x01B1, 0x0001,
@@ -1097,7 +1097,7 @@ void EntityGuardText(Entity* self) {
     u8 upperParams;
     s16 halfWidth;
     s16 halfHeight;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     GuardTextControl sp40;
     GuardTextControl sp38;
 #endif
@@ -1106,7 +1106,7 @@ void EntityGuardText(Entity* self) {
 
     upperParams = self->params >> 8;
     lowerParams = self->params & 0xFF;
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     params_gtc = func_psp_09125DB8(&sp40, upperParams);
 #else
     params_gtc = &D_800ACFEC[upperParams];
@@ -1270,7 +1270,7 @@ void EntityGuardText(Entity* self) {
     prim->drawMode = DRAW_UNK_100;
     prim = prim->next;
     if (params_gtc->mode == 2) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         fixed_gtc = func_psp_09125DB8(&sp38, 5);
 #else
         fixed_gtc = &D_800ACFEC[5];
@@ -1290,7 +1290,7 @@ void EntityGuardText(Entity* self) {
              2);
     }
     if (params_gtc->mode == 3) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
         fixed_gtc = func_psp_09125DB8(&sp38, 6);
 #else
         fixed_gtc = &D_800ACFEC[6];
@@ -1691,7 +1691,7 @@ void UpdatePlayerEntities(void) {
                     DestroyEntity(g_CurrentEntity);
                 } else {
                     if (entity->flags & FLAG_UNK_100000) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                         UpdateAnim(NULL, &D_psp_09234DC8);
 #else
                         UpdateAnim(NULL, D_800ACFB4);
@@ -1726,7 +1726,7 @@ void UpdatePlayerEntities(void) {
     // Appears to be a temporary debugging block that was left in.
     if ((g_Player.status & (PLAYER_STATUS_DEAD | PLAYER_STATUS_UNK80000)) ||
         (PLAYER.step == Player_Teleport && PLAYER.step_s == 0)) {
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
         // Japanese for "without hit".
         FntPrint("atari nuki\n");
 #else
@@ -1771,7 +1771,7 @@ void func_8011A870(void) {
                      entity->posY.i.hi > 0x100 || entity->posY.i.hi < -0x10)) {
                     DestroyEntity(g_CurrentEntity);
                 } else if (entity->flags & FLAG_UNK_100000) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                     UpdateAnim(NULL, &D_psp_09234DC8);
 #else
                     UpdateAnim(NULL, D_800ACFB4);
@@ -1792,7 +1792,7 @@ void func_8011A9D8(void) {
         if (!(entity->flags & FLAG_UNK_20000)) {
             DestroyEntity(entity);
         }
-#if defined(VERSION_US)
+#if VERSION >= VER_JP11 && TARGET != TARGET_PSP
         if (g_PlayableCharacter == PLAYER_ALUCARD && 0x36 < entity->entityId &&
             entity->entityId < 0x3D && entity->step != 0) {
             entity->pfnUpdate(entity);
@@ -2043,7 +2043,37 @@ void EntityFactory(Entity* self) {
     self->ext.factory.delay = self->ext.factory.tCycle;
 }
 
-extern WeaponAnimation D_800AD53C[];
+static u16 D_800AD4CC[] = {
+    0x0200, 0x0600, 0x0800, 0x0800, 0x0800,
+    0x0200, 0x0200, 0x0200, 0x0200, 0xFFFF,
+};
+
+static u16 D_800AD4E0[] = {
+    0x0200, 0x0A00, 0x0C00, 0x0C00, 0x0C00, 0x0A00, 0x0200, 0x0200, 0xFFFF,
+};
+
+static u16 D_800AD4F4[] = {
+    0x0E00, 0x1000, 0x1000, 0x1000, 0x0E00, 0xFFFF,
+};
+
+static u16 D_800AD500[] = {
+    0x1200, 0x1400, 0x1400, 0x1400, 0x1200, 0xFFFF,
+};
+
+static u16 D_800AD50C[] = {
+    0x0200, 0x1600, 0x0200, 0x0200, 0x0200,
+    0x0200, 0x0200, 0x0200, 0x0200, 0xFFFF,
+};
+
+static u16* D_800AD520[] = {
+    D_800AD4CC, D_800AD4CC, D_800AD4E0, D_800AD4E0,
+    D_800AD4F4, D_800AD500, D_800AD50C,
+};
+
+extern s8 D_800B0188[];
+WeaponAnimation D_800AD53C[] = {
+    {D_800AD520, D_800B0188, 0x0000, SFX_WEAPON_SWISH_C, 0x24, 1},
+};
 void EntityUnarmedAttack(Entity* self) {
     Equipment equip;
     WeaponAnimation* anim;
@@ -2154,6 +2184,37 @@ void func_8011B530(Entity* self) {
     }
 }
 
+static s16 D_800AD54C[] = {
+    0, -4, -8, -12, -16, -20,
+};
+
+static s32 D_800AD558[] = {
+    -0x3000, -0x4000, -0x6000, -0x8000, -0xA000, -0xC000,
+};
+
+static s16 D_800AD570[] = {
+    0x30, 0x40, 0x50, 0x60, 0x70, 0x80,
+};
+
+AnimationFrame D_800AD57C[] = {
+    {0x0001, 0x0001}, {0x0001, 0x0002}, {0x0001, 0x0003}, {0x0001, 0x0004},
+    {0x0001, 0x0005}, {0x0001, 0x0006}, {0x0001, 0x0007}, {0x0001, 0x0008},
+    {0x0001, 0x0009}, {0x0001, 0x000A}, {0x0001, 0x000B}, {0x0001, 0x000C},
+    {0x0001, 0x000D}, {0x0001, 0x000E}, {0x0001, 0x000F}, {0x0001, 0x0010},
+    {0x0001, 0x0011}, {0x0001, 0x0012}, {0x0001, 0x0013}, {0x0001, 0x0014},
+    {0x0001, 0x0015}, {0x0001, 0x0016}, {0x0001, 0x0017}, {0x0001, 0x0018},
+    {0xFFFF, 0x0000},
+};
+
+static u8 D_800AD5E0[NUM_VERTICAL_SENSORS * 2] = {
+    0x02, 0x09, 0x03, 0x0A, 0x01, 0x08, 0x04,
+    0x0B, 0x00, 0x07, 0x05, 0x0C, 0x06, 0x0D,
+};
+
+static u8 D_800AD5F0[] = {
+    0x02, 0x09, 0x03, 0x0A, 0x04, 0x0B, 0x05, 0x0C, 0x06, 0x0D,
+};
+
 // Entity #2. Many blueprints. Matches RIC RicEntitySmokePuff
 void EntitySmokePuff(Entity* self) {
     byte stackpad[40];
@@ -2165,7 +2226,7 @@ void EntitySmokePuff(Entity* self) {
     switch (self->step) {
     case 0:
         if (g_Player.status & PLAYER_STATUS_UNK20000) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             // Looks like US forgot to initialize this variable.
             paramsHi = self->params >> 8;
 #endif
@@ -2293,6 +2354,13 @@ void EntitySmokePuff(Entity* self) {
     }
 }
 
+static AnimationFrame D_800AD5FC[] = {
+    {0x0001, 0x0009}, {0x0002, 0x000A}, {0x0002, 0x000B}, {0x0002, 0x000C},
+    {0x0002, 0x000D}, {0x0002, 0x000E}, {0x0002, 0x000F}, {0x0002, 0x0010},
+    {0x0002, 0x0011}, {0x0002, 0x0012}, {0x0003, 0x0013}, {0x0004, 0x0014},
+    {0xFFFF, 0x0000},
+};
+
 void EntityUnkId24(Entity* self) {
     s16 upperparams = self->params >> 8;
     // Lower params are unused.
@@ -2346,6 +2414,62 @@ static bool func_8011BD48(Entity* entity) {
 
     return false;
 }
+
+// This is BSS on PSP.
+#if TARGET != TARGET_PSP
+static s32 D_800AD630[] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+};
+#else
+extern s32 D_800AD630[];
+#endif
+
+static s16 D_800AD670[42][10] = {
+    {0, 0, 0, 351, 256, 256, 256, 96, 49, 512},
+    {0, 2, 6, 351, 256, 256, 256, 16, 49, 512},
+    {0, 0, 0, 351, 256, 1024, 1024, 16, 49, 512},
+    {0, 0, 0, 351, 28928, 256, 28672, 16, 49, 512},
+    {0, 0, 0, 351, 28928, 28672, 256, 16, 49, 512},
+    {0, 0, 0, 351, 256, 28672, 512, 16, 49, 512},
+    {0, 0, 0, 351, 256, 28672, 256, 28673, 49, 256},
+    {0, 0, 0, 351, 256, 256, 28672, 112, 49, 512},
+    {0, 0, 0, 259, 512, 512, 128, 96, 49, 512},
+    {0, 0, 0, 351, 256, 256, 256, 16, 49, 512},
+    {0, 2, 6, 351, 256, 256, 256, 96, 49, 512},
+    {0, 0, 0, 351, 256, 28672, 256, 16, 49, 512},
+    {0, 0, 0, 351, 28928, 256, 28672, 16, 49, 512},
+    {0, 0, 0, 351, 28928, 28672, 256, 16, 49, 512},
+    {0, 0, 0, 351, 1024, 256, 1024, 28676, 49, 512},
+    {0, 0, 0, 351, 256, 28672, 512, 28678, 49, 512},
+    {0, 0, 0, 351, 256, 256, 28672, 16, 49, 512},
+    {0, 0, 0, 259, 29696, 128, 29696, 96, 49, 512},
+    {0, 0, 0, 351, 512, 256, 1024, 28675, 49, 512},
+    {0, 0, 0, 358, 256, 256, 256, 28677, 49, 512},
+    {0, 0, 0, 351, 256, 256, 256, 16, 49, 512},
+    {0, 0, 0, 351, 192, 192, 256, 16, 49, 512},
+    {8, 0, 4, 360, 256, 256, 256, 28674, 81, 256},
+    {0, 2, 9, 357, 256, 256, 256, 28672, 81, 384},
+    {0, 0, 0, 351, 512, 2048, 2048, 28679, 49, 512},
+    {0, 0, 0, 351, 512, 256, 512, 28677, 49, 512},
+    {0, 0, 0, 351, 256, 256, 256, 28677, 49, 512},
+    {0, 0, 0, 351, 256, 256, 256, 28680, 49, 512},
+    {0, 0, 0, 351, 256, 256, 256, 28681, 49, 512},
+    {0, 0, 0, 351, 256, 256, 256, 28682, 49, 512},
+    {0, 0, 0, 351, 256, 256, 28672, 16, 49, 512},
+    {0, 0, 0, 351, 1024, 256, 1024, 16, 49, 512},
+    {0, 0, 0, 256, 64, 64, 64, 16, 49, 512},
+    {0, 0, 0, 256, 64, 64, 64, 16, 49, 512},
+    {8, 0, 8, 357, 256, 256, 256, 28679, 81, 512},
+    {0, 0, 0, 256, 64, 64, 64, 16, 49, 512},
+    {0, 0, 0, 256, 64, 64, 64, 16, 49, 512},
+    {0, 0, 0, 351, 256, 256, 256, 28683, 49, 512},
+    {0, 0, 0, 259, 256, 256, 256, 16, 49, 512},
+    {0, 2, 6, 259, 256, 256, 256, 16, 49, 512},
+    {0, 0, 0, 360, 28928, 28928, 512, 28679, 49, 512},
+    {0, 0, 0, 351, 256, 256, 256, 28684, 49, 0},
+};
 
 // player turns white for some sort of status effect
 void EntityPlayerBlinkWhite(Entity* self) {
@@ -2427,26 +2551,26 @@ void EntityPlayerBlinkWhite(Entity* self) {
         if (sp48 != 0) {
             if (D_801396E0 == 0xD) {
                 sp5c = D_800CFE48[D_801396EC & 0x7FFF];
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 if (sp5c) {
 #endif
                     sp72 = *sp5c++;
                     sp72 &= 0x7FFF;
                     sp58 = (*g_PlOvlAluBatSpritesheet)[sp72];
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 } else {
                     sp58 = 0;
                 }
 #endif
             } else {
                 sp5c = D_800CF324[D_801396EC & 0x7FFF];
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 if (sp5c) {
 #endif
                     sp72 = *sp5c++;
                     sp72 &= 0x7FFF;
                     sp58 = ((u8**)SPRITESHEET_PTR)[sp72];
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 } else {
                     sp58 = 0;
                 }
@@ -2455,7 +2579,7 @@ void EntityPlayerBlinkWhite(Entity* self) {
         } else {
             sp7c = 0x2C;
             if (PLAYER.facingLeft) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
                 sp7c = 0x13;
 #else
                 sp7c = 0x14;
@@ -2463,7 +2587,7 @@ void EntityPlayerBlinkWhite(Entity* self) {
             }
             var_s7 = sp7c + D_8013AEBC[2];
             sp7f = sp7c + D_8013AEBC[0];
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             var_s6 = D_8013AEBC[3] + 24;
 #else
             var_s6 = D_8013AEBC[3] - 40;
@@ -2487,7 +2611,7 @@ void EntityPlayerBlinkWhite(Entity* self) {
             sp58 = (*g_PlOvlAluBatSpritesheet)[sp72];
         }
     }
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
     if (sp58) {
 #endif
         var_s7 = 4;
@@ -2498,7 +2622,7 @@ void EntityPlayerBlinkWhite(Entity* self) {
         var_s5 = sp7e - var_s6;
         sp7c = sp5c[0] + sp58[2];
         sp7a = sp5c[1] + sp58[3];
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
 
     } else {
         var_s7 = 4;
@@ -2527,7 +2651,7 @@ block_748:
         }
         self->primIndex = AllocPrimitives(PRIM_GT4, 8);
         if (self->primIndex == -1) {
-#ifdef VERSION_HD
+#if VERSION < VER_JP11
             DestroyEntity(self);
 #endif
             return;
@@ -2793,7 +2917,7 @@ block_748:
     prim = &g_PrimBuf[self->primIndex];
     for (var_s1 = 0; var_s1 < 8; var_s1++) {
         if (PLAYER.animSet == 0xF && sp48 == 0) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             prim->tpage = 0x4118;
 #else
             prim->tpage = 0x118;
@@ -3010,6 +3134,33 @@ block_229:
 block_231:
     DestroyEntity(self);
 }
+
+static s16 D_800AD9B8[24][5] = {
+    {0, 255, 255, 259, 49},   // Cyan, MP Refill
+    {255, 127, 31, 259, 49},  // Orange, curse attacking effect
+    {63, 31, 255, 259, 49},   // Light blue, Agunea
+    {0, 63, 31, 259, 49},     // Forest green, no known use
+    {63, 63, 63, 259, 49},    // Dark grey, no known use
+    {255, 63, 63, 259, 49},   // Coral, no known use
+    {31, 63, 127, 259, 49},   // Navy blue, no known use
+    {127, 63, 15, 259, 49},   // Brown, no known use
+    {255, 127, 31, 259, 49},  // Orange, same as entry 1, no known use
+    {127, 127, 15, 259, 49},  // Olive green, no known use
+    {15, 15, 127, 259, 49},   // Dark blue, no known use
+    {63, 63, 63, 259, 49},    // Dark grey, same as entry 4, no known use
+    {127, 15, 127, 259, 49},  // Plum, no known use
+    {15, 255, 47, 259, 49},   // Chartreuse, no known use
+    {47, 255, 47, 259, 49},   // Lime green, no known use
+    {95, 15, 95, 259, 49},    // Eggplant, no known use
+    {127, 63, 15, 259, 49},   // Brown, same as entry 7, no known use
+    {255, 15, 15, 259, 49},   // Red, Dark Metamorphosis
+    {127, 63, 63, 259, 49},   // Mahogany, no known use
+    {0, 255, 255, 259, 49},   // Cyan, same as entry 0, no known use
+    {255, 63, 63, 259, 49},   // Red, sword warp spell
+    {255, 63, 63, 259, 49},   // Red, sword warp spell
+    {127, 127, 127, 259, 49}, // Grey, soul steal
+    {0, 255, 127, 259, 49},   // Light green, Sword Brothers
+};
 
 // Draws an outline around the player which grows or shrinks.
 // Outline can be several colors depending on the blueprint used.

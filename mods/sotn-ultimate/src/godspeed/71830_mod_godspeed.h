@@ -4,7 +4,7 @@
 void PlayerStepGodspeedSprint(void) {
     s32 ret;
 
-    if (g_Player.unk7A) {
+    if (g_Player.runDisable) {
         func_8010E6AC(false);
         return;
     }

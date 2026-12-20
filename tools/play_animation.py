@@ -61,7 +61,7 @@ def load_anims(src_file):
         file_lines = f.read().split("\n")
     loaded_anims = {}
     for i, line in enumerate(file_lines):
-        if line.startswith("static AnimateEntityFrame"):
+        if line.startswith("static AnimateEntityFrame "):
             print("Start of animation, line = ", line)
             # handle the potential of multi-line animations
             anim = ""
@@ -97,6 +97,38 @@ def load_anims(src_file):
     return loaded_anims
 
 
+def load_init_from_ovl(ovl_name, init_name):
+    if ovl_name.startswith("rbo") or ovl_name.startswith("bo"):
+        baseDir = "src/boss/"
+    else:
+        baseDir = "src/st/"
+    with open(baseDir + ovl_name + "/e_init.c") as f:
+        initlines = f.readlines()
+    for line in initlines:
+        if init_name in line:
+            # find the palette and swap it out
+            if pal_match := re.search(r"PAL_[^,]*", line):
+                pal_name = pal_match.group(0)
+                if "PAL_NONE" in pal_name:
+                    pal_value = "0"
+                else:
+                    # now find that in the overlay .h file to pull it in
+                    with open(f"{baseDir}/{ovl_name}/{ovl_name}.h") as hfile:
+                        for hline in hfile:
+                            if pal_def := re.search(f"{pal_name} = ([^,]*)", hline):
+                                pal_value = pal_def.group(1)
+                line = line.replace(pal_name, pal_value)
+
+            initSet = re.findall(r"(?<={)[^}]*", line)[0].split(",")
+            if "ANIMSET_OVL" in initSet[0]:
+                arg = re.findall(r"(?<=\()[^\)]*", initSet[0])[0]
+                initSet[0] = hex(0x8000 | int(arg, 0))
+            if "ANIMSET_DRA" in initSet[0]:
+                arg = re.findall(r"(?<=\()[^\)]*", initSet[0])[0]
+                initSet[0] = arg
+    return [int(x, 0) for x in initSet[:-1]]  # chop off the enemy num
+
+
 def get_initializer_for_ent(anim_name, src_file, overlay):
     initName = None
     print(f"Getting animset for animation {anim_name} in {src_file}, part of {overlay}")
@@ -127,33 +159,8 @@ def get_initializer_for_ent(anim_name, src_file, overlay):
             print(f" [{i}]: {it}")
         initializer_idx = int(input("Select argument above for InitializeEntity: "))
         initName = options[initializer_idx]
-    # Now we know the name of the entity initializer.
-    # Fetch the value of it from the overlay e_init file.
-    with open("src/st/" + overlay + "/e_init.c") as f:
-        initlines = f.readlines()
-    for line in initlines:
-        if initName in line:
-            # find the palette and swap it out
-            if pal_match := re.search(r"PAL_[^,]*", line):
-                pal_name = pal_match.group(0)
-                # now find that in the overlay .h file to pull it in
-                with open(f"src/st/{overlay}/{overlay}.h") as hfile:
-                    for hline in hfile:
-                        if pal_def := re.search(f"{pal_name} = ([^,]*)", hline):
-                            pal_value = pal_def.group(1)
-                            line = line.replace(pal_name, pal_value)
-
-            initSet = re.findall(r"(?<={)[^}]*", line)[0].split(",")
-            if "ANIMSET_OVL" in initSet[0]:
-                arg = re.findall(r"(?<=\()[^\)]*", initSet[0])[0]
-                initSet[0] = hex(0x8000 | int(arg, 0))
-            if "ANIMSET_DRA" in initSet[0]:
-                arg = re.findall(r"(?<=\()[^\)]*", initSet[0])[0]
-                initSet[0] = arg
-
-            return [
-                int(x, 0) for x in initSet[:-1]
-            ]  # chop off the enemy num, we don't need it
+    # Now we know the name of the entity initializer. Get it.
+    return load_init_from_ovl(overlay, initName)
 
 
 class AnimationShower:
@@ -168,13 +175,17 @@ class AnimationShower:
         # Need to load the animation's frames now.
         # Depends on if we're an ANIMSET_DRA or ANIMSET_OVL.
         if anim_num & 0x8000:
+            if overlay.startswith("rbo") or overlay.startswith("bo"):
+                baseDir = "src/boss/"
+            else:
+                baseDir = "src/st/"
             print("Overlay animation")
             assert overlay != "dra"
-            main_array_file = f"src/st/{overlay}/gen/sprite_banks.h"
+            main_array_file = f"{baseDir}/{overlay}/gen/sprite_banks.h"
             if not os.path.exists(main_array_file):
                 main_array_file = main_array_file.replace("gen", "gen/us")
             main_array = "spriteBanks"
-            animset_file = f"src/st/{overlay}/gen/sprites.c"
+            animset_file = f"{baseDir}/{overlay}/gen/sprites.c"
         else:
             main_array_file = "src/dra/d_37d8.c"
             main_array = "D_800A3B70"

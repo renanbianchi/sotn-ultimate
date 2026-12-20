@@ -13,6 +13,7 @@ pub mod map_render;
 pub mod midi;
 pub mod player;
 pub mod psx_stage;
+pub mod psx_stage_mod; // SOTN Ultimate mod (see the file)
 pub mod seq;
 pub mod sheet;
 pub mod sprite;

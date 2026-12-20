@@ -181,7 +181,7 @@ void MarLand(void) {
             if (!(g_Player.padPressed & (PAD_LEFT | PAD_RIGHT))) {
                 g_api.PlaySfx(SFX_STOMP_SOFT_B);
                 RicSetStand(0);
-            } else if ((g_Player.unk44 & 0x10) && !g_Player.unk7A) {
+            } else if ((g_Player.unk44 & 0x10) && !g_Player.runDisable) {
                 RicSetRun();
             } else {
                 RicSetWalk(0);

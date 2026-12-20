@@ -9,7 +9,6 @@
 
 #include "weapon_private.h"
 extern u16* g_WeaponCluts[];
-extern s32 g_HandId;
 #include "shared.h"
 #include "gen/w_013_1.h"
 #include "gen/w_013_2.h"
@@ -68,7 +67,7 @@ s32 func_5F000_8017A9CC(Primitive* prim, s32 x, s32 y) {
     return 0;
 }
 
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     Entity* unused;
     s16 var_s1;
 
@@ -112,7 +111,7 @@ static void EntityWeaponAttack(Entity* self) {
         self->hitboxHeight = 4;
         g_api.PlaySfx(SFX_WEAPON_SWISH_C);
         self->ext.heavenSword.unk98 = 0x50;
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         return;
     case 1:
@@ -240,7 +239,7 @@ s32 func_ptr_80170004(Entity* self) {
     DestroyEntity(self);
 }
 
-static void func_ptr_80170008(Entity* self) {
+void func_ptr_80170008(Entity* self) {
     Entity* ents2;
     Primitive* prim;
     s16 angle;
@@ -287,7 +286,7 @@ static void func_ptr_80170008(Entity* self) {
         DestroyEntityWeapon(1);
         self->hitboxWidth = self->hitboxHeight = 14;
         self->ext.heavenSword.unk98 = 0x60;
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         return;
     case 1:
@@ -419,7 +418,7 @@ static void func_ptr_80170008(Entity* self) {
 
 // Pay attention to unk80, unk8A, and childPalette. These all seem to be
 // special for Heaven Sword and we should probably have it as a special weapon.
-static void func_ptr_8017000C(Entity* self) {
+void func_ptr_8017000C(Entity* self) {
     s16 angle;
 
     if (self->ext.weapon.parent->entityId == 0) {
@@ -440,7 +439,7 @@ static void func_ptr_8017000C(Entity* self) {
         self->ext.weapon.childPalette =
             self->ext.weapon.parent->ext.weapon.childPalette;
         self->ext.weapon.unk8A = self->ext.weapon.parent->ext.weapon.unk8A;
-        self->ext.weapon.unk80 = (rand() & 0x1F) + 1;
+        self->ext.weapon.angle = (rand() & 0x1F) + 1;
         self->step++;
         break;
     case 1:
@@ -449,7 +448,7 @@ static void func_ptr_8017000C(Entity* self) {
         }
         break;
     case 2:
-        if (--self->ext.weapon.unk80 == 0) {
+        if (--self->ext.weapon.angle == 0) {
             self->rotate = 0;
             angle = ratan2(-(self->ext.weapon.unk8A - self->posY.i.hi),
                            self->ext.weapon.childPalette - self->posX.i.hi);
@@ -481,24 +480,24 @@ static void func_ptr_8017000C(Entity* self) {
     }
 }
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 13; }
+int GetWeaponId(void) { return 13; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

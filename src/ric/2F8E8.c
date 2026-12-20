@@ -846,7 +846,7 @@ void RicEntityVibhutiCrashCloud(Entity* entity) {
 void RicEntityVibhutiCrashCloud(Entity* entity) { DestroyEntity(entity); }
 #endif
 
-#if defined(VERSION_PSP)
+#if TARGET == TARGET_PSP
 extern s32 crash_vibhuti_timer;
 #else
 static s32 crash_vibhuti_timer;

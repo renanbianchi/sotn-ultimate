@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Saturn port mod: the main menu's "Sound mode" button (src/st/sel/2C048.c,
+# Saturn port mod: the main menu's "Sound mode" button (src/st/sel/select.c,
 # MOD_MENU_SOUND), in the style of the retail File select / Name change /
 # File copy / File delete buttons.
 #
@@ -21,7 +21,7 @@
 # Output: src/st/sel/mod_sel_soundmode_gfx.h (4bpp, 4 pixels per u16, 32
 # rows of 32 u16) and, with PIL, previews in build/us (or argv[1]):
 # sel_soundmode_button.png and sel_soundmode_menu.png (offline mockup of
-# the main menu with the 2C048.c layout).
+# the main menu with the select.c layout).
 import os
 import struct
 import sys
@@ -324,7 +324,7 @@ pv.alpha_composite(render(btn["filedelete"], 0x200), (W + 8, 2 * H + 8))
 pv.resize((pv.width * 4, pv.height * 4), Image.NEAREST).save(
     os.path.join(OUT_DIR, "sel_soundmode_button.png"))
 
-# mockup of the main menu (2C048.c InitMainMenuUI / func_801AD490)
+# mockup of the main menu (select.c InitMainMenuUI / func_801AD490)
 scr = Image.new("RGBA", (384, 240), (0, 0, 0, 255))
 bgpal = png_pal(SEL + "D_8018CDB4/D_8018CDB4.png", 256)
 for i in range(3):  # 8bpp tpages 0x89-0x8B, CLUT 0x210

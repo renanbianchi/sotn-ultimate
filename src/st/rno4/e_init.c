@@ -72,13 +72,13 @@ void EntityVenusWeedFlower(Entity* self);
 void EntityVenusWeedTendril(Entity* self);
 void EntityVenusWeedDart(Entity* self);
 void EntityVenusWeedSpike(Entity* self);
-void func_us_801BBE58_from_rnz1(Entity* self);
-void func_us_801BC650_from_rnz1(Entity* self);
-void func_us_801BCE4C_from_rnz1(Entity* self);
-void func_us_801BCA5C_from_rnz1(Entity* self);
-void func_us_801BCB9C_from_rnz1(Entity* self);
-void func_us_801BCD80_from_rnz1(Entity* self);
-void func_us_801BCFC8_from_rnz1(Entity* self);
+void EntityBombKnight(Entity* self);
+void EntityThrownBomb(Entity* self);
+void EntityKnightDeathParts(Entity* self);
+void EntityBombFuseSparks(Entity* self);
+void EntityThrownRock(Entity* self);
+void EntityRockPiece(Entity* self);
+void EntityBombKnightArm(Entity* self);
 void func_us_801C870C(Entity* self);
 void EntityBreakableCrystalFloor(Entity* self);
 void EntityBreakableWall(Entity* self);
@@ -89,11 +89,11 @@ void EntityJackOBonesJack(Entity* self);
 void EntityNovaSkeleton(Entity* self);
 void EntityNovaLaser(Entity* self);
 void EntityNovaLaserPulse(Entity* self);
-void EntityBladeSoldierDeathParts(Entity* self);
+void EntityNovaSkeletonDeathParts(Entity* self);
 void EntityImp(Entity* self);
 void EntityImpSmoke(Entity* self);
-void EntityRdaiUnk33(Entity* self);
-void EntityImpDeathParticle(Entity* self);
+void EntityBalloonPod(Entity* self);
+void EntityBalloonPodSeed(Entity* self);
 void EntityKillerFish(Entity* self);
 void EntityKillerFishDeathPuff(Entity* self);
 
@@ -169,13 +169,13 @@ PfnEntityUpdate EntityUpdates[] = {
     EntityVenusWeedTendril,
     EntityVenusWeedDart,
     EntityVenusWeedSpike,
-    func_us_801BBE58_from_rnz1,
-    func_us_801BC650_from_rnz1,
-    func_us_801BCE4C_from_rnz1,
-    func_us_801BCA5C_from_rnz1,
-    func_us_801BCB9C_from_rnz1,
-    func_us_801BCD80_from_rnz1,
-    func_us_801BCFC8_from_rnz1,
+    EntityBombKnight,
+    EntityThrownBomb,
+    EntityKnightDeathParts,
+    EntityBombFuseSparks,
+    EntityThrownRock,
+    EntityRockPiece,
+    EntityBombKnightArm,
     func_us_801C870C,
     EntityBreakableCrystalFloor,
     EntityBreakableWall,
@@ -186,11 +186,11 @@ PfnEntityUpdate EntityUpdates[] = {
     EntityNovaSkeleton,
     EntityNovaLaser,
     EntityNovaLaserPulse,
-    EntityBladeSoldierDeathParts,
+    EntityNovaSkeletonDeathParts,
     EntityImp,
     EntityImpSmoke,
-    EntityRdaiUnk33,
-    EntityImpDeathParticle,
+    EntityBalloonPod,
+    EntityBalloonPodSeed,
     EntityKillerFish,
     EntityKillerFishDeathPuff,
 };
@@ -211,23 +211,23 @@ EInit D_us_80180B54 = {ANIMSET_OVL(3), 0x11, 0x4B, PAL_DARK_OCTOPUS, ENEMY_DARK_
 EInit g_EInitCaveTroll = {ANIMSET_OVL(4), 0x00, 0x48, PAL_CAVE_TROLL, ENEMY_CAVE_TROLL};
 EInit D_us_80180B6C = {ANIMSET_OVL(4), 0x00, 0x48, PAL_CAVE_TROLL, ENEMY_CAVE_TROLL_UNK_9A};
 EInit D_us_80180B78 = {ANIMSET_OVL(4), 0x00, 0x48, PAL_CAVE_TROLL, ENEMY_CAVE_TROLL_UNK_9A};
-EInit g_EInitBlueVenusWeed1 = {ANIMSET_OVL(7), 0x00, 0x50, PAL_BLUE_VENUS_WEED, ENEMY_BLUE_VENUS_WEED_ROOT};
-EInit g_EInitBlueVenusWeed2 = {ANIMSET_OVL(7), 0x00, 0x50, PAL_BLUE_VENUS_WEED, ENEMY_BLUE_VENUS_WEED_FLOWER};
-EInit D_us_80180B9C = {ANIMSET_OVL(7), 0x00, 0x50, PAL_BLUE_VENUS_WEED, ENEMY_BLUE_VENUS_WEED_TENDRIL};
-EInit D_us_80180BA8 = {ANIMSET_OVL(7), 0x37, 0x50, PAL_BLUE_VENUS_WEED, ENEMY_BLUE_VENUS_WEED_DART};
+EInit g_EInitVenusWeedRoot = {ANIMSET_OVL(7), 0x00, 0x50, PAL_BLUE_VENUS_WEED, ENEMY_BLUE_VENUS_WEED_ROOT};
+EInit g_EInitVenusWeedFlower = {ANIMSET_OVL(7), 0x00, 0x50, PAL_BLUE_VENUS_WEED, ENEMY_BLUE_VENUS_WEED_FLOWER};
+EInit g_EInitVenusWeedTendril = {ANIMSET_OVL(7), 0x00, 0x50, PAL_BLUE_VENUS_WEED, ENEMY_BLUE_VENUS_WEED_TENDRIL};
+EInit g_EInitVenusWeedDart = {ANIMSET_OVL(7), 0x37, 0x50, PAL_BLUE_VENUS_WEED, ENEMY_BLUE_VENUS_WEED_DART};
 EInit g_EInitBombKnight = {ANIMSET_OVL(5), 0x01, 0x4C, PAL_BOMB_KNIGHT_ROCK_KNIGHT, ENEMY_BOMB_KNIGHT};
 EInit g_EInitRockKnight = {ANIMSET_OVL(5), 0x01, 0x4C, PAL_BOMB_KNIGHT_ROCK_KNIGHT, ENEMY_ROCK_KNIGHT};
-EInit D_us_80180BCC = {ANIMSET_OVL(5), 0x24, 0x4C, PAL_BOMB_KNIGHT_ROCK_KNIGHT, ENEMY_BOMB};
-EInit D_us_80180BD8 = {ANIMSET_OVL(5), 0x00, 0x4C, PAL_BOMB_KNIGHT_ROCK_KNIGHT, ENEMY_PARTICLE};
-EInit D_us_80180BE4 = {ANIMSET_OVL(5), 0x41, 0x4C, PAL_BOMB_KNIGHT_ROCK_KNIGHT, ENEMY_ROCK};
+EInit g_EInitBomb = {ANIMSET_OVL(5), 0x24, 0x4C, PAL_BOMB_KNIGHT_ROCK_KNIGHT, ENEMY_BOMB};
+EInit g_EInitKnightDebris = {ANIMSET_OVL(5), 0x00, 0x4C, PAL_BOMB_KNIGHT_ROCK_KNIGHT, ENEMY_PARTICLE};
+EInit g_EInitRock = {ANIMSET_OVL(5), 0x41, 0x4C, PAL_BOMB_KNIGHT_ROCK_KNIGHT, ENEMY_ROCK};
 EInit g_EInitJackOBones = {ANIMSET_OVL(10), 0x01, 0x52, PAL_JACK_O_BONES, ENEMY_JACK_O_BONES};
 EInit g_EInitJackOBones2 = {ANIMSET_OVL(10), 0x00, 0x52, PAL_JACK_O_BONES, ENEMY_PARTICLE};
-EInit D_us_80180C08 = {ANIMSET_OVL(10), 0x15, 0x52, PAL_JACK_O_BONES, ENEMY_JACK_O_BONES_3};
+EInit g_EInitJackOBones3 = {ANIMSET_OVL(10), 0x15, 0x52, PAL_JACK_O_BONES, ENEMY_JACK_O_BONES_3};
 EInit g_EInitNovaSkeleton = {ANIMSET_OVL(11), 0x01, 0x48, PAL_NOVA_SKELETON, ENEMY_NOVA_SKELETON};
-EInit D_us_80180C20 = {ANIMSET_OVL(11), 0x00, 0x48, PAL_NOVA_SKELETON, ENEMY_NOVA_SKELETON_LASER};
+EInit g_EInitNovaSkeleton2 = {ANIMSET_OVL(11), 0x00, 0x48, PAL_NOVA_SKELETON, ENEMY_NOVA_SKELETON_LASER};
 EInit g_EInitImp = {ANIMSET_OVL(12), 0x01, 0x4F, PAL_IMP_BALLOON_POD, ENEMY_IMP};
 EInit g_EInitImpSmoke = {ANIMSET_OVL(12), 0x01, 0x4F, PAL_IMP_BALLOON_POD, ENEMY_PARTICLE};
-EInit g_EInitRdaiUnk33 = {ANIMSET_OVL(12), 0x13, 0x4F, PAL_IMP_BALLOON_POD, ENEMY_BALLOON_POD};
-EInit g_EInitImpDeathParticle = {ANIMSET_OVL(12), 0x2A, 0x4F, PAL_IMP_BALLOON_POD, ENEMY_IMP_DEATH_PARTICLE};
+EInit g_EInitBalloonPod = {ANIMSET_OVL(12), 0x13, 0x4F, PAL_IMP_BALLOON_POD, ENEMY_BALLOON_POD};
+EInit g_EInitBalloonPodSeed = {ANIMSET_OVL(12), 0x2A, 0x4F, PAL_IMP_BALLOON_POD, ENEMY_BALLOON_POD_SEED};
 EInit g_EInitKillerFish = {ANIMSET_OVL(13), 0x01, 0x53, PAL_KILLER_FISH, ENEMY_KILLER_FISH};
 // clang-format on

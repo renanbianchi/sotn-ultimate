@@ -11,8 +11,6 @@ options:
   compiler: GCC
   symbol_addrs_path:
     - config/symbols.pspeu.txt
-    - config/symbols.pspeu.weapon.txt
-    - config/symbols.pspeu.w0_000.txt
   undefined_funcs_auto_path: build/pspeu/config/undefined_funcs_auto.pspeu.w0_000.txt
   undefined_syms_auto_path: build/pspeu/config/undefined_syms_auto.pspeu.w0_000.txt
   find_file_boundaries: true
@@ -44,6 +42,8 @@ segments:
     subalign: 8
     subsegments:
       - [0x80, c, w_000]
-      - [0x6CC, .data, w_000]
-      - {start: 0x1980, type: bss, vram: 0x92F4780}
+      - [0x698, c, w_init]
+      - [0x700, .data, w_000]
+      - [0x1908, .data, w_init]
+      - {start: 0x1980, type: .bss, 0x92F4780, name: left_hand}
   - [0x1980]

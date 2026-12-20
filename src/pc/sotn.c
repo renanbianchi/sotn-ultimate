@@ -116,6 +116,12 @@ bool InitDraData(void);
 s32 func_800EDB58(u8 primType, s32 count);
 
 static void GameLoopCallback(void) {
+    if (g_GameParams.stageOwnsAssets && g_GameState == Game_Play &&
+        g_GameStep == Play_Init && g_GameEngineStep == Engine_Init &&
+        D_8003C730 == 0) {
+        // load state after Play_Reset initialization
+        D_8003C730 = 3;
+    }
     Replay_OnFrame();
     SpawnPoint_OnFrame();
 }
@@ -181,7 +187,7 @@ bool InitGame(struct InitGameParams* params) {
     api.InitStatsAndGear = InitStatsAndGear;
     api.PlaySfxVolPan = PlaySfxVolPan;
     api.SetVolumeCommand22_23 = SetVolumeCommand22_23;
-    api.MakeAll = NULL;
+    api.MakeAll = make_all;
     api.CheckEquipmentItemCount = CheckEquipmentItemCount;
     api.GetPlayerSensor = GetPlayerSensor;
     api.RevealSecretPassageAtPlayerPositionOnMap =
