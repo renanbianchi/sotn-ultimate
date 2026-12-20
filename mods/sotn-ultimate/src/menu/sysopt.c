@@ -118,7 +118,7 @@ static const char* const g_SysOptLabel[ROWS] = {
 #define SYSOPT_LABEL(r) g_SysOptLabel[r]
 #endif
 // each option: the flag bits it owns, and per choice (the Player Select's
-// order, src/st/sel/2C048.c) their value and its name
+// order, src/st/sel/select.c) their value and its name
 typedef struct {
     u8 mask;
     u8 n;

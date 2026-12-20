@@ -338,7 +338,7 @@ HDR_FN = """static u8* ModPtbrScript(u8* script) {
     return NULL;
 }
 """
-END_FN = """// the ending's first step has the blob load it (ModPtbrLoad 3; 34B30.c)
+END_FN = """// the ending's first step has the blob load it (ModPtbrLoad 3; ending.c)
 // while the Portuguese text is on, block 4 (the English JP copy) in English
 // with the JP dub; a load that failed leaves none there
 static u8* ModPtbrScript(u8* script) {

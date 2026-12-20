@@ -157,7 +157,7 @@ generated headers there.
 
 A mod block that is whole at file scope (new functions, tables,
 declarations; balanced `#if`/`#endif`) is moved to a header in its feature's
-folder and included at the same spot, e.g. `src/st/sel/2C048.c` has
+folder and included at the same spot, e.g. `src/st/sel/select.c` has
 
 ```c
 #if defined(MOD_ULTIMATE_MENU)
@@ -177,7 +177,7 @@ into calls to mod functions would cost DRA bytes the layout does not have
 changes how upstream code compiles.
 
 Tools that parse an upstream file (`include/game.h` switches, `src/dra/cd.c`,
-`src/st/collision.h`, `src/st/sel/2C048.c`) read it with
+`src/st/collision.h`, `src/st/sel/select.c`) read it with
 `mod_work.read_src()`, which puts the moved headers back in place.
 
 ### 1. Build switches
@@ -186,7 +186,7 @@ The main switches are in `include/game.h`, near `NUM_AVAIL_RELICS`.
 
 | Switch | Where | Meaning |
 |---|---|---|
-| `MOD_SATURN` | `include/game.h` | Every Saturn-only feature. Defined for `VERSION_US` unless `NO_MOD_ULTIMATE` is defined. |
+| `MOD_SATURN` | `include/game.h` | Every Saturn-only feature. Defined for `VERSION == VER_US` unless `NO_MOD_ULTIMATE` is defined. |
 | `MOD_GODSPEED` | `include/game.h` | Always defined together with `MOD_SATURN`. The God Speed Shoes code: relic 30, its sprint, and the 31-relic menu. |
 | `NO_MOD_ULTIMATE` | command line | `-DNO_MOD_ULTIMATE` turns the whole mod off: the vanilla game. |
 | `MOD_GODSPEED_TEST_START` | `include/game.h` (commented out) | Test builds only: Alucard starts with the shoes. |
@@ -284,7 +284,7 @@ enemy and item records, and `MOD_DATA_PAD` keeps sound_data where it was.
 
 #### 2.4 Every `MOD_DRA_STRIP` removal
 
-`src/dra/dra.h` defines `MOD_DRA_STRIP` for `MOD_SATURN && VERSION_US`. The
+`src/dra/dra.h` defines `MOD_DRA_STRIP` for `MOD_SATURN`. The
 reason it gives: code the US disc build can never run is dropped to make room
 for the mod, and each removal states why it is dead. The same block defines
 `g_UseDisk` as `1`. `main.c` sets `g_UseDisk = 1` whenever DRA.BIN came from
@@ -292,7 +292,7 @@ the CD (0 and 2 are the dev-kit "sim:" PC loader), and DRA never writes it,
 so every PC-file branch folds away.
 
 `FntPrint` (in `dra.h`, above the `MOD_DRA_STRIP` define) uses that define's
-own condition, `MOD_SATURN && VERSION_US`, and the palette viewer block in
+own condition, `MOD_SATURN`, and the palette viewer block in
 `42398.c` is gated by `MOD_SATURN`. They are listed here too.
 
 **Dev-kit / PC-loader paths (dead because `g_UseDisk` is 1 on a disc boot)**
@@ -310,7 +310,7 @@ own condition, `MOD_SATURN && VERSION_US`, and the palette viewer block in
 
 | File | Removed | Stated reason |
 |---|---|---|
-| `src/dra/dra.h` | `FntPrint` becomes a no-op (`MOD_SATURN && VERSION_US`, unless `MOD_ULTIMATE_DEBUG`) | US never calls `FntFlush`, so DRA's `FntPrint` lines never reach the screen. |
+| `src/dra/dra.h` | `FntPrint` becomes a no-op (`MOD_SATURN`, unless `MOD_ULTIMATE_DEBUG`) | US never calls `FntFlush`, so DRA's `FntPrint` lines never reach the screen. |
 | `src/dra/42398.c` | `DebugShowWaitInfo`; `DebugInputWait` becomes empty | On US it only shows a message when a compressed graphics bank overflows (a data error that never happens) and in the HD/PC capture tools. No overlay uses `g_api.DebugInputWait`. |
 | `src/dra/42398.c` | `DebugCaptureScreen`, `DebugCaptureVideo` | Dev-kit capture tools, only called on HD/PC. |
 | `src/dra/42398.c` | palette viewer, colour editor (`D_800A0144` to `DebugEditColorChannel`), `PrintGpuInfo`, `PrintHBlankInfo` (`MOD_SATURN`) | Only called from the HD/PC parts of `DebugUpdate` and `MainGame`. |
@@ -435,7 +435,7 @@ Defined in `src/save_mgr.h` and `include/game.h`.
 - The Castle Entrance save room moved from (3,42) to (3,43), in both Entrance
   stages (NO3, the first visit, and NP3), and the Reverse Entrance's from
   (60,21) to (60,20). Loading moves old saves made there.
-- `src/st/sel/32D6C.c`: the file list shows the real save place of a
+- `src/st/sel/memcard.c`: the file list shows the real save place of a
   mod-area save.
 
 #### Castle flag bytes used
@@ -721,9 +721,9 @@ The script links against DRA's actual addresses for any symbol the mod moved.
 `src/maria/pl_setstep.c` (crouch after a landing) is under `MOD_SATURN`.
 
 The PSP Maria boss in CEN, `BIN/CENP.BIN` (`mods/sotn-ultimate/tools/build_cenp.sh`), is
-CEN's own sources with `-DMOD_CENP` plus `src/st/cen_psp/e_maria*.c` and
+CEN's own sources with `-DMOD_CENP` plus `src/st/cen/e_maria_*.c` and
 `mod_cenp.c`, built with gcc. Both fights don't fit in one overlay. The
-`src/st/cen_psp` edits under `MOD_CENP_BOSS` adapt that code to the PS1
+`src/st/cen/e_maria_*.c` edits under `MOD_CENP_BOSS` adapt that code to the PS1
 (tpages, CLUTs, pad bits, a missing return value).
 
 ### 9. Generated files policy
@@ -847,12 +847,12 @@ the included header.
 | `src/st/no1/*` | The optional cut Ghost (`MOD_OUTER_WALL_GHOST`). |
 | `src/st/no3/*` | Richter's and Maria's horse ride, Death's music, first-room layout; the Entrance shaft to the Garden on the first visit too (as the Saturn's STAGE_0X), the forest run on row 46, the moved save room. |
 | `src/st/cen/*` | Saturn Maria boss fight; `MOD_CENP` hooks. |
-| `src/st/cen_psp/*` | PS1 build of the PSP boss (`MOD_CENP_BOSS`); its glue is `mods/sotn-ultimate/src/maria_psp/mod_cenp.c`. |
+| `src/st/cen/e_maria_*.c` | PS1 build of the PSP boss (`MOD_CENP_BOSS`); its glue is `mods/sotn-ultimate/src/maria_psp/mod_cenp.c`. |
 | `src/st/lib/e_shop.c` | Saturn 164-entry bestiary list. |
 | `src/st/{np3,no3,rno3}/e_breakable.c` | Saturn candle tables (retail tables kept in place). |
 | `src/st/no0/e_slinger.c`, `src/st/rnz0/e_bitterfly.c` | Bodies moved to `src/st/e_slinger.h` / `e_bitterfly.h` so the new stages can share them. |
-| `src/st/sel/2C048.c` | Saturn character select, sound mode, dub and balance rows, JP table copy, menu text. |
-| `src/st/sel/32D6C.c`, `34B30.c` | Save place of mod areas; Maria ending sprite; "STAFF" credits-only ending. |
+| `src/st/sel/select.c` | Saturn character select, sound mode, dub and balance rows, JP table copy, menu text. |
+| `src/st/sel/memcard.c`, `ending.c` | Save place of mod areas; Maria ending sprite; "STAFF" credits-only ending. |
 | `src/st/sel/config_us.c` | SEL's unused copy of DRA's tables: data kept (`.incbin` from the retail file), strings dropped for room. |
 | `src/st/st0/2A218.c` | START during the skipped prologue dialogue. |
 | `src/st/top/post_richter_cutscene.c` | Kneeling Richter in the coat. |

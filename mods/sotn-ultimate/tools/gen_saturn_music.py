@@ -91,7 +91,7 @@ TRACKS = [
     # US XA track, best 0.88 where the same pieces score ~1.0)
     ("MU_MOD_MARIA_BOSS", "SD23.PCM", 0.49),  # Saturn 0x123 (RMS 6491)
     # only in the Saturn's sound mode (TITLE.PRG playlist 0x060B2CF4,
-    # src/st/sel/2C048.c ModSound*): the Master Librarian's theme (on PS1 a
+    # src/st/sel/select.c ModSound*): the Master Librarian's theme (on PS1 a
     # sequence, MU_SEQ_LIBRARIAN, LIB only), the Cursed Prison theme's long
     # version (SD26 + more, chroma 0.995) and SD28, used nowhere else
     ("MU_MOD_OLD_LIBRARIAN", "SD24.PCM", 0.40),  # Saturn 0x124 (RMS 8062)

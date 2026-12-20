@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Checks the PSP port's menu text (mods/sotn-ultimate/tools/gen_menu_text.py) against the
-built DRA: SEL's g_MenuStr address (src/st/sel/2C048.c MOD_MENU_STR) is
+built DRA: SEL's g_MenuStr address (src/st/sel/select.c MOD_MENU_STR) is
 DRA's, and at every slot SEL redirects or DRA rewrites, DRA holds exactly
 the retail bytes the entry was made for (build/us/menu_text.json), so the
 text lands on the right string. Prints one OK / FAIL line."""
@@ -24,7 +24,7 @@ data = json.load(open(os.path.join(ROOT, "build/us/menu_text.json")))
 # SEL has one address per build kind (normal / MOD_SATURN_STAGE_TEST): the
 # built DRA must match one of them
 sel = re.findall(r"#define MOD_MENU_STR \(\(u8\*\)(0x[0-9A-F]+)\)",
-                 read_src("src/st/sel/2C048.c"))
+                 read_src("src/st/sel/select.c"))
 bad = []
 if sym.get("g_MenuStr") not in [int(a, 16) for a in sel]:
     bad.append("SEL MOD_MENU_STR %s, DRA g_MenuStr 0x%X" % (" / ".join(sel), sym.get("g_MenuStr", 0)))

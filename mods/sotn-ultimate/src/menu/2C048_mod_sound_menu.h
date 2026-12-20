@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// SOTN Ultimate: included by src/st/sel/2C048.c (at file scope, in place)
+// SOTN Ultimate: included by src/st/sel/select.c (at file scope, in place)
 // Saturn port: the sound mode's menu entry (cursor MOD_MENU_SOUND), its
 // button (see ModSoundBtnUpload) after the four retail ones down the
 // staircase, with the buttons' CLUTs: 0x203 under the cursor, 0x200 not.

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "game.h"
 #include "pc.h"
 #include "dra.h"
 #include "memcard.h"
 
 // game.h
+s32 g_UserLanguage = LANG_EN;
+u32 g_ConfirmButton = PAD_CROSS;
 GameApi g_api;
 u32 g_GameStep;
 Pad g_pads[PAD_COUNT];
@@ -22,7 +25,7 @@ Primitive g_PrimBuf[MAX_PRIM_COUNT];
 FgLayer D_8003C708;
 s16 D_8003C710;
 s16 D_8003C712;
-s32 D_8003C728;
+s32 g_IsMoviePlaying;
 s32 D_8003C730;
 bool g_PauseAllowed;
 s32 g_IsUsingCd;
@@ -66,6 +69,7 @@ GameSettings g_Settings;
 Point32 D_8006C38C;
 s32 g_CurrentStream;
 u16 g_ClutIds[0x400];
+bool (*g_PcStageLayerRenderer)(void);
 s32 D_8003C738;
 u8 g_CastleFlags[0x300];
 s32 D_8006C374;
@@ -86,7 +90,7 @@ s32 D_80073080;
 s32 g_GameClearFlag;
 bool D_8003C908;
 s32 D_8003C100;
-s32 D_800978B4;
+s32 g_EndingVariant;
 u32 g_RoomCount;
 s32 g_EquippedWeaponIds[2] = {0};
 Tilemap g_Tilemap;
@@ -139,9 +143,3 @@ void func_801073C0(void) { NOT_IMPLEMENTED; }
 void UpdateCd(void) { NOT_IMPLEMENTED; }
 
 void func_801083BC(void) { NOT_IMPLEMENTED; }
-
-u16 g_FontCharData[0x60] = {1, 1, 1, 0, 0, 0};
-u16* func_80106A28(u32 arg0, u16 kind) {
-    NOT_IMPLEMENTED;
-    return g_FontCharData;
-}

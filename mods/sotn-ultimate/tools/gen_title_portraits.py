@@ -326,7 +326,7 @@ def main():
         from PIL import Image
     except ImportError:
         return
-    # preview of the layout on the PS1 menu screen (see 2C048.c)
+    # preview of the layout on the PS1 menu screen (see select.c)
     def rgb(c):
         return ((c & 31) << 3, (c >> 5 & 31) << 3, (c >> 10 & 31) << 3, 255)
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Saturn port mod: BIN/SELRIC2.BIN, Richter in his Saturn coat in the endings.
 
-SEL draws Richter in the endings (src/st/sel/34B30.c: func_801B54C8, the
+SEL draws Richter in the endings (src/st/sel/ending.c: func_801B54C8, the
 Alucard endings where he was saved, frame 0x26; func_801B5548, the Richter
 game's ending, frame 7; ANIMSET_OVL(2), palette 0x210) from its own three
 Richter images (D_8018C718 / D_8018C92C / D_8018CB4C, byte-identical to RIC's

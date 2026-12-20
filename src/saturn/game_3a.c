@@ -5,33 +5,145 @@
 
 #define _SPR2_
 #include "lib/spr/spr.h"
+#ifdef SATZ
+u8 func_06012D88(void);
+#endif
 
 void DestroyEntity(Entity* entity);
 
-INCLUDE_ASM("asm/saturn/game/f_nonmat", f606B6F8, LoadSubDisplayFiles);
+// func_0606B6F8
+void LoadSubDisplayFiles(void) {
+    ReadFileToAddr("SUB.PRG", (void*)(0x060D6000));
+    if (g_FileLoadEnabled != 0) {
+        func_0601AF5C();
+    }
+    ReadFileToAddr("KANJI.FON", DAT_00252000);
+    ReadFileToAddr("SUB_DISP.MAP", DAT_002B2000);
+}
 
-// _READ_SUB_OUT_MODE
-INCLUDE_ASM("asm/saturn/game/f_nonmat", f606B760, func_0606B760);
+extern char* DAT_06048178[];
+extern char* DAT_06048180[];
+extern char* DAT_06048188[];
+extern char* DAT_06048194[];
+extern char* DAT_0604819C[];
+extern char* DAT_060481A4[];
+extern char* DAT_060481AC[];
+extern char* DAT_060481B8[];
+extern s8 DAT_0606440E;
+extern s32 DAT_060862A8;
 
-extern s32 DAT_0605BEC4;
-extern s32 DAT_060937F8;
-extern char DAT_0606BB34[];
-extern char DAT_0606BB40[];
-extern char DAT_0606B754[];
-extern char* g_StageAlternateMapNames[];
-extern Unk0605D770 DAT_0605D770;
+// original name: READ_SUB_OUT_MODE
+void func_0606B760(void) {
+    Unk0605CD90* ptr;
+    s32 base;
+    s32 i;
+    char* path;
 
-void func_0600C00C();
-void func_0601AC48();
-void func_0600C114();
-void SetStageOverlayAddress();
-void AllocGameSprite(s32);
-void ResetSpriteVram();
+    if (g_PlayableCharacter != 1 && g_PlayableCharacter != 2) {
+        if (g_Status.equipment[4] == 0x19) {
+            func_06007824(0, g_EquipDefs[0xDF].weaponId);
+            func_06007824(1, g_EquipDefs[0xDF].weaponId);
+        } else {
+            Equipment* equip = &g_EquipDefs[g_Status.equipment[0]];
+            func_06007824(0, equip->weaponId);
+            equip = &g_EquipDefs[g_Status.equipment[1]];
+            func_06007824(1, equip->weaponId);
+        }
+        if (g_Servant == 0 || g_Servant != DAT_060862A8) {
+            ServantWorkClear();
+        }
+        if (g_Servant == 0 || g_Servant == DAT_0605C104) {
+            if (g_Servant != 0) {
+                if (g_Servant != DAT_060862A8) {
+                    if (g_Status.statsFamiliars[g_Servant - 1].unk8 < 9999) {
+                        g_Status.statsFamiliars[g_Servant - 1].unk8++;
+                    }
+                    InitializeServant(1);
+                } else {
+                    InitializeServant(3);
+                }
+            }
+        } else {
+            if (g_Servant > 0) {
+                PlaySfx(DAT_060389F8[g_Servant - 1]);
+                do {
+                    func_06010400();
+                    SCL_DisplayFrame();
+                } while (func_06012D88() != 0);
+                DAT_0606440E = 1;
+                func_060078EC(g_Servant - 1);
+            }
+            InitializeServant(1);
+            DAT_0605C104 = g_Servant;
+            if (g_Status.statsFamiliars[g_Servant - 1].unk8 < 9999) {
+                g_Status.statsFamiliars[g_Servant - 1].unk8++;
+            }
+        }
+        if (g_PlayableCharacter == 0) {
+            func_060645A4();
+        }
+    }
+    if (g_CurrentRoom.stageID == 0x40) {
+        ReadFileToAddr("OYAJI.CHR", DAT_00252000 + 0x10000);
+        g_CurrentRoom.unk8 = 0;
+    }
+    switch (g_CurrentRoom.stageID) {
+    case 0x6:
+        path = DAT_06048178[g_CurrentRoom.unk8];
+        break;
+    case 0x26:
+        path = DAT_0604819C[g_CurrentRoom.unk8];
+        break;
+    case 0xB:
+        path = DAT_06048180[g_CurrentRoom.unk8];
+        break;
+    case 0x2B:
+        path = DAT_060481A4[g_CurrentRoom.unk8];
+        break;
+    case 0x9:
+        path = DAT_06048188[g_CurrentRoom.unk8];
+        break;
+    case 0x29:
+        path = DAT_060481AC[g_CurrentRoom.unk8];
+        break;
+    case 0x3:
+        path = DAT_06048194[g_CurrentRoom.unk8];
+        break;
+    case 0x23:
+        path = DAT_060481B8[g_CurrentRoom.unk8];
+        break;
+    default:
+        path = g_StageFileRecords[g_CurrentRoom.stageID].map;
+        break;
+    }
+    base = 0;
+    if ((g_CurrentRoom.stageID == 0x1A) || (g_CurrentRoom.stageID == 0x18) ||
+        (g_CurrentRoom.stageID == 0x39)) {
+        base = GetEnemyPlayerCharaAddr();
+    }
+    ReadFileToAddr(path, base + DAT_00252000);
+    ptr = &DAT_0605CD90[0];
+    for (i = 0; i < 3; i++) {
+        if (ptr->unk18 != 0) {
+            s16* src = DAT_0605C120[i];
+            DecompressLZSS(ptr->unk14, src, ptr->unk20);
+        }
+        ptr++;
+    }
+    if (func_0600607C(g_CurrentRoom.stageID)) {
+        ReadFileToAddr(func_06005E3C(0, g_CurrentRoom.stageID),
+                       (void*)(SCL_VDP2_VRAM_A1 + 0x2000));
+        ReadFileToAddr(
+            func_06005E3C(1, g_CurrentRoom.stageID), (void*)(SCL_VDP2_VRAM_B1));
+        func_06074470();
+    }
+    func_0606E074();
+}
 
 s32 func_0606BB4C(void) {
     bool bVar1;
-    s32 iVar3;
-    char* ptr;
+    s32 base;
+    char* path;
 
     bVar1 = false;
     if (D_80097C98 == 0) {
@@ -64,64 +176,66 @@ s32 func_0606BB4C(void) {
     }
     SetStageOverlayAddress();
     ReadFileToAddr(g_StageFileRecords[g_CurrentRoom.stageID].chr,
-                   VRAM_ADDR + DAT_0605BEC4);
+                   (void*)(VRAM_ADDR + DAT_0605BEC4));
     func_0600C114();
     if (g_CurrentRoom.stageID == 0x40) {
-        ReadFileToAddr(DAT_0606B754, 0x262000);
+        ReadFileToAddr("OYAJI.CHR", DAT_00252000 + 0x10000);
         g_CurrentRoom.unk8 = 0;
     }
-    iVar3 = 0;
+    base = 0;
     if ((g_CurrentRoom.stageID == 0x1A) || (g_CurrentRoom.stageID == 0x18) ||
         (g_CurrentRoom.stageID == 0x39)) {
-        iVar3 = GetEnemyPlayerCharaAddr();
+        base = GetEnemyPlayerCharaAddr();
     }
-    DAT_0605D7DC = iVar3 + 0x252000;
+    DAT_0605D7DC = DAT_00252000 + base;
     switch (g_CurrentRoom.stageID) {
     case 0x6:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 0];
+        path = DAT_06048178[g_CurrentRoom.unk8];
         break;
     case 0x26:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 9];
+        path = DAT_0604819C[g_CurrentRoom.unk8];
         break;
     case 0x9:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 4];
+        path = DAT_06048188[g_CurrentRoom.unk8];
         break;
     case 0x29:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 13];
+        path = DAT_060481AC[g_CurrentRoom.unk8];
         break;
     case 0xB:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 2];
+        path = DAT_06048180[g_CurrentRoom.unk8];
         break;
     case 0x2B:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 11];
+        path = DAT_060481A4[g_CurrentRoom.unk8];
         break;
     case 0x3:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 7];
+        path = DAT_06048194[g_CurrentRoom.unk8];
         break;
     case 0x23:
-        ptr = g_StageAlternateMapNames[g_CurrentRoom.unk8 + 16];
+        path = DAT_060481B8[g_CurrentRoom.unk8];
         break;
     default:
-        ptr = g_StageFileRecords[g_CurrentRoom.stageID].map;
+        path = g_StageFileRecords[g_CurrentRoom.stageID].map;
         break;
     }
-    DAT_0605D7DC += ReadFileToAddr(ptr, DAT_0605D7DC);
-    if (DAT_0605D7DC & 1) {
+    DAT_0605D7DC += ReadFileToAddr(path, DAT_0605D7DC);
+    if ((uptr)DAT_0605D7DC & 1) {
         DAT_0605D7DC++;
     }
     func_0601AC48();
     if (D_80097C98 == 4) {
-        ReadFileToAddr(DAT_0606BB34, &DAT_060937F8);
+        ReadFileToAddr("RLOAD.MAP", DAT_060937F8);
     }
     if (D_80097C98 == 5) {
-        ReadFileToAddr(DAT_0606BB40, &DAT_060937F8);
+        ReadFileToAddr("LOAD.MAP", DAT_060937F8);
     }
     if ((D_80097C98 == 6) && (g_CurrentRoom.unk2 & 0x20)) {
-        ReadFileToAddr(DAT_0606BB40, &DAT_060937F8);
+        ReadFileToAddr("LOAD.MAP", DAT_060937F8);
     }
     if (func_0600607C(g_CurrentRoom.stageID)) {
-        ReadFileToAddr(func_06005E3C(0, g_CurrentRoom.stageID), 0x25E22000);
-        ReadFileToAddr(func_06005E3C(1, g_CurrentRoom.stageID), 0x25E60000);
+        ReadFileToAddr(func_06005E3C(0, g_CurrentRoom.stageID),
+                       (void*)(SCL_VDP2_VRAM_A1 + 0x2000));
+        ReadFileToAddr(
+            func_06005E3C(1, g_CurrentRoom.stageID), (void*)(SCL_VDP2_VRAM_B1));
         func_06074470();
     }
     if (D_80097C98 == 0) {
@@ -130,8 +244,8 @@ s32 func_0606BB4C(void) {
     return 0;
 }
 
-void func_0600C2EC();
-void func_0600C1A0();
+void func_0600C1A0(void);
+void SetLocalPalData(void);
 
 void func_0606BEE4(void) {
     char* ptr;
@@ -142,49 +256,47 @@ void func_0606BEE4(void) {
     AllocGameSprite(g_PlayableCharacter);
     func_0600C1A0();
     func_0600C00C();
-    func_0600C2EC();
+    SetLocalPalData();
     func_0600C114();
     func_060645A4();
-    DAT_0605D7DC = 0x252000;
+    DAT_0605D7DC = DAT_00252000;
     switch (g_CurrentRoom.stageID) {
     case 0x6:
-        ptr = g_StageAlternateMapNames[idx + 0];
+        ptr = DAT_06048178[idx];
         break;
     case 0xB:
-        ptr = g_StageAlternateMapNames[idx + 2];
+        ptr = DAT_06048180[idx];
         break;
     case 0x9:
-        ptr = g_StageAlternateMapNames[idx + 4];
+        ptr = DAT_06048188[idx];
         break;
     case 0x3:
-        ptr = g_StageAlternateMapNames[idx + 7];
+        ptr = DAT_06048194[idx];
         break;
     case 0x26:
-        ptr = g_StageAlternateMapNames[idx + 9];
+        ptr = DAT_0604819C[idx];
         break;
     case 0x2B:
-        ptr = g_StageAlternateMapNames[idx + 11];
+        ptr = DAT_060481A4[idx];
         break;
     case 0x29:
-        ptr = g_StageAlternateMapNames[idx + 13];
+        ptr = DAT_060481AC[idx];
         break;
     case 0x23:
-        ptr = g_StageAlternateMapNames[idx + 16];
+        ptr = DAT_060481B8[idx];
         break;
     default:
         ptr = NULL;
         break;
     }
-    DAT_0605D7DC += ReadFileToAddr(ptr, 0x252000);
-    if (DAT_0605D7DC & 1) {
+    DAT_0605D7DC += ReadFileToAddr(ptr, DAT_00252000);
+    if ((uptr)DAT_0605D7DC & 1) {
         DAT_0605D7DC++;
     }
     func_0601AC48();
 }
 
-void func_0606C064(void) { ReadFileToAddr("GAMEOVER.MAP", 0x00252000); }
-
-extern s32 DAT_060389F4[];
+void func_0606C064(void) { ReadFileToAddr("GAMEOVER.MAP", DAT_00252000); }
 
 s32 func_0606C088(u16 arg0) {
     switch (DAT_0605D770.unk8) {
@@ -216,7 +328,7 @@ s32 func_0606C088(u16 arg0) {
     case 3:
     case3:
         if (g_Servant != 0) {
-            PlaySfx(DAT_060389F4[g_Servant]);
+            PlaySfx(DAT_060389F8[g_Servant - 1]);
             DAT_0605D770.unk8++;
             return 1;
         }
@@ -231,10 +343,12 @@ s32 func_0606C088(u16 arg0) {
     return 0;
 }
 
-void PlaySfx(s32 sfxId);
-
 extern u16 g_ItemIconSlots[];
 extern u16 UNK_Invincibility0[];
+
+#ifdef SATZ
+extern unsigned sotn_satz_updates;
+#endif
 
 void Update(void) {
     s16 x, y;
@@ -243,6 +357,9 @@ void Update(void) {
     s32 flags;
     s16 iFramePalette;
     s32 i;
+#ifdef SATZ
+    sotn_satz_updates++;
+#endif
 
     s16 temp = (g_Tilemap.vSize << 8) - (g_Tilemap.scrollY.i.hi - 0x80);
 
@@ -413,8 +530,141 @@ void ScrollEntitiesWithCamera(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     }
 }
 
-INCLUDE_ASM("asm/saturn/game/f_nonmat", f606C594, func_0606C594);
-INCLUDE_ASM("asm/saturn/game/f_nonmat", f606C774, func_0606C774);
+void func_0606C594(s32 arg0) {
+    Unk0605CD90* ptr;
+    u32* var_r8;
+    s16* temp_r9;
+    u32 i;
+
+    if (arg0 == 0) {
+        if (g_CurrentRoom.stageID & 0x20) {
+            var_r8 = &DAT_06084704.layers[0];
+        } else {
+            var_r8 = &DAT_060846D4.layers[0];
+        }
+    } else {
+        if (g_CurrentRoom.stageID & 0x20) {
+            var_r8 = &DAT_06084764.layers[0];
+        } else {
+            var_r8 = &DAT_06084734.layers[0];
+        }
+    }
+    ptr = &DAT_0605CD90[0];
+    for (i = 0; i < 2; i++, ptr++) {
+        ptr->unkC = *var_r8++ + DAT_060937F8;
+        ptr->unk18 = *var_r8++;
+        ptr->unk10 = *var_r8++ + DAT_060937F8;
+        ptr->unk1C = *var_r8++;
+        ptr->unk14 = *var_r8++ + DAT_060937F8;
+        ptr->unk20 = *var_r8++;
+        ptr->divisorX = ptr->divisorY = 1;
+        ptr->flags = 0;
+        func_060097B4(ptr, i);
+        DAT_0605C120[i] = DAT_0605D7DC;
+        temp_r9 = DAT_0605D7DC;
+        DAT_0605D7DC += DecompressLZSS(ptr->unk14, temp_r9, ptr->unk20);
+        if ((uptr)DAT_0605D7DC & 1) {
+            DAT_0605D7DC++;
+        }
+        ptr->width = temp_r9[0];
+        ptr->height = temp_r9[1];
+        DAT_0605D6C0[i].tileFlags = 7;
+    }
+    Scl_s_reg.dispenbl |= 0x0006;
+    SclProcess = 1;
+    Scl_s_reg.dispenbl &= ~0x0008;
+    SclProcess = 1;
+    DAT_0605c680.unk24 = 0;
+    DAT_0605c680.unk28 = 0;
+    DAT_0605c680.unk2C = 0xA0000;
+    DAT_0605c680.unk30 = 0xA0000;
+    if (arg0 == 0) {
+        if (g_CurrentRoom.stageID & 0x20) {
+            DecompressLZSS(&DAT_060937F8[0x29A7], DAT_0608FFF8, 0x14);
+        } else {
+            DecompressLZSS(&DAT_060937F8[0x2999], DAT_0608FFF8, 0x14);
+        }
+    } else {
+        if (g_CurrentRoom.stageID & 0x20) {
+            DecompressLZSS(&DAT_060937F8[0x5662], DAT_0608FFF8, 0x30);
+        } else {
+            DecompressLZSS(&DAT_060937F8[0x565B], DAT_0608FFF8, 0x34);
+        }
+    }
+}
+
+const double DAT_0606C76C = 65536.0;
+
+void func_0606C774(u16 arg0) {
+    Unk0605CD90* ptr;
+    s32 base;
+    s16* temp_r8;
+    s32 i;
+    u32* var_r11;
+    u32* var_r12;
+    u8* var_r13;
+    SaturnRoomGraphics* temp;
+
+    if ((g_CurrentRoom.stageID & 0xDF) == 1) {
+        Scl_s_reg.dispenbl = 0;
+        SclProcess = 1;
+    } else {
+        Scl_s_reg.dispenbl = 0;
+        SclProcess = 1;
+    }
+
+    ptr = &DAT_0605CD90[0];
+    var_r13 = &DAT_0606466C[arg0].layers[0];
+    var_r12 = &DAT_06064654[arg0].layers[0];
+    var_r11 = &DAT_060645F4[arg0].layers[0];
+
+    base = 0;
+    if ((g_CurrentRoom.stageID == 0x1A) || (g_CurrentRoom.stageID == 0x18) ||
+        (g_CurrentRoom.stageID == 0x39)) {
+        base = GetEnemyPlayerCharaAddr();
+    }
+
+    for (i = 0; i < 3; i++, ptr++) {
+        ptr->unk18 = *var_r11++;
+        ptr->unk1C = *var_r11++;
+        ptr->unk20 = *var_r11++;
+
+        ptr->unkC = *var_r12++ + base + DAT_00252000;
+        ptr->unk10 = *var_r12++ + base + DAT_00252000;
+        ptr->unk14 = *var_r12++ + base + DAT_00252000;
+
+        ptr->divisorX = *var_r13++;
+        ptr->divisorY = *var_r13++;
+        ptr->flags = *var_r13++;
+
+        func_060097B4(ptr, i);
+        if (ptr->unk18 != 0) {
+            Scl_s_reg.dispenbl |= (2 << i);
+            SclProcess = 1;
+
+            DAT_0605D6C0[i].tileFlags = 7;
+            DAT_0605C120[i] = DAT_0605D7DC;
+            temp_r8 = DAT_0605D7DC;
+            DAT_0605D7DC += DecompressLZSS(ptr->unk14, temp_r8, ptr->unk20);
+            if ((uptr)DAT_0605D7DC & 1) {
+                DAT_0605D7DC++;
+            }
+            ptr->width = temp_r8[0];
+            ptr->height = temp_r8[1];
+        } else {
+            Scl_s_reg.dispenbl &= ~(2 << i);
+            SclProcess = 1;
+        }
+    }
+    SCL_DisplayFrame();
+    DAT_0605c680.unk24 = 0;
+    DAT_0605c680.unk28 = ((DAT_0605CD90[0].width * 8) - 0x140) * DAT_0606C76C;
+    DAT_0605c680.unk2C = 0xA0000;
+    DAT_0605c680.unk30 = ((DAT_0605CD90[0].height * 8) - 0x100) * DAT_0606C76C;
+    temp = &DAT_060645C8[arg0];
+    DecompressLZSS(
+        base + temp->dataOffset + DAT_00252000, DAT_0608FFF8, temp->dataSize);
+}
 
 s32 func_800F0CD8(s32 arg0) {
     u32 dy;
@@ -654,7 +904,7 @@ void func_800F2404(s32 arg0) {
         g_unkGraphicsStruct.D_80097450 = 0;
         func_0600FB34();
         func_060195F0();
-        DAT_0605c6e4 = 0;
+        DAT_0605C6E4 = 0;
         break;
     }
 }
@@ -732,7 +982,7 @@ void func_0606D554(s32 arg0) {
                 g_CurrentRoom.stageID ^= 0x20;
             }
         }
-        D_801375BC.def = DAT_0606459c + ptr->roomId + 4;
+        D_801375BC.def = (RoomLoadDef*)(DAT_0606459C + ptr->roomId + 4);
         g_CurrentRoom.unk4 = D_801375BC.def->tileLayoutId;
     }
 }
@@ -828,10 +1078,10 @@ void func_0606D798(void) {
 }
 
 // func_0606D804
-s32 GetRoomLoadDefTable(u16 arg0) {
-    s32 ret;
+u8* GetRoomLoadDefTable(u16 arg0) {
+    u8* ret;
 
-    ret = DAT_0606459c;
+    ret = DAT_0606459C;
 
     switch (arg0) {
     case 6:
@@ -890,7 +1140,7 @@ void UpdateEquipStatBonuses(void) {
     }
 
     // different
-    hourOfDay = (DAT_06057f62 / 16) * 10 + DAT_06057f62 % 16;
+    hourOfDay = (DAT_06057F60[2] / 16) * 10 + DAT_06057F60[2] % 16;
 
     // Hours of sunstone effectiveness
     if (6 <= hourOfDay && hourOfDay < 18) {
@@ -950,6 +1200,7 @@ void UpdateEquipStatBonuses(void) {
     }
 }
 
+// func_0606DAE8
 s32 CalcAttack(s32 equipId, s32 otherEquipId) {
     s32 i;
     s16 equipmentAttackBonus;
@@ -1031,6 +1282,7 @@ s32 CalcAttack(s32 equipId, s32 otherEquipId) {
     return totalAttack;
 }
 
+// func_0606DC8C
 void make_att(void) {
     s32 i;
 
@@ -1041,6 +1293,7 @@ void make_att(void) {
     }
 }
 
+// func_0606DCF0
 void CalcDefense(void) {
     Accessory* acc;
     s32 thisHandItem;
@@ -1123,12 +1376,14 @@ void CalcDefense(void) {
     g_Status.defenseEquip = totalDefense;
 }
 
+// func_0606DF2C
 void make_all(void) {
     UpdateEquipStatBonuses();
     make_att();
     CalcDefense();
 }
 
+// func_0606DFA0
 void CheckWeaponCombo(void) {
     s32 i;
 
@@ -1156,6 +1411,7 @@ void CheckWeaponCombo(void) {
     D_8013AEE4 = 0;
 }
 
+// func_0606E020
 // original name: servant_work_clear
 void ServantWorkClear(void) {
     s32 i;
@@ -1171,7 +1427,7 @@ void ServantWorkClear(void) {
 }
 
 // original name: init_work_sub_out_p
-void init_work_sub_out_p(void) {
+void func_0606E074(void) {
     s32 i;
     Entity* entity;
 

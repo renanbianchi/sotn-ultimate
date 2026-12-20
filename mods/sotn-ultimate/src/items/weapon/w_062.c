@@ -20,8 +20,6 @@
 #include "mod/w_062_data.h"
 #define g_Animset w_062_1
 
-static s32 g_HandId = HAND_ID;
-
 #include "../../../../../src/weapon/shared.h"
 
 // the special's raised dagger (Saturn 0x060D6AA0): sprite frames 55-68
@@ -32,7 +30,7 @@ static AnimationFrame anim_raise[] = {
     POSE(7, 0x43, 0), POSE(8, 0x44, 0), POSE(9, 0x37, 0), POSE_END};
 
 // Saturn 0x060D6128, the Combat knife's code
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     WeaponAnimation* anim;
     s16 animIndex;
 
@@ -102,7 +100,7 @@ static void EntityWeaponAttack(Entity* self) {
 
 s32 func_ptr_80170004(Entity* self) {}
 
-static void func_ptr_80170008(Entity* self) {}
+void func_ptr_80170008(Entity* self) {}
 
 // Saturn 0x060D63D0: the special's homing dagger (blueprint 68). A GT4
 // textured with the art's image 3 (the dagger pointing right), turned to
@@ -111,7 +109,7 @@ static void func_ptr_80170008(Entity* self) {}
 // target it turns straight to the target (func_80118B18 gives the angle; a
 // negative result, the target gone or the dagger off screen, keeps the
 // angle), then flies straight on until DRA destroys it off camera.
-static void func_ptr_8017000C(Entity* self) {
+void func_ptr_8017000C(Entity* self) {
     Primitive* prim;
     Entity* target;
     s16 angle;
@@ -146,7 +144,7 @@ static void func_ptr_8017000C(Entity* self) {
         prim->priority = PLAYER.zPriority + 2;
         prim->drawMode = DRAW_DEFAULT;
         self->posY.i.hi = PLAYER.posY.i.hi - 45;
-        self->ext.weapon.unk82 = self->facingLeft;
+        self->ext.weapon.angSpd = self->facingLeft;
         self->facingLeft = 0;
         self->ext.weapon.equipId = 227;
         SetWeaponProperties(self, 0);
@@ -179,7 +177,7 @@ static void func_ptr_8017000C(Entity* self) {
                 break;
             }
         }
-        angle = g_api.func_80118B18(self, target, self->ext.weapon.unk82);
+        angle = g_api.func_80118B18(self, target, self->ext.weapon.angSpd);
         if (angle >= 0) {
             self->rotate = angle;
         }
@@ -214,19 +212,19 @@ static void func_ptr_8017000C(Entity* self) {
     prim->y2 = posY - ((rsin(self->rotate + 0x8D2) * 45) >> 14);
 }
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
 // (the Saturn's returns 32, the Combat knife's)
-static int GetWeaponId(void) { return 62; }
+int GetWeaponId(void) { return 62; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
 // Saturn 0x060D67BC: the special's start (blueprint 90). Shows the dagger
 // raised over Alucard's head (sprite frames 55-68), keeps him invincible
 // meanwhile and, when that animation ends, throws the homing dagger.
-static void func_ptr_80170024(Entity* self) {
+void func_ptr_80170024(Entity* self) {
     switch (self->step) {
     case 0:
         SetSpriteBank1(g_Animset);
@@ -258,14 +256,14 @@ static void func_ptr_80170024(Entity* self) {
     g_api.func_8010E168(1, 45);
 }
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

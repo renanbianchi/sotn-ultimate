@@ -81,7 +81,7 @@ def psp_table():
 JP_JSON = os.path.join(ROOT, "build/us/jp_dub/dub.json")
 JP_H = os.path.join(ROOT, "src/st/sel/mod_jp_xa.h")
 JP_MAGIC = 0x4A504455  # include/game.h MOD_JP_MAGIC
-MOD_DUB_ADDR = 0x8013644C  # src/st/sel/2C048.c MOD_DUB_STATE
+MOD_DUB_ADDR = 0x8013644C  # src/st/sel/select.c MOD_DUB_STATE
 
 
 def jp_table():
@@ -388,7 +388,7 @@ def main():
         bad("DRA.BIN: no g_ModJpXaExtra with mod_jp_xa.h's MOD_JP_XA_EXTRA")
     a = sym("build/us/dra.map", "g_ModDub")
     if a != MOD_DUB_ADDR:
-        bad("DRA g_ModDub at %s, SEL writes 0x%X (src/st/sel/2C048.c MOD_DUB_STATE)" % (
+        bad("DRA g_ModDub at %s, SEL writes 0x%X (src/st/sel/select.c MOD_DUB_STATE)" % (
             hex(a) if a else None, MOD_DUB_ADDR))
     # BIN/JP_SD.BIN's stage / familiar banks and the player ones
     jsd = open(os.path.join(ROOT, "build/us/JP_SD.BIN"), "rb").read()

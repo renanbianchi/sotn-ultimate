@@ -107,7 +107,6 @@ static s32 D_138000_8017A260[] = {
     0x800, 0x900, 0xA00, 0xB00, 0xC00, 0xD00, 0xE00, 0xF00};
 
 static u16* g_WeaponCluts[] = {D_138000_8017A040};
-static s32 g_HandId = HAND_ID;
 
 #include "shared.h"
 
@@ -185,7 +184,7 @@ void EntityWeaponAttack(Entity* self) {
         self->ext.weapon.unk8A = 0x40;
         self->ext.weapon.unk94 = 0x180;
         self->ext.weapon.unk90 = 0;
-        self->ext.weapon.unk82 = 0x40;
+        self->ext.weapon.angSpd = 0x40;
         self->posY.i.hi = 64;
         g_api.PlaySfx(SFX_TRANSFORM_3X);
         g_unkGraphicsStruct.unk28 = 2;
@@ -227,7 +226,7 @@ void EntityWeaponAttack(Entity* self) {
                 prim->u3--;
             }
 
-            self->ext.weapon.unk82 += 8;
+            self->ext.weapon.angSpd += 8;
             self->posY.i.hi -= 8;
             self->ext.weapon.lifetime = 32;
             self->step++;
@@ -285,7 +284,7 @@ void EntityWeaponAttack(Entity* self) {
     }
 
     selfY = self->posY.i.hi;
-    selfY_bottom = self->posY.i.hi + self->ext.weapon.unk82;
+    selfY_bottom = self->posY.i.hi + self->ext.weapon.angSpd;
     offset = 64;
     base = 192;
     prim = &g_PrimBuf[self->primIndex];
@@ -341,28 +340,28 @@ void EntityWeaponAttack(Entity* self) {
 
 s32 func_ptr_80170004(Entity* self) {}
 
-static void func_ptr_80170008(Entity* self) {}
+void func_ptr_80170008(Entity* self) {}
 
-static void func_ptr_8017000C(Entity* self) {}
+void func_ptr_8017000C(Entity* self) {}
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 44; }
+int GetWeaponId(void) { return 44; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

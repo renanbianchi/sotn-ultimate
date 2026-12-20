@@ -179,7 +179,7 @@ void EntityBossDoors(Entity* self) {
 
     case 4:
         if (!g_bossDoorsLocked) {
-#ifdef VERSION_PSP
+#if TARGET == TARGET_PSP
             doorTilemap = D_pspeu_092637C8;
 #else
             doorTilemap = D_us_8018113C;
@@ -223,7 +223,7 @@ void EntityBossDoors(Entity* self) {
     }
 }
 
-static s32 BossDoorHelper(Entity* self) UNUSED {
+static UNUSED s32 BossDoorHelper(Entity* self) {
     s32 offsetY;
 
     MoveEntity();

@@ -46,8 +46,16 @@ def walk(lba, size, path):
 root = data(16)[156:156 + 34]
 walk(struct.unpack_from("<I", root, 2)[0], struct.unpack_from("<I", root, 10)[0], "")
 
-src = read_src("src/dra/cd.c")
-us = src[src.index("#if defined(VERSION_US)"):src.index("#elif defined(VERSION_HD)")]
+us = read_src("src/dra/cd.c")
+# upstream names most sectors with include/lba_us.h macros (make disk
+# regenerates it from the image): check those values too
+LBA = {k: int(v, 0) for k, v in re.findall(
+    r"#define (\w+) (0x[0-9A-Fa-f]+|[0-9]+)\b", read_src("include/lba_us.h"))}
+
+
+def val(tok):
+    tok = tok.strip()
+    return LBA[tok] if tok in LBA else int(tok, 0)
 CDFILES = {
     "g_LbaBinTitle": "BIN/F_TITLE0.BIN",
     "g_LbaBinProlo": "BIN/F_PROLO0.BIN",
@@ -88,16 +96,17 @@ def want(what, value, path, field=0):
 
 
 for name, path in CDFILES.items():
-    m = re.search(r"CdFile %s = \{(0x[0-9A-Fa-f]+)," % name, us)
+    # (not the mod's ARC_F2.BIN g_LbaBinAlucard: a new file, past the retail ones)
+    m = re.search(r"CdFile %s = \{(?!OFF_BIN_ARC_F2)(\w+)," % name, us)
     if not m:
         fails.append(f"{name}: not found in cd.c")
         continue
-    want(name, int(m.group(1), 16), path)
+    want(name, val(m.group(1)), path)
 
 
 def table(name):
     m = re.search(r"%s\[\] = \{([^}]*)\}" % name, us)
-    return [int(x, 0) for x in m.group(1).replace("\n", " ").split(",") if x.strip()]
+    return [val(x) for x in m.group(1).replace("\n", " ").split(",") if x.strip()]
 
 
 for i, x in enumerate(table("g_LbaServantChrOff")):
@@ -113,7 +122,7 @@ for i, x in enumerate(table("g_LbaServantVbLen")):
 
 # SEL's movies, in table order
 movies = ["LOGO15XA.STR", "OPN_WS.STR", "TYK_WS.STR", "END_WS.STR"]
-offs = [int(x, 0) for x in re.findall(r"\.cdOffset = (0x[0-9a-fA-F]+)",
+offs = [val(x) for x in re.findall(r"\.cdOffset = (\w+)",
                                       open("src/st/sel/stream_info.c").read())]
 if len(offs) != len(movies):
     fails.append(f"stream_info.c: {len(offs)} cdOffsets, expected {len(movies)}")

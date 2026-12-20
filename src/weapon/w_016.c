@@ -3,7 +3,6 @@
 // Bwaka knife, Boomerang, Javelin, Fire boomerang, Iron ball
 #include "weapon_private.h"
 extern u16* g_WeaponCluts[];
-extern s32 g_HandId;
 #include "shared.h"
 #include "gen/w_016_1.h"
 #include "gen/w_016_2.h"
@@ -13,7 +12,7 @@ extern s32 g_HandId;
 
 // Weapon 16
 
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     FakePrim* fakePrim;
     s16 angle;
     u16 temp_a0;
@@ -52,11 +51,11 @@ static void EntityWeaponAttack(Entity* self) {
         if (self->facingLeft) {
             fakePrim->velocityX.val = FIX(-3.5);
         }
-        self->ext.weapon.unk82 = -0x100;
-        self->ext.weapon.unk80 = 0x800;
+        self->ext.weapon.angSpd = -0x100;
+        self->ext.weapon.angle = 0x800;
         if (self->facingLeft != 0) {
-            self->ext.weapon.unk82 = -self->ext.weapon.unk82;
-            self->ext.weapon.unk80 += 0x800;
+            self->ext.weapon.angSpd = -self->ext.weapon.angSpd;
+            self->ext.weapon.angle += 0x800;
         }
         self->posY.i.hi = PLAYER.posY.i.hi + PLAYER.hitboxOffY - 8;
         if (PLAYER.step != Player_Crouch) {
@@ -71,7 +70,7 @@ static void EntityWeaponAttack(Entity* self) {
         DestroyEntityWeapon(1);
         self->hitboxHeight = self->hitboxWidth = 4;
         g_api.PlaySfx(SFX_THROW_WEAPON_SWISHES);
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         break;
     case 1:
@@ -79,8 +78,8 @@ static void EntityWeaponAttack(Entity* self) {
             self->ext.weapon.unk7E += 8;
         }
         fakePrim = (FakePrim*)&g_PrimBuf[self->primIndex];
-        self->rotate += abs(self->ext.weapon.unk82);
-        self->ext.weapon.unk80 += self->ext.weapon.unk82;
+        self->rotate += abs(self->ext.weapon.angSpd);
+        self->ext.weapon.angle += self->ext.weapon.angSpd;
         fakePrim->posX.i.hi = fakePrim->x0;
         fakePrim->posY.i.hi = fakePrim->y0;
         fakePrim->posX.val += fakePrim->velocityX.val;
@@ -89,11 +88,12 @@ static void EntityWeaponAttack(Entity* self) {
         break;
     }
     fakePrim = (FakePrim*)&g_PrimBuf[self->primIndex];
-    angle = self->ext.weapon.unk80;
+    angle = self->ext.weapon.angle;
     cosine = rcos(angle) * self->ext.weapon.unk7E;
     sine = -rsin(angle) * self->ext.weapon.unk7E;
     self->posX.val = cosine + fakePrim->posX.val;
     self->posY.val = sine + fakePrim->posY.val;
+    // Spawn a shadow image every-other frame
     if (self->ext.weapon.lifetime & 1) {
         // Create a factory, with a 1 shifted 0xC, or a 2 shifted 0xC (which is
         // a 1 shifted 0xD)
@@ -106,6 +106,7 @@ static void EntityWeaponAttack(Entity* self) {
     self->ext.weapon.lifetime++;
 }
 
+// Shadow image of the thrown item, fades over time
 s32 func_ptr_80170004(Entity* self) {
 
     if (self->step == 0) {
@@ -177,7 +178,7 @@ void func_ptr_80170008(Entity* self) {
         if (flag != 0) {
             g_api.PlaySfx(SFX_FM_EXPLODE_B);
         }
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         break;
     case 1:
@@ -208,18 +209,16 @@ void func_ptr_80170008(Entity* self) {
             self->ext.weapon_016.unk84 += 1;
         }
         if ((u16)self->ext.weapon_016.unk84 & 1) {
-            g_api.CreateEntFactoryFromEntity(
-                self, ((g_HandId + 1) << 0xC) | 0x3A, 0);
+            g_api.CreateEntFactoryFromEntity(self, WFACTORY(0x3A, 0), 0);
         }
         if (flag != 0) {
-            g_api.CreateEntFactoryFromEntity(
-                self, ((g_HandId + 1) << 0xC) | 0x6E, 0);
+            g_api.CreateEntFactoryFromEntity(self, WFACTORY(0x6E, 0), 0);
         }
         break;
     }
 }
 
-static void func_ptr_8017000C(Entity* self) {
+void func_ptr_8017000C(Entity* self) {
     s16 temp_a0;
 
     switch (self->step) {
@@ -255,7 +254,7 @@ static void func_ptr_8017000C(Entity* self) {
         self->hitboxHeight = 12;
         self->hitboxWidth = 12;
         g_api.PlaySfx(SFX_WEAPON_SWISH_B);
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         break;
     case 1:
@@ -308,7 +307,7 @@ s32 func_ptr_80170010(Entity* self) {
 
 // Tracing function calls in emulator indicates that this function manages
 // the physics for the Iron Ball item.
-static s32 func_ptr_80170014(Entity* self) {
+s32 func_ptr_80170014(Entity* self) {
     Collider collider;
     s16 collX;
     s16 collY;
@@ -339,7 +338,7 @@ static s32 func_ptr_80170014(Entity* self) {
         self->hitboxHeight = self->hitboxWidth = 8;
         g_api.PlaySfx(SFX_VO_ALU_ATTACK_A);
         self->ext.weapon.unk7E = 0x40;
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
         return;
     case 1:
@@ -500,20 +499,20 @@ static s32 func_ptr_80170014(Entity* self) {
     }
 }
 
-static int GetWeaponId(void) { return 16; }
+int GetWeaponId(void) { return 16; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

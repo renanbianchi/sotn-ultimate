@@ -2,7 +2,7 @@
 // SOTN Ultimate: included by src/dra/6E42C.c (at file scope, in place)
 // Saturn func_060A5938
 void GodspeedStartSprint(void) {
-    if (g_Player.unk7A) {
+    if (g_Player.runDisable) {
         func_8010E6AC(false);
         return;
     }

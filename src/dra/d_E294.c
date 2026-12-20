@@ -454,16 +454,12 @@ static AnimationFrame D_800AEB64[] = {
 };
 
 static AnimationFrame D_800AEB84[] = {
-    POSE(4, 0xCB, 3),
-    POSE(6, 0xCC, 3),
-    POSE(5, 0xCD, 3),
-    POSE(5, 0xCE, 3),
-    POSE(5, 0xCF, 3),
-    POSE(64, 0x0F, 3),
-#if defined(MOD_SATURN)
-    // the crouch slashes' end: retail has no POSE_END here, so after the
-    // crouch hold it runs into D_800AEB9C (the crouch slash's swing) and
-    // holding Down swings again with no weapon (user report, 2026-11-13)
+    POSE(4, 0xCB, 3), POSE(6, 0xCC, 3), POSE(5, 0xCD, 3),
+    POSE(5, 0xCE, 3), POSE(5, 0xCF, 3), POSE(64, 0x0F, 3),
+// MOD_SATURN: the crouch slashes' end: US has no POSE_END here, so after
+// the crouch hold it runs into D_800AEB9C (the crouch slash's swing) and
+// holding Down swings again with no weapon (user report, 2026-11-13)
+#if (VERSION >= VER_EU && TARGET != TARGET_PSP) || defined(MOD_SATURN)
     POSE_END,
 #endif
 };

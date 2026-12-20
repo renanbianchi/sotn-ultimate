@@ -3,7 +3,7 @@
 // the weapons' VRAM blocks (unk5A = the 128x128 4bpp block: tpage << 2 |
 // quadrant; their sprite parts' tpage is 0): the PSP's, or on the PS1
 // (BIN/CENP.BIN) the stage sprite pages 18/19 (x 0x80-0xFF, y 0x100-0x1FF,
-// see src/st/cen_psp/e_maria_load.c). Prims take the page (+ quadrant uv).
+// see src/st/cen/e_maria_load.c). Prims take the page (+ quadrant uv).
 #if defined(MOD_CENP_BOSS)
 #define MAR_UNK5A_CRASH 0x48    // x 0x80 y 0x100
 #define MAR_UNK5A_CARDINAL 0x49 // x 0xA0 y 0x100

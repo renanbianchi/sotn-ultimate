@@ -5,6 +5,44 @@
 #include "lib/spr/spr.h"
 #include <saturn_sprite.h>
 
+char* DAT_0607C0F0[] = {
+    "本体ＲＡＭ",
+    "カートリッジＲＡＭ",
+};
+
+char* DAT_0607C0F8[] = {
+    "はい",
+    "いいえ",
+};
+
+char* DAT_0607C100 = "バックアップＲＡＭを\x01選んで下さい。";
+
+char* DAT_0607C104 = "の全ての記録を";
+
+char* DAT_0607C108 = "消します。（初期化します）\x01　　　　よろしいですか？";
+
+char* DAT_0607C10C = "　　　記録の更新をしますか？";
+
+char* DAT_0607C110 = "　　　　セーブしますか？";
+
+char* DAT_0607C114 = "セーブしました。";
+
+char* DAT_0607C118 = "　データが５つ全てセーブされて　\x01　います。";
+
+char* DAT_0607C11C = "の全ての記録を";
+
+char* DAT_0607C120 =
+    "消すことができませんでした。\x01（初期化できませんでした）";
+
+char* DAT_0607C124 = "のバックアップ";
+
+char* DAT_0607C128 = "の準備がまだできていません。\x01（初期化されていません）";
+
+char* DAT_0607C12C =
+    "このゲームの記録をセーブするため\x01には７０の空き容量が必要です。";
+
+char* DAT_0607C130 = "記録を正しくセーブすることができ\x01ませんでした。";
+
 s32 func_06066B30(Entity* self, s32 arg1) {
     s32 ret;
 
@@ -29,11 +67,11 @@ static u16 LookupTblNoToVram(u16 arg0) {
 void func_06066B74(Primitive* prim0, Primitive* prim1, Primitive* prim2) {
     prim0->type = 0x1000;
     prim0->unk4 = 0x488;
-    prim0->unk8 = DAT_0605aec0[1][0];
+    prim0->unk8 = DAT_0605AEC0[1][0];
     prim0->unkA = 0x1840;
     prim0->unk6 =
         LookupTblNoToVram(g_SaturnSharedSpriteBank12Resource.flags + 1);
-    prim0->unk4 = prim0->unk4 & 0xFFC7;
+    prim0->unk4 &= 0xFFC7;
     prim0->unk6 = prim0->unk6 & 0x8FFF | 0x4000;
     prim0->priority = 0x1C0;
     prim0->drawMode = DRAW_HIDE;
@@ -55,35 +93,16 @@ void func_06066B74(Primitive* prim0, Primitive* prim1, Primitive* prim2) {
     prim2->drawMode = DRAW_HIDE;
 }
 
-extern char* DAT_0607C0F0[];
-extern char* DAT_0607C0F8[];
-extern char* DAT_0607C100[];
-extern char* DAT_0607C104[];
-extern char* DAT_0607C108[];
-extern char* DAT_0607C10C[];
-extern char* DAT_0607C110[];
-extern char* DAT_0607C114[];
-extern char* DAT_0607C118[];
-extern char* DAT_0607C11C[];
-extern char* DAT_0607C120[];
-extern char* DAT_0607C124[];
-extern char* DAT_0607C128[];
-extern char* DAT_0607C12C[];
-extern char* DAT_0607C130[];
-
-extern s16 DAT_0607C134[][2];
-extern s16 DAT_0607C140[][2];
-
 void PlaySfx(s32 sfxId);
 void func_06067958(void);
-void func_0606797C(char*, s16*, s32);
+void func_0606797C(char*, XyInt*, s32);
 void func_06067A04(void);
 
 s32 func_06066CE0(Entity* self) {
     Primitive* prim0;
     Primitive* prim1;
     Primitive* prim2;
-    s16 sp[2];
+    XyInt sp;
 
     s32 temp;
     s32 temp2;
@@ -100,8 +119,8 @@ s32 func_06066CE0(Entity* self) {
             PlaySfx(SFX_UI_ALERT_TINK);
         }
         func_06067958();
-        sp[0] = 0;
-        sp[1] = 0;
+        sp.x = 0;
+        sp.y = 0;
         func_06066B74(prim0, prim1, prim2);
         prim0->x0 = 0x40;
         prim1->x0 = prim1->x3 = 0x3A;
@@ -110,45 +129,45 @@ s32 func_06066CE0(Entity* self) {
         prim2->x1 = prim2->x2 = 0x106;
         switch (self->ext.save.unk4) {
         case 0x28:
-            func_0606797C(DAT_0607C114[0], sp, 0);
+            func_0606797C(DAT_0607C114, &sp, 0);
             prim0->x0 = 0x70;
             prim2->x0 = prim2->x3 = prim1->x0 = prim1->x3 = 0x6A;
             prim2->x1 = prim2->x2 = prim1->x1 = prim1->x2 = 0xD6;
             prim0->x3 += 2;
             break;
         case 0x29:
-            func_0606797C(DAT_0607C118[0], sp, 0);
+            func_0606797C(DAT_0607C118, &sp, 0);
             prim0->x3 += 2;
             break;
         case 0x2A:
-            func_0606797C(DAT_0607C0F0[1], sp, 0);
-            func_0606797C(DAT_0607C11C[0], sp, 0);
-            sp[0] = 0;
-            sp[1] += 0x10;
-            func_0606797C(DAT_0607C120[0], sp, 0);
+            func_0606797C(DAT_0607C0F0[1], &sp, 0);
+            func_0606797C(DAT_0607C11C, &sp, 0);
+            sp.x = 0;
+            sp.y += 0x10;
+            func_0606797C(DAT_0607C120, &sp, 0);
             prim0->x3 += 2;
             break;
         case 0x2B:
-            func_0606797C(DAT_0607C0F0[1], sp, 0);
-            func_0606797C(DAT_0607C124[0], sp, 0);
-            sp[0] = 0;
-            sp[1] += 0x10;
-            func_0606797C(DAT_0607C128[0], sp, 0);
+            func_0606797C(DAT_0607C0F0[1], &sp, 0);
+            func_0606797C(DAT_0607C124, &sp, 0);
+            sp.x = 0;
+            sp.y += 0x10;
+            func_0606797C(DAT_0607C128, &sp, 0);
             prim0->x3 += 2;
             break;
         case 0x2C:
-            func_0606797C(DAT_0607C12C[0], sp, 0);
+            func_0606797C(DAT_0607C12C, &sp, 0);
             prim0->x3 += 2;
             break;
         default:
         case 0x2D:
-            func_0606797C(DAT_0607C130[0], sp, 0);
+            func_0606797C(DAT_0607C130, &sp, 0);
             prim0->x3 += 2;
             break;
         }
 
         func_06067A04();
-        temp3 = sp[1] + 0x10;
+        temp3 = sp.y + 0x10;
         self->ext.save.unk1E = temp3;
         temp3 += 0x40;
         prim0->y0 = temp3;
@@ -193,11 +212,17 @@ void func_06066FE0(s32 arg0, Primitive* prim, s32 arg2) {
     }
 }
 
+s16 DAT_0607C134[][2] = {
+    {0x64, 0x78},
+    {0x2C, 0x6C},
+    {0xA8, 0x6C},
+};
+
 s32 func_06067090(Entity* self) {
     Primitive* prim0;
     Primitive* prim1;
     Primitive* prim2;
-    s16 sp[2];
+    XyInt sp;
     s32 i;
 
     s32 temp;
@@ -231,10 +256,10 @@ s32 func_06067090(Entity* self) {
         prim0 = self->ext.save.unk10;
         prim1 = self->ext.save.unk14;
         prim2 = self->ext.save.unk18;
-        sp[0] = 0;
-        sp[1] = 0;
-        func_0606797C(DAT_0607C100[0], sp, 0x10);
-        temp2 = sp[1] + 0x10;
+        sp.x = 0;
+        sp.y = 0;
+        func_0606797C(DAT_0607C100, &sp, 0x10);
+        temp2 = sp.y + 0x10;
         self->ext.save.unk1E = temp2;
         temp2 += 0x40;
         prim0->y0 = temp2;
@@ -246,16 +271,16 @@ s32 func_06067090(Entity* self) {
             prim1 = prim1->next;
             prim2 = prim2->next;
             if (i == 0) {
-                sp[0] = 0x18;
+                sp.x = 0x18;
             } else {
-                sp[0] = 0;
+                sp.x = 0;
             }
-            sp[1] = 0;
-            func_0606797C(DAT_0607C0F0[i], sp, i + 0x11);
+            sp.y = 0;
+            func_0606797C(DAT_0607C0F0[i], &sp, i + 0x11);
             prim0->y0 = temp2;
             prim2->y0 = prim2->y1 = prim1->y0 = prim1->y1 = temp2 - 3;
             prim2->y2 = prim2->y3 = prim1->y2 = prim1->y3 = temp2 + 3;
-            func_06066FE0(i, prim1, DAT_060485C0.unk4);
+            func_06066FE0(i, prim1, g_WorkBuffer.save.unk4);
         }
         func_06067A04();
     } else {
@@ -280,27 +305,27 @@ s32 func_06067090(Entity* self) {
                 prim2->y0 = prim2->y1 = prim1->y0 = prim1->y1 = prim0->y0 - 3;
                 prim2->drawMode = prim1->drawMode = prim0->drawMode =
                     DRAW_DEFAULT;
-                func_06066FE0(i, prim1, DAT_060485C0.unk4);
+                func_06066FE0(i, prim1, g_WorkBuffer.save.unk4);
             }
         } else {
             if (g_pads[0].tapped & PAD_LEFT) {
-                if (DAT_060485C0.unk4 != 0) {
+                if (g_WorkBuffer.save.unk4 != 0) {
                     PlaySfx(SFX_UI_SUBWEAPON_TINK);
                 }
-                DAT_060485C0.unk4 = 0;
+                g_WorkBuffer.save.unk4 = 0;
             }
             if (g_pads[0].tapped & PAD_RIGHT) {
-                if (DAT_060485C0.unk4 == 0) {
+                if (g_WorkBuffer.save.unk4 == 0) {
                     PlaySfx(SFX_UI_SUBWEAPON_TINK);
                 }
-                DAT_060485C0.unk4 = 1;
+                g_WorkBuffer.save.unk4 = 1;
             }
             for (i = 0; i < 2; i++) {
                 prim1 = prim1->next;
-                func_06066FE0(i, prim1, DAT_060485C0.unk4);
+                func_06066FE0(i, prim1, g_WorkBuffer.save.unk4);
             }
             if (g_pads[0].tapped & PAD_CROSS) {
-                DAT_060485C0.unk4 = self->ext.save.unk28;
+                g_WorkBuffer.save.unk4 = self->ext.save.unk28;
                 for (i = 0; i < 9; i++) {
                     prim0->drawMode = DRAW_HIDE;
                     prim0 = prim0->next;
@@ -309,7 +334,7 @@ s32 func_06067090(Entity* self) {
             }
             if (g_pads[0].tapped & 0x600) {
                 PlaySfx(SFX_UI_CONFIRM);
-                DAT_060485C0.unk5 = 0;
+                g_WorkBuffer.save.unk5 = 0;
                 for (i = 0; i < 9; i++) {
                     prim0->drawMode = DRAW_HIDE;
                     prim0 = prim0->next;
@@ -321,11 +346,17 @@ s32 func_06067090(Entity* self) {
     return 0;
 }
 
+s16 DAT_0607C140[][2] = {
+    {0x40, 0xC0},
+    {0x5C, 0x24},
+    {0xC0, 0x24},
+};
+
 s32 func_060674B8(Entity* self, s32 arg1) {
     Primitive* prim0;
     Primitive* prim1;
     Primitive* prim2;
-    s16 sp[2];
+    XyInt sp;
     s32 i;
 
     s32 temp;
@@ -359,23 +390,23 @@ s32 func_060674B8(Entity* self, s32 arg1) {
         prim0 = self->ext.save.unk10;
         prim1 = self->ext.save.unk14;
         prim2 = self->ext.save.unk18;
-        sp[0] = 0;
-        sp[1] = 0;
+        sp.x = 0;
+        sp.y = 0;
         if (arg1 == 2) {
-            func_0606797C(DAT_0607C0F0[1], sp, 0x20);
-            func_0606797C(DAT_0607C104[0], sp, 0x20);
-            sp[0] = 0;
-            sp[1] += 0x10;
-            func_0606797C(DAT_0607C108[0], sp, 0x20);
+            func_0606797C(DAT_0607C0F0[1], &sp, 0x20);
+            func_0606797C(DAT_0607C104, &sp, 0x20);
+            sp.x = 0;
+            sp.y += 0x10;
+            func_0606797C(DAT_0607C108, &sp, 0x20);
             self->ext.save.unk1C = 1;
         } else if (arg1 == 3) {
-            func_0606797C(DAT_0607C10C[0], sp, 0x20);
+            func_0606797C(DAT_0607C10C, &sp, 0x20);
             self->ext.save.unk1C = 0;
         } else if (arg1 == 4) {
-            func_0606797C(DAT_0607C110[0], sp, 0x20);
+            func_0606797C(DAT_0607C110, &sp, 0x20);
             self->ext.save.unk1C = 0;
         }
-        temp2 = sp[1] + 0x10;
+        temp2 = sp.y + 0x10;
         self->ext.save.unk1E = temp2;
         temp2 += 0x40;
         prim0->y0 = temp2;
@@ -387,12 +418,12 @@ s32 func_060674B8(Entity* self, s32 arg1) {
             prim1 = prim1->next;
             prim2 = prim2->next;
             if (i == 0) {
-                sp[0] = 8;
+                sp.x = 8;
             } else {
-                sp[0] = 0;
+                sp.x = 0;
             }
-            sp[1] = 0;
-            func_0606797C(DAT_0607C0F8[i], sp, i + 0x21);
+            sp.y = 0;
+            func_0606797C(DAT_0607C0F8[i], &sp, i + 0x21);
             prim0->y0 = temp2;
             prim2->y0 = prim2->y1 = prim1->y0 = prim1->y1 = temp2 - 3;
             prim2->y2 = prim2->y3 = prim1->y2 = prim1->y3 = temp2 + 3;
@@ -460,41 +491,41 @@ s32 func_060674B8(Entity* self, s32 arg1) {
     return 0;
 }
 
-void func_06067958(void) { memset(DAT_0604E5E0, 0, 0x1800); }
+void func_06067958(void) { memset(g_WorkBuffer.stage.vram, 0, 0x1800); }
 
-void func_0606797C(char* str, s16* arg1, s32 arg2) {
+void func_0606797C(char* str, XyInt* arg1, s32 arg2) {
     s32 temp_r0;
     u32 temp_r2;
     u8* dst;
-    s16 sp[2];
+    XyInt sp;
 
-    dst = &DAT_0604E5E0[0];
-    sp[0] = 0xC0;
-    sp[1] = 0x40;
+    dst = &g_WorkBuffer.stage.vram[0];
+    sp.x = 0xC0;
+    sp.y = 0x40;
     temp_r2 = arg2 & 0xF;
     temp_r0 = arg2 >> 4;
     if (temp_r0 == 1) {
         if (temp_r2 == 0) {
-            sp[1] = 0x20;
+            sp.y = 0x20;
         } else {
-            sp[1] = 0x10;
-            dst = &DAT_0604E5E0[(temp_r2 + 1) * 0x600];
+            sp.y = 0x10;
+            dst = &g_WorkBuffer.stage.vram[(temp_r2 + 1) * 0x600];
         }
     } else if (temp_r0 == 2) {
         if (temp_r2 == 0) {
-            sp[1] = 0x30;
+            sp.y = 0x30;
         } else {
-            sp[0] = 0x60;
-            sp[1] = 0x10;
-            dst = &DAT_0604E5E0[(temp_r2 + 5) * 0x300];
+            sp.x = 0x60;
+            sp.y = 0x10;
+            dst = &g_WorkBuffer.stage.vram[(temp_r2 + 5) * 0x300];
         }
     }
-    func_0601960C(str, dst, sp, arg1, 1);
+    func_0601960C(str, dst, &sp, arg1, 1);
 }
 
 void func_06067A04(void) {
     s32 temp = 1;
-    s32 temp2 = (DAT_0605aec0[temp][0] * 8) + VRAM_ADDR;
+    s32 dst = (DAT_0605AEC0[temp][0] * 8) + VRAM_ADDR;
 
-    QueueVramTransfer(temp2, DAT_0604E5E0, 0x1800);
+    QueueVramTransfer(dst, g_WorkBuffer.stage.vram, 0x1800);
 }

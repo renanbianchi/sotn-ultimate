@@ -4,7 +4,7 @@
 
 use clap::{Parser, Subcommand, ValueEnum};
 use saturn_assets::{
-    audio, bitmap, crt, familiar, font, map, midi, player, psx_stage, seq, stage, stitch,
+    audio, bitmap, crt, familiar, font, map, midi, player, psx_stage, psx_stage_mod, seq, stage, stitch,
     weapon,
 };
 use std::path::PathBuf;
@@ -639,11 +639,20 @@ fn run(cli: Cli) -> saturn_assets::Result<()> {
             output_dir,
             scale_model,
         }) => {
-            let scale_model = match scale_model {
-                PsxScaleModel::Raster => psx_stage::ScaleModel::Raster,
-                PsxScaleModel::TileGroups => psx_stage::ScaleModel::TileGroups,
-            };
-            psx_stage::convert(&prg_path, &map_path, &output_dir, scale_model)?;
+            if std::env::var_os("SOTN_MOD_UNCAPPED").is_some() {
+                // SOTN Ultimate mod: its own converter (src/psx_stage_mod.rs)
+                let scale_model = match scale_model {
+                    PsxScaleModel::Raster => psx_stage_mod::ScaleModel::Raster,
+                    PsxScaleModel::TileGroups => psx_stage_mod::ScaleModel::TileGroups,
+                };
+                psx_stage_mod::convert(&prg_path, &map_path, &output_dir, scale_model)?;
+            } else {
+                let scale_model = match scale_model {
+                    PsxScaleModel::Raster => psx_stage::ScaleModel::Raster,
+                    PsxScaleModel::TileGroups => psx_stage::ScaleModel::TileGroups,
+                };
+                psx_stage::convert(&prg_path, &map_path, &output_dir, scale_model)?;
+            }
             println!("converted Stage 15 -> {}", output_dir.display());
         }
         Command::Map(MapCommand::StitchNp3 {

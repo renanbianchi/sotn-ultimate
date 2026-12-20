@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "dra.h"
 
-#ifdef VERSION_PC
+#ifdef PLATFORM_PSYZ
 // mimic PSP behavior
 static u8* g_DemoPtr = DEMO_KEY_PTR;
 #else
@@ -223,9 +223,9 @@ void DemoOpenFile(s32 arg0) {
     }
 
 #if !defined(MOD_DRA_STRIP) // the PC (sim:) file reader: g_UseDisk is 1
-#ifdef VERSION_PC
+#ifdef PLATFORM_PSYZ
     memset(DEMO_KEY_PTR, 0, DEMO_MAX_LEN);
-    FileReadToBuf("disks/us/BIN/DEMOKEY.BIN", DEMO_KEY_PTR,
+    FileReadToBuf(SOTN_DATA_DIR "/BIN/DEMOKEY.BIN", DEMO_KEY_PTR,
                   g_DemoKeyIdx * DEMO_MAX_LEN, DEMO_MAX_LEN);
     return;
 #endif

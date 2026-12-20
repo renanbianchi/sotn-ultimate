@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// SOTN Ultimate: included by src/st/sel/2C048.c (at file scope, in place)
+// SOTN Ultimate: included by src/st/sel/select.c (at file scope, in place)
 // Saturn port: the sound mode's main menu button (MOD_MENU_SOUND), a 5th
 // one in the retail buttons' style
 // (mods/sotn-ultimate/tools/gen_sel_soundmode.py: their template, a capital S

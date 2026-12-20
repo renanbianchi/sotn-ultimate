@@ -18,13 +18,10 @@
 // The weapon's data (frames, hitboxes, WeaponAnimation) and art are
 // converted by mods/sotn-ultimate/tools/port_saturn_weapon.py (the Claymore
 // family's frame layout, w_051, plus the sparks and the dash's after-images).
-#define FUNC_04_VOID
 #include "../../../../../src/weapon/weapon_private.h"
 #include "sfx.h"
 #include "mod/w_060_data.h"
 #define g_Animset w_060_1
-
-static s32 g_HandId = HAND_ID;
 
 #include "../../../../../src/weapon/shared.h"
 
@@ -60,7 +57,7 @@ static void SpearFollowPlayer(Entity* self) {
 }
 
 // Saturn 0x060D6128, the Morningstar's code
-static void EntityWeaponAttack(Entity* self) {
+void EntityWeaponAttack(Entity* self) {
     WeaponAnimation* anim;
     s8 animIndex;
 
@@ -97,7 +94,7 @@ static void EntityWeaponAttack(Entity* self) {
 // Saturn 0x060D62C8: the back-forward special. The swing's code, but alive
 // only while the player anim is the special's (frameStart or + 1, the ledge
 // variant) and without the g_Player.unk46 check
-static void func_ptr_80170004(Entity* self) {
+void func_ptr_80170004(Entity* self) {
     WeaponAnimation* anim;
     s8 animIndex;
 
@@ -133,7 +130,7 @@ static void func_ptr_80170004(Entity* self) {
 // Saturn 0x060D6464: the QCF special. The swing's code; at player pose 3 it
 // spawns the sparks once (Saturn factory 0x107F hand 0 / 0x207F hand 1 =
 // blueprint 127; step_s counts it)
-static void func_ptr_80170008(Entity* self) {
+void func_ptr_80170008(Entity* self) {
     WeaponAnimation* anim;
     s8 animIndex;
 
@@ -177,7 +174,7 @@ static void func_ptr_80170008(Entity* self) {
 // QCF special's step_s 0x61 holds for 40 frames. Each new spark frame jumps
 // to a random spot within 8 px (x scaled 4/5) of Alucard's position and
 // plays SFX 0x689.
-static void func_ptr_8017000C(Entity* self) {
+void func_ptr_8017000C(Entity* self) {
     if ((PLAYER.ext.weapon.anim != 0x68 && PLAYER.ext.weapon.anim != 0x69) ||
         PLAYER.pose != 4) {
         DestroyEntity(self);
@@ -209,24 +206,24 @@ static void func_ptr_8017000C(Entity* self) {
     }
 }
 
-static s32 func_ptr_80170010(Entity* self) {}
+s32 func_ptr_80170010(Entity* self) {}
 
-static s32 func_ptr_80170014(Entity* self) {}
+s32 func_ptr_80170014(Entity* self) {}
 
-static int GetWeaponId(void) { return 60; }
+int GetWeaponId(void) { return 60; }
 
-static void EntityWeaponShieldSpell(Entity* self) {}
+void EntityWeaponShieldSpell(Entity* self) {}
 
-static void func_ptr_80170024(Entity* self) {}
+void func_ptr_80170024(Entity* self) {}
 
-static void func_ptr_80170028(Entity* self) {}
+void func_ptr_80170028(Entity* self) {}
 
-static void WeaponUnused2C(void) {}
+void WeaponUnused2C(void) {}
 
-static void WeaponUnused30(void) {}
+void WeaponUnused30(void) {}
 
-static void WeaponUnused34(void) {}
+void WeaponUnused34(void) {}
 
-static void WeaponUnused38(void) {}
+void WeaponUnused38(void) {}
 
-static void WeaponUnused3C(void) {}
+void WeaponUnused3C(void) {}

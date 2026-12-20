@@ -9,7 +9,7 @@
 #
 # CENP = CEN's own sources compiled as the decomp does (cc1-psx) with
 # -DMOD_CENP (src/st/cen/e_maria.c, e_init.c, cen.h), linked with CEN's link
-# script, + the PSP boss (src/st/cen_psp/e_maria*.c, its player engine and
+# script, + the PSP boss (src/st/cen/e_maria_*.c, its player engine and
 # fight logic, with the glue mods/sotn-ultimate/src/maria_psp/mod_cenp.c) compiled with mipsel gcc as
 # MARIA2.BIN's src/maria is (mods/sotn-ultimate/tools/build_mar2.sh), linked after CEN's
 # code: CEN's data keeps its addresses (the scripts' portrait pointers).
@@ -59,7 +59,7 @@ done
 
 # the PSP boss + glue (gcc, as build_mar2.sh)
 boss=""
-for c in src/st/cen_psp/e_maria*.c src/st/cen_psp/spritebanks.c mods/sotn-ultimate/src/maria_psp/mod_cenp.c; do
+for c in src/st/cen/e_maria_*.c src/st/cen/spritebanks.c mods/sotn-ultimate/src/maria_psp/mod_cenp.c; do
     cp "$c" "$OUT/st/cen_psp/"
 done
 CC=mipsel-linux-gnu-gcc

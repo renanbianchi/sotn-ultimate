@@ -491,7 +491,7 @@ void EntitySubwpnBible(Entity* self) {
     s32 var_s3;
     s32 sine;
     s32 cosine;
-#if defined(VERSION_PSP) || defined(FIX_UB)
+#if TARGET == TARGET_PSP || defined(FIX_UB)
     // This variable is uninitialized. It's an error for PSP compiler.
     // Maybe they tossed this "= 0" line as a quick workaround.
     // When the value is non-zero, the bible remains invisible.
@@ -531,7 +531,7 @@ void EntitySubwpnBible(Entity* self) {
         prim = &g_PrimBuf[self->primIndex];
         prim->drawMode &= ~DRAW_HIDE;
         self->ext.et_BibleSubwpn.unk86++;
-        g_Player.timers[10] = 4;
+        g_Player.timers[ALU_T_USE_SUBWPN] = 4;
         self->step++;
     case 2:
         self->ext.et_BibleSubwpn.unk7C++;

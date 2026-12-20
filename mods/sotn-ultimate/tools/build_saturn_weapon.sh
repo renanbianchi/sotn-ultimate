@@ -24,6 +24,22 @@ for f in config/undefined_syms.us.txt build/us/config/undefined_funcs_auto.us.we
     [ -f "$f" ] || { echo "missing $f: build the game once first" >&2; exit 1; }
 done
 
+# psx_cc SRC OUT CPPFLAGS...: compile one C file as tools/builds/gen.py does
+psx_cc() {
+    VERSION=us mipsel-linux-gnu-cpp "${@:3}" -lang-c -Iinclude -Iinclude/psxsdk \
+        -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
+        -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
+        -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
+        "$1" | tools/sotn_str/target/release/sotn_str process |
+        iconv --from-code=UTF-8 --to-code=Shift-JIS |
+        bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
+            -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
+            -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
+        python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
+        mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
+            -O1 -G0 -o "$2"
+}
+
 ids=("$@")
 if [ ${#ids[@]} = 0 ]; then
     for c in mods/sotn-ultimate/src/items/weapon/w_06[0-3].c; do
@@ -38,25 +54,20 @@ for id in "${ids[@]}"; do
     .venv/bin/python tools/png2bin.py "assets/weapon/f_$id.png" "$OUT/f_$id.bin"
     [ "$(stat -c %s "$OUT/f_$id.bin")" = 16384 ] || { echo "FAIL art of $id is not 0x4000 bytes"; exit 1; }
     for hand in 0 1; do
-        VERSION=us mipsel-linux-gnu-cpp -DW_$id -DWEAPON$hand -lang-c -Iinclude -Iinclude/psxsdk \
-            -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
-            -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
-            -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-            mods/sotn-ultimate/src/items/weapon/w_$id.c | tools/sotn_str/target/release/sotn_str process |
-            iconv --from-code=UTF-8 --to-code=Shift-JIS |
-            bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
-                -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
-                -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
-            python3 tools/maspsx/maspsx.py --expand-div --aspsx-version=2.34 |
-            mipsel-linux-gnu-as -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections \
-                -O1 -G0 -o "$OUT/w${hand}_$id.c.o"
+        # with the overlay header (src/weapon/w_init.c, linked first) and
+        # g_HandId (left_hand.c / right_hand.c), as gen.py links the retail ones
+        hand_c=$([ $hand = 0 ] && echo left_hand || echo right_hand)
+        psx_cc mods/sotn-ultimate/src/items/weapon/w_$id.c "$OUT/w${hand}_$id.c.o" -DW_$id -DWEAPON$hand
+        psx_cc src/weapon/w_init.c "$OUT/w${hand}_init.c.o" -DW_$id -DWEAPON$hand
+        psx_cc src/weapon/$hand_c.c "$OUT/w${hand}_hand.c.o" -DW_$id -DWEAPON$hand
         # (weapon1.ld lists no .bss: any lands in an orphan section after the
         # overlay, which the size check below still counts)
         mipsel-linux-gnu-ld -nostdlib --no-check-sections -Map "$OUT/w${hand}_$id.map" \
             -T weapon$hand.ld -T config/undefined_syms.us.txt \
             -T build/us/config/undefined_funcs_auto.us.weapon.txt \
             -T build/us/config/undefined_syms_auto.us.weapon.txt \
-            -o "$OUT/w${hand}_$id.elf" "$OUT/w${hand}_$id.c.o"
+            -o "$OUT/w${hand}_$id.elf" "$OUT/w${hand}_init.c.o" "$OUT/w${hand}_$id.c.o" \
+            "$OUT/w${hand}_hand.c.o"
         mipsel-linux-gnu-objcopy -O binary "$OUT/w${hand}_$id.elf" "$OUT/w${hand}_$id.code"
         base=$((0x8017A000 + hand * 0x3000))
         # everything the overlay uses, bss included, must end in its 0x3000

@@ -23,7 +23,7 @@ void EntityBreakable(Entity* entity) {
             Entity* entityDropItem;
 #if defined(MOD_SATURN) && defined(MOD_SATURN_CANDLES)
             g_api.PlaySfx(g_ModBreakableSfx[breakableType]);
-#elif defined(STAGE_IS_TEK)
+#elif VERSION < VER_BETA_MAD
             if (breakableType == 1) {
                 g_api.PlaySfx(SFX_BREAKABLE_HIT_ALT);
             } else {
