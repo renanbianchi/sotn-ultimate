@@ -1,0 +1,96 @@
+# SOTN Ultimate: Screen "Full" (no black bars) code values, applied by the
+# resident module (src/screen/fullscreen.c) to the loaded code while Full
+# is on and put back for Classic. The values are paul_met's Quality Hack
+# v1.3 (used with his permission; credits: paul_met hacking, Maximum
+# testing): each one an immediate he changed so an effect reaches the whole
+# 240-row screen. Positions only, no game data: the overlay, the object
+# whose .text holds the instruction, its byte offset there, the immediate
+# the build has (checked: tools/gen_fullscreen_patches.py fails when it
+# differs) and the one Full uses.
+#
+# overlay  object (build/us/...)                     offset  classic full   what
+NO4   src/st/no4/first_c_file.c.o          0x013F4 0x00F0 0x00F8  # Underground Caverns water: surface clamp
+NO4   src/st/no4/first_c_file.c.o          0x016C8 0x00F0 0x00F8  # Underground Caverns water: reflection clamp
+NO4   src/st/no4/first_c_file.c.o          0x02E80 0x00E8 0x00F0  # Underground Caverns water: light bands
+RNO4  src/st/rno4/first_c_file.c.o         0x0161C 0x0220 0x0228  # inverted Caverns water: surface
+RNO4  src/st/rno4/first_c_file.c.o         0x01628 0x00F0 0x00F8  # inverted Caverns water: clamp
+RNO4  src/st/rno4/first_c_file.c.o         0x02DF0 0x00E8 0x00F0  # inverted Caverns water: light bands
+RCAT  src/st/rcat/e_lava.c.o               0x00244 0x0048 0x0040  # inverted Catacombs lava texture
+DAI   src/st/dai/e_room_bg_2.c.o           0x000BC 0x00C0 0x00CC  # Royal Chapel sky/land background
+DAI   src/st/dai/e_room_bg_2.c.o           0x000C0 0x00E4 0x00F0  # Royal Chapel sky/land background
+RDAI  src/st/rdai/e_room_bg_2.c.o          0x000BC 0x0040 0x002E  # inverted Royal Chapel background
+RDAI  src/st/rdai/e_room_bg_2.c.o          0x000C0 0x0012 0x0000  # inverted Royal Chapel background
+BO5   src/boss/bo5/e_room_bg_2.c.o         0x000BC 0x00C0 0x00CC  # boss room sky/land background
+BO5   src/boss/bo5/e_room_bg_2.c.o         0x000C0 0x00E4 0x00F0  # boss room sky/land background
+RBO3  src/boss/rbo3/unk_13050.c.o          0x000BC 0x0040 0x002E  # boss room (RBO3) sky/land background
+RBO3  src/boss/rbo3/unk_13050.c.o          0x000C0 0x0012 0x0000  # boss room (RBO3) sky/land background
+NO1   src/st/no1/unk_36490.c.o             0x002A0 0x0014 0x0000  # Outer Wall sky/fog layers
+NO1   src/st/no1/unk_36490.c.o             0x002A4 0x00B4 0x00C8  # Outer Wall sky/fog layers
+NO1   src/st/no1/unk_36490.c.o             0x003C8 0x00B5 0x00C2  # Outer Wall sky/fog layers
+NO1   src/st/no1/unk_36490.c.o             0x003D0 0x00E3 0x00F0  # Outer Wall sky/fog layers
+NO1   src/st/no1/unk_36490.c.o             0x003FC 0x0074 0x0060  # Outer Wall sky/fog layers
+RNO1  src/st/rno1/e_weather.c.o            0x00274 0x0042 0x0044  # inverted Outer Wall fog
+RNO1  src/st/rno1/e_weather.c.o            0x002B8 0x00E3 0x00F0  # inverted Outer Wall fog
+RNO1  src/st/rno1/e_weather.c.o            0x003D0 0x0014 0x0000  # inverted Outer Wall fog
+NZ1   src/st/nz1/e_clouds.c.o              0x00290 0x0010 0x0000  # Clock Tower clouds
+BO3   src/boss/bo3/water_effects.c.o       0x00094 0x00E8 0x00F3  # boss room (BO3) water
+ST0   src/st/st0/prologue_scroll.c.o       0x001CC 0x0014 0x0000  # prologue cinematic borders
+ST0   src/st/st0/prologue_scroll.c.o       0x001D0 0x00CF 0x00F0  # prologue cinematic borders
+ST0   src/st/st0/prologue_scroll.c.o       0x001FC 0x00CF 0x00F0  # prologue cinematic borders
+RLIB  src/st/rlib/e_library_bg.c.o         0x00A64 0xFF00 0xFEF0  # inverted Library distant bookshelves
+RCEN  src/st/rcen/unk_1F0D8.c.o            0x005EC 0x0004 0x0000  # inverted Center fade box
+RCEN  src/st/rcen/unk_1F0D8.c.o            0x005F8 0x00E8 0x00F0  # inverted Center fade box
+RBO6  src/boss/rbo6/e_cutscene_faders.c.o  0x008AC 0x0010 0x0000  # Dracula cutscene fader
+RBO6  src/boss/rbo6/e_cutscene_faders.c.o  0x00BA0 0x0004 0x0000  # Dracula cutscene fader
+RBO6  src/boss/rbo6/e_cutscene_faders.c.o  0x00BAC 0x00E8 0x00F0  # Dracula cutscene fader
+RBO6  src/boss/rbo6/e_conclude_fight.c.o   0x00274 0x0010 0x0000  # Dracula fight's end fade
+WRP   src/st/wrp/warp.c.o                  0x002D8 0x0010 0x0000  # warp room flash
+RWRP  src/st/rwrp/warp.c.o                 0x00308 0x0010 0x0000  # inverted warp room flash
+DRE   src/st/dre/e_cutscene_actors.c.o     0x00860 0x00E0 0x00F0  # Nightmare (DRE) cutscene white fade
+DRE   src/st/dre/e_cutscene_actors.c.o     0x00BAC 0x00E0 0x00F0  # Nightmare (DRE) cutscene white fade
+BO6   src/boss/bo6/e_cutscene_actors.c.o   0x0031C 0x0004 0x0000  # Richter fight cutscene box
+BO6   src/boss/bo6/e_cutscene_actors.c.o   0x00328 0x00E8 0x00F0  # Richter fight cutscene box
+BO6   src/boss/bo6/e_cutscene_actors.c.o   0x00710 0x0004 0x0000  # Richter fight cutscene box
+BO6   src/boss/bo6/e_cutscene_actors.c.o   0x0071C 0x00E8 0x00F0  # Richter fight cutscene box
+BO6   src/boss/bo6/us_3E79C.c.o            0x05620 0x0003 0x000A  # boss Richter's Cross pillar speed
+RIC   src/ric/pl_subweapon_cross.c.o       0x00010 0x0003 0x000A  # Richter's Cross pillar speed
+RIC   src/ric/pl_subweapon_cross.c.o       0x00450 0x0003 0x000A  # revival pillar (opening) speed
+DRA   src/dra/84B88.c.o                    0x01C54 0x0003 0x000A  # Alucard's Cross pillar speed
+NO4   src/st/no4/e_secrets.c.o             0x00070 0x02D3 0x02E3  # Underground Caverns crystal floor (way down to the Ferryman): its tiles one row lower, matching his repaint (without it his bottom row stays solid under the hole)
+NO4   src/st/no4/e_secrets.c.o             0x00178 0x02D3 0x02E3  # (same, when it breaks)
+RNO4  src/st/rno4/e_secrets.c.o            0x00070 0x002C 0x001C  # inverted Caverns crystal floor: one row higher
+RNO4  src/st/rno4/e_secrets.c.o            0x00180 0x002C 0x001C  # (same, when it breaks)
+# ours (not in the Quality Hack): the Castle Keep cloud ceiling. Its rows of
+# cloud quads start one row-step nearer (base depth 0x240 -> 0x160, and the
+# same out of the shading term so each row keeps its brightness), so the
+# nearest row's front edge stays above the screen; with the bars it was
+# hidden, in Full it showed as a straight cut (user report 2026-12-03)
+TOP   src/st/top/e_clouds.c.o              0x0040C 0x0240 0x0160  # Keep clouds: row depth
+TOP   src/st/top/e_clouds.c.o              0x00458 0xFDC0 0xFEA0  # Keep clouds: shading
+RTOP  src/st/rtop/e_clouds.c.o             0x00414 0x0240 0x0160  # inverted Keep clouds: row depth
+RTOP  src/st/rtop/e_clouds.c.o             0x00460 0xFDC0 0xFEA0  # inverted Keep clouds: shading
+# the Dark Shield's effect (weapon 24, in either hand's slot; his change was
+# hand 0's, the same instruction is in hand 1's): it reaches the bottom of
+# the screen (its code is the only weapon code with this instruction there)
+W0_024 src/weapon/w_024.c.o                0x00A0C 0x00E8 0x00F0  # Dark Shield, hand 0
+W1_024 asm/us/weapon1/w_024.s.o            0x00A0C 0x00E8 0x00F0  # Dark Shield, hand 1
+# SEL (the endings): its own copy of the screen clip, and the final scene's
+# positions (the bad ending's Alucard and the scene's boxes and fades) so the
+# endings use the whole screen (his "final scene"); Full is decided by the
+# game played, so the title and file menus keep the bars
+SEL   src/st/sel/utils.c.o                 0x00094 0x0014 0x0000  # endings: clip top
+SEL   src/st/sel/utils.c.o                 0x00098 0x00CF 0x00F0  # endings: clip height
+SEL   src/st/sel/utils.c.o                 0x000C4 0x00CF 0x00F0  # endings: clip height (buffer 1)
+SEL   src/st/sel/utils.c.o                 0x000D0 0x00CF 0x00F0  # endings: clip height
+SEL   src/st/sel/ending.c.o                0x001E4 0x00E0 0x00F0  # final scene
+SEL   src/st/sel/ending.c.o                0x00280 0x00D0 0x00E0  # final scene
+SEL   src/st/sel/ending.c.o                0x00370 0x0004 0x0000  # final scene box
+SEL   src/st/sel/ending.c.o                0x0037C 0x00E4 0x00F0  # final scene box
+SEL   src/st/sel/ending.c.o                0x0069C 0x00A2 0x00AE  # the water ripples' top (first frame)
+SEL   src/st/sel/ending.c.o                0x00794 0x00A2 0x00AE  # the water ripples' top (every later frame: the same line compiled twice)
+SEL   src/st/sel/ending.c.o                0x00894 0x009F 0x00AF  # final scene
+SEL   src/st/sel/ending.c.o                0x009DC 0x009E 0x00AE  # final scene
+SEL   src/st/sel/ending.c.o                0x00B78 0x00A0 0x00B0  # final scene
+SEL   src/st/sel/ending.c.o                0x00A7C 0x00A0 0x00B0  # a Maria game's solo ending: her height (the cliff moved 16 lower; user 2026-12-05)
+SEL   src/st/sel/ending.c.o                0x00AC8 0x009E 0x00AE  # a Richter game's solo ending: his height (user 2026-12-05)
+SEL   src/st/sel/ending.c.o                0x00DEC 0x009F 0x00AF  # final scene

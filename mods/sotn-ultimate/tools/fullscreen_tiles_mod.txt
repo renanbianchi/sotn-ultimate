@@ -1,0 +1,341 @@
+# SOTN Ultimate: our own Screen "Full" tile fixes, written into the Full
+# area copies after paul_met's (fullscreen_tiles.txt; same format, the CRC32
+# is of the bytes they replace in the Full copy, his tiles included). For
+# rows his repaint leaves rough and for the mod's own areas.
+#
+# [AREA]
+# section object                                       offset crc32    bytes
+# warp ROOM fg|bg R0 R1 C0 C1 CR0 CNR CC0 CNC ID:PAGE:CELL,...
+# mirror ROOM fg|bg ROW C0 C1 ID:PAGE:CELL,...
+#   new tiles drawn from the area's own art (gen_fullscreen_stages.py);
+#   the area's tileset then gets a Full copy too. IDs and cells must be
+#   unused by the area (free tiledef entries, blank tileset cells)
+
+# Castle Entrance sky: the cloud layer (room 0 background, 16 x 16 tiles,
+# scrolled 4 px up) has a bright cloud cut flat at the top of row 1,
+# columns 11-15, which the bars hid. Row 0 there: the cloud mirrored
+# upwards, so it goes on past the top of the screen with no line and its
+# left rim carries straight up (user reports 2026-12-03)
+[NO3]
+mirror 0 bg 0 11 15 FF8:5:F1,FF9:5:F2,FFA:5:F3,FFB:5:F4,FFC:5:F5
+
+# the intro forest (room 18): its sky is its own copy of room 0s cloud layer
+# (tilemap 37, the same tiles and the same Quality Hack row), so it had the
+# flat cut room 0s mirror fixes: the same mirrored tiles in its row 0,
+# columns 11-15 (user report 2026-12-13). Its front trees (background block
+# frame 50, the intro): the lower trunk piece 112 rows tall instead of 96
+# (the bark drawn stretched), so a tree placed high (y 128-136) has bark
+# down to the screen bottom (it ended at rows 231-239); the upper piece
+# stays where it was, its top under the canopy (moving both showed its flat
+# top through the leaves, user 2026-12-13)
+[NO3]
+.data  src/st/no3/tilemaps.c.o                        0D216 94F0FAB3 F80FF90FFA0FFB0FFC0F
+.data  src/st/no3/gen/sprites.c.o                     008E0 24247958 7000
+# and their tops: the canopy's three rows of pieces raised 18 / 12 / 6
+# (frames 50 and 51), so a tree placed low (y 152) has leaves above row 0
+# (they began at rows 1-17) and the rows still overlap by 18 (retail 24):
+# raising the top row alone left a 4-row seam the sky showed through
+# their ragged edges (user 2026-12-14)
+.data  src/st/no3/gen/sprites.c.o                     00816 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     0082C 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     00842 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     00858 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     0086E 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     0093A 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     00950 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     00966 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     0097C 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     00992 92263FCD 67FF
+.data  src/st/no3/gen/sprites.c.o                     00884 04814629 85FF
+.data  src/st/no3/gen/sprites.c.o                     0089A 04814629 85FF
+.data  src/st/no3/gen/sprites.c.o                     008B0 04814629 85FF
+.data  src/st/no3/gen/sprites.c.o                     008C6 04814629 85FF
+.data  src/st/no3/gen/sprites.c.o                     009A8 04814629 85FF
+.data  src/st/no3/gen/sprites.c.o                     009BE 04814629 85FF
+.data  src/st/no3/gen/sprites.c.o                     009D4 04814629 85FF
+.data  src/st/no3/gen/sprites.c.o                     009EA 04814629 85FF
+.data  src/st/no3/gen/sprites.c.o                     00908 131EFAD2 A3FF
+.data  src/st/no3/gen/sprites.c.o                     0091E DBC770DA 9BFF
+.data  src/st/no3/gen/sprites.c.o                     00A00 131EFAD2 A3FF
+.data  src/st/no3/gen/sprites.c.o                     00A16 131EFAD2 A3FF
+.data  src/st/no3/gen/sprites.c.o                     00A2C 131EFAD2 A3FF
+
+[NP3]
+mirror 0 bg 0 11 15 FF8:5:F1,FF9:5:F2,FFA:5:F3,FFB:5:F4,FFC:5:F5
+
+# Underground Caverns, the flooded room before Scylla (room 29 layer, fg):
+# his top row at the upper exit and his bottom row at both cave walls repeat
+# the wall tiles (or the room above's rock), so the pillars show a cut. The
+# tiles the area's own art puts there instead (user report 2026-12-03)
+[NO4]
+.data  src/st/no4/stage_data.c.o                      2A2B4 D2900064 800180018001CF03
+.data  src/st/no4/stage_data.c.o                      2A2CA 6E9815A5 A1038001800180018001
+.data  src/st/no4/stage_data.c.o                      2ABB8 43D8B501 80037E038001
+.data  src/st/no4/stage_data.c.o                      2AC0C C1583F1A C503AA03
+# the shaft down to the Ferryman (under the crystal floor, room 2 layer):
+# his top row repeats the wall tiles at both walls (user report 2026-12-03)
+.data  src/st/no4/stage_data.c.o                      0B458 82DB9C24 86058F05
+.data  src/st/no4/stage_data.c.o                      0B460 E9C4A7F0 A005
+
+# the inverted Caverns: the same rooms turned 180 degrees (same tile ids,
+# mirrored cells); the flooded room before Scylla (its shaft below the
+# crystal floor already has these tiles in his version)
+[RNO4]
+.data  src/st/rno4/tilemaps.c.o                       21B80 0F5975F7 8001800180018001A103
+.data  src/st/rno4/tilemaps.c.o                       21B98 5E10A035 CF03800180018001
+.data  src/st/rno4/tilemaps.c.o                       21244 E718CE3E AA03C503
+.data  src/st/rno4/tilemaps.c.o                       21296 B4B8FDC4 80017E038003
+
+# the prologue (ST0), the hall under Dracula's room (room 0): the stairwell
+# of the secret stairs is a gap in the stone ceiling (rows 0-1, columns
+# 39-43) that the bars hid; until the stairs open it shows their top. The
+# background (no collision: the way up stays) gets the ceiling's stones
+# there, and the area's own tiles come back the moment the stairs open
+# (their first foreground tile, row 2 column 38, as the stairs' own code
+# writes it) (user 2026-12-04)
+[ST0]
+.data  src/st/st0/stage_data.c.o                      195FA 0E21EF36 13011401150112011301
+.data  src/st/st0/stage_data.c.o                      1969A FC242D7D 14011501120113011401
+# the stair pieces wait in that gap as sprites (drawn over the background,
+# under the foreground: zPriority 0x4C vs the foreground's 0xA0), so the
+# foreground gets the stones too: tiles 112-115 have no collision here
+.data  src/st/st0/stage_data.c.o                      181FA E38A6876 13011401150112011301
+.data  src/st/st0/stage_data.c.o                      1829A E38A6876 14011501120113011401
+# open, the stairwell's top row would show the sky (the clouds drift by
+# above the stairs): the dark wall of the stairwell below (bg row 2) there
+# the trigger is the stairs' own flag, g_isSecretStairsButtonPressed (the
+# first word of 2A8DC.c's .data): set when the button is hit, the moment the
+# stairs start sliding (the button's tile cell was cleared also by the wall
+# block hiding the button, user 2026-12-04)
+uncover 0 bg 0 1 39 43 IFDATA src/st/st0/2A8DC.c.o 0 OPEN 118,119,118,119,118,32E,32E,32E,32E,32E
+uncover 0 fg 0 1 39 43 IFDATA src/st/st0/2A8DC.c.o 0
+# the stair pieces themselves (sprites; the foreground's stones are drawn on
+# the background layer here, so a sliver showed past the cover)
+hide 0 EntitySecretStairs IFDATA src/st/st0/2A8DC.c.o 0
+
+# the Saturn port's Underground Garden (TE1): its rooms were drawn for the
+# Saturn's 224-line screen, so the rows past it are empty and showed the
+# backdrop as strips. The first area's big room (room 0, map 4-12,44-45):
+# its top row repeats the dark rock under it, its bottom row the row above
+# (dark rock, the water, the bridge's pillars) (user 2026-12-04)
+[TE1]
+copyrow 0 both 0 1
+copyrow 0 both -1 -2
+
+# the inverted Underground Garden (TE3): the same room turned around (room
+# 0, map 51-59,18-19), the same fix
+[TE3]
+copyrow 0 both 0 1
+copyrow 0 both -1 -2
+
+# the Castle Entrance's hatch into the Garden link (our Saturn trapdoor):
+# the opening in the room's last row (room 0, columns 7-8; the inverted
+# castle's first row, columns 23-24) showed the blue sky behind it: the
+# hatch's own dark interior there (12E, no collision: the way down stays);
+# the two tiles right of it (4FA, see-through at the bottom: his row of
+# solid 4F7 skipped them with the hatch rework) are the solid one too;
+# the shaft under it (room 1, our room) had a black first row (the inverted
+# castle's: last row): it repeats the row next to it (user 2026-12-04)
+[NO3]
+.data  src/st/no3/tilemaps.c.o                        00BCE 2144DF1C 2E012E01
+.data  src/st/no3/tilemaps.c.o                        00BD2 26A84C2D F704F704
+copyrow 1 both 0 1
+
+[NP3]
+.data  src/st/np3/stage_data.c.o                      12AE2 2144DF1C 2E012E01
+.data  src/st/np3/stage_data.c.o                      12AE6 26A84C2D F704F704
+copyrow 1 both 0 1
+
+[RNO3]
+.rodata src/st/rno3/e_red_door.c.o                     01246 2144DF1C 2E012E01
+copyrow 1 both -1 -2
+# its hatch room's first row is 4FA, see-through in the inverted castle's
+# tiles (the backdrop showed as a band over the shaft's top): it repeats
+# the solid row under it (4F7, the hatch opening 12E) (user 2026-12-04)
+copyrow 0 fg 0 1
+# the shaft room's top (the cave to the Hell Garden): its first row was the
+# black 6C8 the Saturn screen's edge hid; the flat rock (2D2, solid like it)
+# above the cave's ceiling (user 2026-12-04)
+.rodata src/st/rno3/e_red_door.c.o                     00018 38F2B31A D202D202D202D202D202D202D202D202D202D202D202D202D202D202D202D202
+
+# the second area's rooms (the Gardener room 1, the room before the boss 3):
+# the floor stopped at the Saturn screen's end and the mist showed under it.
+# The Gardener room repeats its last row. The room before the boss: its floor
+# tiles end in an edge line (a colour they use nowhere else), so its last two
+# rows are drawn with palette 252 (theirs with that colour = the stone's
+# cream) and the floor goes on without it; under the stairs the step tiles
+# repeat with palettes 253/254 that turn the step into the shaded band under
+# it (user 2026-12-04)
+[TE1]
+copyrow 1 both -1 -2
+copyrow 3 both -1 -2
+palette 252 207 3=7
+retint 3 fg 14 15 3 60 207 252
+shade 253 3 @6,14 11 14
+shade 254 3 @7,14 11 14 LIKE @6,14
+retint 3 fg 15 15 3 60 208 253
+retint 3 fg 15 15 3 60 206 254
+
+# the inverted Garden: the same rooms upside down (the floor's first rows)
+[TE3]
+copyrow 1 both 0 1
+copyrow 3 both 0 1
+palette 252 204 7=1
+palette 253 207 5=1
+retint 3 fg 0 1 3 60 204 252
+retint 3 fg 0 1 3 60 207 253
+shade 254 3 BA4 1 4
+shade 255 3 BA3 1 4 LIKE BA4
+retint 3 fg 0 0 3 60 205 254
+retint 3 fg 0 0 3 60 206 255
+
+# the Cursed Prison (Saturn port, TE2): the big room's stone ceiling (room 0,
+# map 33-35,34-36, foreground layer; the wall behind in the background)
+# starts at row 1; row 0, past the Saturn's screen, was see-through filler:
+# both layers repeat the row under them (user 2026-12-05)
+[TE2]
+copyrow 0 both 0 1
+# the long room (room 1, map 28-32,36): its stone ceiling is in the
+# foreground layer, row 0 see-through filler: the same repeat
+copyrow 1 fg 0 1
+
+# the inverted Prison (TE4): the same room upside down (its last row)
+[TE4]
+copyrow 0 both -1 -2
+# (its top too: the stone ceiling's row 0 is see-through filler, user
+# 2026-12-05)
+copyrow 0 both 0 1
+copyrow 1 fg -1 -2
+
+# the shaft room's bottom (the cave to the Garden): its last row was the black
+# filler the Saturn screen's edge hid (NP3 6EA, NO3 74D); the flat rock (2D2)
+# around the cave, as the inverted castle's top (under the floor: nothing
+# walks there) (user 2026-12-05)
+[NP3]
+.rodata src/st/np3/e_red_door.c.o                      007F8 5ADC77ED D202D202D202D202D202D202D202D202D202D202D202D202D202D202D202D202
+
+[NO3]
+.rodata src/st/no3/e_red_door.c.o                      04124 FA64EE2D D202D202D202D202D202D202D202D202D202D202D202D202D202D202D202D202
+
+# Marble Gallery, rooms 23 and 24: their last row (tile 597, solid, no
+# picture: a black strip in Full) gets the row with the stones shadowy ends,
+# and the row above it repeats the stone row over that (user 2026-12-05,
+# option A of a preview)
+[NO0]
+copyrow 23 fg 15 14
+copyrow 23 fg 14 13
+copyrow 24 fg 15 14
+copyrow 24 fg 14 13
+# the pink block over the shaft (EntityBackgroundBlock params 16/17, the
+# "red moveable floor", sprite bank 1 frame 42; Classic: a 40x40 block on a
+# 72x24 slab, mostly behind the wall tiles, its top under the bar): in Full
+# it read as a ledge with open space over it. Its two parts now fill only
+# the 36 px the shaft shows: the slab's plain marble (no step outline), and
+# over it to the screen top marble from the sheet's other pink block
+# (u 151, v 94, flipped to the slab's side) (user 2026-12-05, option C)
+.data  src/st/no0/gen/sprites.c.o                      00A86 6122516E 0200DCFFFCFF24000D003E003C0097005E00B7006B000000DCFF090024000F003E003C0092004500B1005400
+
+# the inverted Marble Gallery: its block (EntityBackgroundBlock, sprite bank 2
+# frame 42 there, flipped parts, 72 wide: room 23 shows its raised half,
+# room 24 its lower half, whose empty texture rows fell at the bottom) is
+# drawn 4 px lower, its top on the block row, reaching the screen bottom;
+# the rooms past the shaft (EntityPinkCavernsBlock, its
+# tileUVs / tileXYs params 0 and 1): the marble from the screen top to the
+# block row bottom, its third quad (the hanging halves edges) no size
+# (user 2026-12-07, a preview)
+[RNO0]
+.data  src/st/rno0/e_caverns_block.c.o                  00000 2897B0DA 97B75E6F92B0455400000000
+.data  src/st/rno0/e_caverns_block.c.o                  00024 8A5192CF 2000FCFFDCFFEDFF2000FCFFEDFFFCFF0000000000000000
+.data  src/st/rno0/e_caverns_block.c.o                  00054 5FF6332C E0FF0400DCFFEDFFE0FF0400EDFFFCFF0000000000000000
+.data  src/st/rno0/gen/us/sprites.c.o                   015C6 A5B37D35 2700DCFFF4FF28002C003E003C00D8000000000128000300DCFFE4FF48001C003E003C0090004000D8005800
+
+# the Castle Keep's secret stairs (TOP / RTOP EntitySecretStairs: folded up
+# at y 5, where the bars hid them) showed at the top of the screen in any
+# game where they are still closed (Maria's, user report 2026-12-11):
+# hidden while their castle flag (TOP_SECRET_STAIRS 148, RTOP_SECRET_STAIRS
+# 155) is clear, as the prologue's
+[TOP]
+hide 0 EntitySecretStairs IFFLAG 148
+# (the Keep's rooms have no background layer: the walls are foreground tiles)
+# room 0 (the corridor with the vases): over the drop to room 1 (columns
+# 22-26) the sky showed through row 14's two empty cells (002) and row 15
+# (000): the room's brick wall there, no collision (the drop stays open)
+# (user 2026-12-11)
+.data  src/st/top/tilemaps.c.o  56C 73EF707D C302
+.data  src/st/top/tilemaps.c.o  574 73EF707D C302
+.data  src/st/top/tilemaps.c.o  5CC E38A6876 C902CA02C902CA02C902
+# room 2: the secret stairs' stairwell, row 48 columns 87-91 (empty, the
+# bars hid it): the ceiling's stones as its neighbours while the stairs
+# are shut, empty again once they open (castle flag 148) (user 2026-12-11)
+# (over paul_met's row 48: his stones 113 114 115 112 repeat to column 86
+# and from 92, his 002 between: ours carry the pattern on; open, his 002)
+.data  src/st/top/tilemaps.c.o  3AAE 70ADB434 12011301140115011201
+# (open: the stairs' own dark stairwell tile 32E, the one their code writes
+# on the row below, src/st/top/e_secret_stairs.c: his 002 showed the sky
+# above the open stairs, user 2026-12-11)
+uncover 2 fg 48 48 87 91 IFFLAG 148 OPEN 32E,32E,32E,32E,32E
+[RTOP]
+hide 0 EntitySecretStairs IFFLAG 155
+
+
+# Outer Wall, the tower top's outer room (room 0, 2 screens wide, the moon
+# behind it): the pink brick column (tile 078, column 16) ended at row 14 on
+# tile 527, which draws a flat navy block at the screen's bottom (under the
+# bars until Full); row 15 gets 078 like the rest of the column, and its sky
+# edge (column 17, Quality Hack tiles 54A / 54B alternating, row 15 empty)
+# the next 54A (user 2026-12-15: found and tried live by writing the tile
+# into the room's tilemap over GDB, gdb_tiles.py)
+[NO1]
+.data  src/st/no1/tilemaps.c.o                        005E0 1A6A8A70 78004A05
+
+# Outer Wall room 6 (the chicken wall): the secret elevator's shaft under it
+# (columns 1-2, rows 13-15, passable) showed its dark wall at the screen's
+# bottom, which the bars hid. Rows 14-15 get the front rock (20C/20D over
+# 208/209, the column's own pair) as new ids that stay passable (the
+# elevator rides down through them). The broken wall's rubble sprite
+# (frames 0x4B-0x50 of bank 1, their lower part: tileset page 7, texels
+# 0-47 x 144-183, drawn at x 8, y 200) covers Alucard on the way down but
+# ended a line early in a stray stroke (row 179, texels 1-7): the stroke
+# becomes the rock row over it, and its 4 empty rows under the shaft
+# (180-183, texels 8-39) the rock tiles' own top rows, so he stays hidden to
+# the screen's bottom. Tried live over GDB, user 2026-12-18
+[NO1]
+recoll 6 fg 14 1 2 20C,20D 0
+recoll 6 fg 15 1 2 208,209 0
+chrcopy 7 1 179 7 1 7 1 178
+chrcopy 7 8 180 16 4 2 160 0
+chrcopy 7 24 180 16 4 2 176 0
+
+# ... and room 5, the shaft's bottom under it (the elevator's stop): row 0,
+# columns 1-2 (room y 0-15, under the bars until Full) showed the shaft's
+# dark wall; the same passable rock (20C/20D). Alucard stands at priority
+# 0x6E there (in front of the tiles, behind the stone blocks), and the
+# block over the shaft (frame 0x51 of bank 1, the room background's large
+# stone tile with a seam, at x 8, y 5-60 on screen) covered him only from
+# line 12: it starts 5 rows higher (y -32 -> -37, 61 rows, texels from row
+# 123: the 5 rows above it in the page are the unused frame 0x56's empty
+# bottom) and its empty rows behind the shaft (123-134, texels 56-87) get
+# the rock tiles' own rows (lines 4-15), so he stays hidden up to the
+# screen's top. Tried live over GDB (tiles), user 2026-12-18
+[NO1]
+recoll 5 fg 0 1 2 20C,20D 0
+.data  src/st/no1/gen/us/sprites.c.o                  015FA 32A50E9E DBFF
+.data  src/st/no1/gen/us/sprites.c.o                  015FE 5646AE04 3D00
+.data  src/st/no1/gen/us/sprites.c.o                  01606 7A5A8AB4 7B00
+chrcopy 7 56 123 16 12 2 224 4
+chrcopy 7 72 123 16 12 2 144 196
+
+# Beelzebub's room: the chains holding his corpse (func_us_80192F84, its
+# links as 8x8 sprites) drew a link only at y 16-240, so in Full each chain
+# stopped 16 px under the screen's top: from y -8 (one link above it) to
+# 240 instead (both of its checks: addiu -0x10 -> +8, sltiu 0xE1 -> 0xF9).
+# Tried live over GDB in the Librarian's tactics, tester report and user
+# 2026-12-18
+[RBO1]
+.text  src/boss/rbo1/unk_12274.c.o                   011E4 92CE98B3 08002226F900422C
+.text  src/boss/rbo1/unk_12274.c.o                   0135C 92CE98B3 08002226F900422C
+# The function's last link sprite (the one that sets the links' texture page,
+# after a debug FntPrint) sits at the screen's top-left corner, under the
+# bars in retail: it keeps its page but is drawn 0 x 0 (its y store becomes
+# a width/height store), so no stray link shows in Full (user 2026-12-18)
+.text  src/boss/rbo1/unk_12274.c.o                   01448 14B15202 180060A6
