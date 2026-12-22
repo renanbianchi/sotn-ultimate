@@ -466,11 +466,11 @@ static void set_anim(s32 anim) {
 }
 
 void func_060A59E0(s32 keepAnim) {
-    if (g_Player.unk3E8 && !g_Player.runDisable && IsRelicActive(0x1E)) {
+    if (g_Player.timers[16] && !g_Player.runDisable && IsRelicActive(0x1E)) {
         func_060A5938();
         return;
     }
-    g_Player.unk3E8 = 12;
+    g_Player.timers[16] = 12;
     g_Entities[0].velocityX =
         g_Entities[0].facingLeft == 1 ? -0x1E000 : 0x1E000;
     g_Entities[0].velocityY = 0;
@@ -500,7 +500,7 @@ void func_060A5AF0(void) {
         g_Entities[0].velocityX = 0;
     }
     g_Entities[0].velocityY = 0x20000;
-    g_Player.unk3E8 = 0;
+    g_Player.timers[16] = 0;
     g_Player.timers[6] = 8;
     g_Player.timers[5] = (g_Player.unk04 & 1) ? 8 : 0;
     g_Player.unk44 = 0x10;
@@ -888,7 +888,7 @@ make:
     if (id == 0x61 && g_Player.unk72) {
         return 0;
     }
-    g_Player.unk3E8 = 0;
+    g_Player.timers[16] = 0;
     anim = item->playerAnim;
     switch ((u8)item->unk10) {
     case 0x1D:
@@ -4676,7 +4676,7 @@ void func_060BB968(Entity* self) {
         self->anim = g_AlucardSubweaponAnim0;
         self->flags = 0x08110000;
         self->palette = 0x8195;
-        self->unk1C = 0x10;
+        self->blendMode = 0x10;
         self->drawFlags = 3;
         x = g_AlucardEffectPositionOffsets[lo];
         if (hi == 0) {
@@ -5403,7 +5403,7 @@ void func_060BE620(Entity* self) {
         self->unk56 = 0x79;
         self->animSet = 0xE;
         self->palette = 0x819F;
-        self->unk1C = (DAT_060CE5B0 & 1) ? 0x70 : 0x10;
+        self->blendMode = (DAT_060CE5B0 & 1) ? 0x70 : 0x10;
         DAT_060CE5B0++;
         self->opacity = 0xFF;
         self->drawFlags = 0x33;

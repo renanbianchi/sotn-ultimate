@@ -391,7 +391,7 @@ typedef struct {
     s32 : 32;
     s32 fallSpeed;
     s16 gravity;
-    s16 : 16;
+    u16 sparkleTimer;
     s32 : 32;
     s32 : 32;
     s32 castleFlag;
@@ -648,24 +648,9 @@ typedef struct {
 } ET_060EB7EC;
 
 typedef struct {
-    /* 0x78 */ s32 : 32;
-    /* 0x7C */ s32 : 32;
-    /* 0x80 */ s32 swayVelocity;
-    /* 0x84 */ s16 swayStep;
-} ET_060DCE50;
-
-typedef struct {
-    /* 0x78 */ s32 : 32;
-    /* 0x7C */ s32 : 32;
-    /* 0x80 */ s32 : 32;
-    /* 0x84 */ u16 : 16;
-    /* 0x86 */ u16 timer;
-} ET_060DCF5C;
-
-typedef struct {
     /* 0x78 */ u8 pad78[0x38];
-    /* 0xB0 */ s16 savedParams;
-} ET_060DE8B4;
+    /* 0xB0 */ s16 unkB4;
+} ET_PersistentDrop;
 
 typedef struct {
     /* 0x78 */ u8 pad78[8];
@@ -676,14 +661,14 @@ typedef struct {
 } ET_060DEC48;
 
 typedef struct {
-    /* 0x78 */ u8 timer;
+    /* 0x78 */ u8 fiveFrameCounter;
     /* 0x79 */ u8 : 8;
     /* 0x7A */ u16 : 16;
-    /* 0x7C */ struct Entity* target;
+    /* 0x7C */ struct Entity* parent;
     /* 0x80 */ s32 : 32;
     /* 0x84 */ s32 : 32;
-    /* 0x88 */ u16 targetEntityId;
-} ET_060E0364;
+    /* 0x88 */ u16 parentId;
+} ET_Entity13;
 
 typedef struct {
     /* 0x78 */ u8 timer;
@@ -742,6 +727,22 @@ typedef struct {
     /* 0x7A */ s16 size;
 } ET_stopwatchCircle;
 
+typedef struct {
+    /* 0x78 */ Primitive* primBg;
+    /* 0x7C */ s32 : 32;
+    /* 0x80 */ Primitive* primFade;
+    /* 0x84 */ s32 unk88;
+    /* 0x88 */ u16 unk88_2;
+    /* 0x8A */ u16 unk8A;
+} ET_WarpRoom;
+
+typedef struct {
+    /* 0x78 */ u16 angle;
+    /* 0x7A */ u16 unk7E;
+    /* 0x7C */ u16 unk80;
+    /* 0x80 */ s16 unk82;
+} ET_SoulStealOrb;
+
 typedef union { // offset=0x78
     ET_Placeholder ILLEGAL;
     ET_AfterImage afterImage; // g_Entities[1], not entityID 1
@@ -782,18 +783,18 @@ typedef union { // offset=0x78
         u16 unkA0;
     } whip;
     ET_060BD150 et_060BD150;
-    ET_060DCE50 et_060DCE50;
-    ET_060DCF5C et_060DCF5C;
     ET_060DDFB0 et_060DDFB0;
     ET_060DE40C et_060DE40C;
-    ET_060DE8B4 et_060DE8B4;
+    ET_PersistentDrop persistentDrop;
     ET_060DEC48 et_060DEC48;
     ET_060E7ED0 et_060E7ED0;
     ET_060E9D38 et_060E9D38;
     ET_060EB7EC et_060EB7EC;
-    ET_060E0364 et_060E0364;
+    ET_Entity13 ent13;
     ET_060E401C et_060E401C;
     ET_060E411C et_060E411C;
+    ET_WarpRoom warpRoom;
+    ET_SoulStealOrb soulStealOrb;
 } Ext;
 
 // Flags for entity->drawFlags
@@ -819,7 +820,7 @@ typedef struct Entity {
     /* 0x16 */ s16 hitboxOffY;
     /* 0x18 */ u16 facingLeft;
     /* 0x1A */ u16 palette;
-    /* 0x1C */ u8 unk1C;
+    /* 0x1C */ u8 blendMode;
     /* 0x1D */ u8 drawFlags; // refer to enum EntityDrawFlags
     /* 0x1E */ s16 rotate;   // 0x1000: 360 degrees, enabled with ENTITY_ROTATE
     /* 0x20 */ s16 scaleX;   // 0x100: 1.0, enabled with ENTITY_SCALEX
@@ -917,6 +918,8 @@ typedef struct {
 } GameApi;
 
 extern void (*func_06064580)();
+extern void (*func_06064584)();
+extern void (*func_06064588)();
 extern void (*func_0606458C)();
 extern void (*func_06064590)();
 extern void (*func_06064594)();
@@ -933,10 +936,13 @@ extern void (*func_8010E168)(s32, s32);
 extern s32 (*func_060645DC)();
 extern void (*func_060645E0)();
 extern void (*func_060645E8)();
+extern void (*func_060645F0)();
 extern void (*func_060645FC)();
 extern void (*func_06064600)();
 extern void (*func_06064604)();
 extern void (*func_06064608)();
+extern void (*func_0606460C)();
+extern void (*func_06064610)(s32);
 extern void (*func_06064614)();
 extern void (*func_06064618)();
 extern void (*func_0606461C)(s32);
@@ -956,6 +962,8 @@ extern void (*func_0606465C)();
 extern void (*func_06064660)();
 extern void (*func_06064664)();
 extern void (*func_06064674)();
+extern void (*func_06064678)();
+extern void (*func_0606467C)();
 extern void (*func_06064680)();
 extern void (*func_06064684)();
 extern void (*func_06064688)();
@@ -1206,9 +1214,7 @@ typedef struct {
     /* 0x3BC */ u32 padSim;
     /* 0x3C0 */ u32 D_80072EF8;
     /* 0x3C4 */ s32 demo_timer;
-    /* 0x3C8 */ s16 timers[16]; // the array is bigger than PSX
-    u16 unk3E8;
-    char pad3EA[2];
+    /* 0x3C8 */ s16 timers[18]; // the array is bigger than PSX
     /* 0x3EC */ s32 vram_flag;
     /* 0x3F0 */ s32 unk04; // copy of the previous field
     /* 0x3F4 */ s32 unk08;
@@ -1258,7 +1264,7 @@ typedef struct {
     s32 D_800973FC;
     s32 pauseEnemies;
     s32 : 32;
-    s32 : 32;
+    s32 g_zEntityCenter;
     s32 unk14;
     s32 BottomCornerTextTimer;
     s32 BottomCornerTextPrims;
@@ -1353,20 +1359,20 @@ typedef struct {
 } Pad; // size = 0x8
 
 typedef struct {
-    SotnFixed32 scrollX;
-    SotnFixed32 scrollY;
-    s32 unk8;
-    s32 hSize;
-    s32 vSize;
-    s32 unk14;
-    s32 left;
-    s32 top;
-    s32 right;
-    s32 bottom;
-    s32 x;
-    s32 y;
-    s32 width;
-    s32 height;
+    /* 0x00 */ SotnFixed32 scrollX;
+    /* 0x04 */ SotnFixed32 scrollY;
+    /* 0x08 */ s32 unk8;
+    /* 0x0C */ s32 hSize;
+    /* 0x10 */ s32 vSize;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s32 left;
+    /* 0x1C */ s32 top;
+    /* 0x20 */ s32 right;
+    /* 0x24 */ s32 bottom;
+    /* 0x28 */ s32 x;
+    /* 0x2C */ s32 y;
+    /* 0x30 */ s32 width;
+    /* 0x34 */ s32 height;
 } Tilemap;
 
 typedef struct {

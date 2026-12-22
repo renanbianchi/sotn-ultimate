@@ -978,8 +978,6 @@ snd_srcs = [
     'src/saturn/title/header.c',
     'src/saturn/title/data.c',
     'src/saturn/warp.c',
-    'src/saturn/warp/obtain.c',
-    'src/saturn/warp/warpmid.c',
     'src/saturn/warp/rockspr.c',
     'src/saturn/warp/roomspr.c',
     'src/saturn/warp/header.c',
@@ -1086,6 +1084,8 @@ lib_srcs = [
     'src/saturn/lib/spr/spr_2c.c',
     'src/saturn/lib/spr/spr_slv.c',
     'src/saturn/lib/sys.c',
+    
+    'src/saturn/lib/sys_3.c',
     'src/saturn/lib/sound_driver.c',
     'src/saturn/zero/workbuf.c',
     'src/saturn/lib/sys_tail.c',
@@ -1098,6 +1098,7 @@ asm_srcs = [
     'src/saturn/lib/mth/mth_tri.s',
     'src/saturn/lib/spr/spr_2a.s',
     'src/saturn/lib/sys/sys_mac1.s',
+    'src/saturn/lib/sys_2.s',
 ]
 
 # O0 srcs
@@ -1781,8 +1782,6 @@ multi_objs = {
         'build/saturn/title/data.o',
     ],
     'build/saturn/warp.o' : [
-        'build/saturn/warp/obtain.o',
-        'build/saturn/warp/warpmid.o',
         'build/saturn/warp/rockspr.o',
         'build/saturn/warp/roomspr.o',
         'build/saturn/warp/header.o',
@@ -1855,6 +1854,8 @@ multi_objs = {
         'build/saturn/lib/spr/spr_2a.o',
         'build/saturn/lib/sys/sys_mac1.o',
         'build/saturn/lib/sys.o',
+        'build/saturn/lib/sys_2.o',
+        'build/saturn/lib/sys_3.o',
         'build/saturn/zero/zero_data_0.o',
         'build/saturn/zero/zero_data.o',
         'build/saturn/lib/sound_driver.o',

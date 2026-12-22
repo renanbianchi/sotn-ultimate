@@ -639,16 +639,16 @@ void func_06004F50(u16 arg0) {
     }
 }
 
-void func_06005208(s32 arg0) {
-    u16 mode = arg0;
+void func_06009F10(void);
 
+void func_06005208(u16 arg0) {
     DAT_0605cd70.unk4 = DAT_0605cd70.unk2;
-    DAT_0605cd70.unk2 = mode;
+    DAT_0605cd70.unk2 = arg0;
     DAT_0605cd70.unk0 = 0;
     DAT_0605cd70.unk8 = 0;
     DAT_0605C110 = 0;
 
-    if (mode == 5) {
+    if (arg0 == 5) {
         Scl_s_reg.dispenbl &= ~0x0001;
         SclProcess = 1;
         DAT_0605D770.unk2 = 5;
@@ -659,7 +659,7 @@ void func_06005208(s32 arg0) {
         DAT_0605C65C = 0;
         ResetLayerColorCalc();
 
-        switch (mode) {
+        switch (arg0) {
         case 1:
             if ((g_CurrentRoom.stageID & 0xDF) == 0xD) {
                 func_06009F10();
@@ -677,7 +677,7 @@ void func_06005208(s32 arg0) {
 
         case 4:
             SetVdp2BackgroundColor();
-            DAT_06057f68 = 0;
+            DAT_06057F68 = 0;
             break;
         }
     }
@@ -819,7 +819,7 @@ void func_06019FA0(s32);
 void func_06019FE4(s32);
 
 s32 func_060055C8(void) {
-    s32 iVar4;
+    s32 base;
 
     if (DAT_0605D770.unk0 == 0x0) {
         func_06019FA0(0);
@@ -904,17 +904,17 @@ s32 func_060055C8(void) {
         }
 
         if (g_CurrentRoom.stageID & 0x20) {
-            ReadFileToAddr("RLOAD.MAP", &DAT_060937F8);
+            ReadFileToAddr("RLOAD.MAP", DAT_060937F8);
         } else {
-            ReadFileToAddr("LOAD.MAP", &DAT_060937F8);
+            ReadFileToAddr("LOAD.MAP", DAT_060937F8);
         }
 
-        iVar4 = 0;
+        base = 0;
         if (g_CurrentRoom.stageID == 0x1A || g_CurrentRoom.stageID == 0x18 ||
             g_CurrentRoom.stageID == 0x39) {
-            iVar4 = GetEnemyPlayerCharaAddr();
+            base = GetEnemyPlayerCharaAddr();
         }
-        DAT_0605D7DC = DAT_00252000 + iVar4;
+        DAT_0605D7DC = DAT_00252000 + base;
         DAT_0605D770.unk8 = 10;
         break;
 
@@ -1307,7 +1307,7 @@ void ReadFileToAddrAsync(char* arg0, void* arg1, u32 arg2, u32 arg3) {
     unk.unkA = 0;
     unk.unkC = arg2;
     unk.unk10 = arg3;
-    func_06006720(&unk, 3, 0);
+    func_06006720(&unk, GFS_TMODE_CPU, NULL);
 }
 
 // _FileReadNWStartEx
@@ -1329,7 +1329,7 @@ char* func_06006E14(char* path) {
     }
 
     lastSlash++;
-    return path + lastSlash;
+    return &path[lastSlash];
 }
 
 void func_06006E4C(char* path, char* dst) {
@@ -1364,21 +1364,28 @@ s32 func_06006E9C(s32* nsct, GfsHn gfs) {
 bool IsCdOpened() { return (CDC_GetHirqReq() & CDC_HIRQ_DCHG) ? true : false; }
 
 s32 func_06006EF8(void) {
-    s32 stat[4];
-    s32* status;
+    volatile u32 temp;
+    CdcStat stat;
+    u32* status;
     s32 retries;
     s32 result;
-    char* data;
+    CdcStat* data;
 
     result = 1;
-    data = (char*)&stat[1];
-    status = stat;
+    data = &stat;
+    status = &temp;
     retries = 0x10;
-    while (CDC_GetPeriStat(&stat[1]) == CDC_ERR_PERI && retries > 0) {
+    while (CDC_GetPeriStat(&stat) == CDC_ERR_PERI) {
+        if (retries <= 0) {
+            break;
+        }
     }
-    status[0] = data[0] & 0x0F;
-    if (stat[0] == 1 || stat[0] == 2) {
+    status[0] = data->status % 0x10;
+    switch (temp - 1) {
+    case 0:
+    case 1:
         result = 0;
+        break;
     }
     return result;
 }

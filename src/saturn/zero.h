@@ -39,7 +39,7 @@ extern s32 DAT_00258000;
 extern u8 DAT_002B2000[];
 extern s16 DAT_002C7000[];
 extern s32 DAT_002F2000[];
-extern s32 DAT_060937F8;
+extern u8 DAT_060937F8[];
 
 extern SaturnSpriteResource** DAT_060645D0;
 
@@ -114,7 +114,6 @@ extern u16 DAT_002E0000[];
 
 extern s16 DAT_06062224[];
 extern u16 DAT_06039210[];
-void ClearDebugPrintTilemap();
 
 extern void* g_BatResourceDescriptorList;
 
@@ -122,8 +121,8 @@ extern SaturnStageDataTables g_StageOverlayData;
 
 void func_06006FA8(void);
 
-extern u8* DAT_060476a0;
-extern s32 DAT_060476a4;
+extern u8* DAT_060476A0;
+extern s32 DAT_060476A4;
 extern s32 DAT_06038A44;
 
 void func_060082E8(void);
@@ -158,7 +157,7 @@ void func_0600E0C4(Primitive* prim, s16 x, s16 y);
 /* Declarations moved here by tools/saturn/move_declarations.py */
 extern s32 DAT_0605CD5C;
 void func_0600971C(void);
-void func_06005208(s32);
+void func_06005208(u16);
 extern bool DAT_0605D7F0;
 extern s32 DAT_0605C6E4;
 extern s32 DAT_0605c664;
@@ -168,12 +167,12 @@ extern u32 DAT_0605BEC4;
 extern u16 DAT_0605BEC8;
 extern u16 DAT_0605BECA;
 extern u16 DAT_0605BECC;
-extern u8 DAT_06057f68;
+extern u8 DAT_06057F68;
 extern u8* DAT_060645B8;
 void func_06009510(u16);
 void SetCanRevealMap(void);
 extern u8* DAT_0605D7DC;
-extern s32 DAT_0605ceb0;
+extern s32 DAT_0605CEB0;
 extern Unk0605cd70 DAT_0605cd70;
 extern s32 g_PlayerX;
 extern s32 stopMusicFlag;
@@ -181,7 +180,7 @@ extern s32 DAT_0605C668;
 extern s32 D_80097C98;
 extern s32 g_PlayerY;
 extern u32 g_RoomCount;
-void func_0601960C(char*, u8*, s16*, s16*, s32);
+void func_0601960C(char*, u8*, XyInt*, XyInt*, s32);
 typedef union {
     UNK_060485C0 save;
     struct {
@@ -242,6 +241,7 @@ extern SaturnStageFileRecord g_StageFileRecords[];
 extern Unk0605cd70 DAT_0605cea0;
 extern SaturnSpriteResource g_EntitySpriteBank14;
 extern SaturnSpriteFrameHeader* g_SaturnSharedSpriteBank1Frames[];
+extern SaturnSpriteFrameHeader* g_SaturnSharedSpriteBank5Frames[];
 extern EntityEntry g_EntityNoopEntry;
 extern SaturnSpriteFrameHeader* g_SaturnSharedOpaquePuffFrames1[15];
 extern SaturnSpriteFrameHeader* g_SaturnSharedOpaquePuffFrames0[14];
@@ -275,7 +275,7 @@ extern PlayerStatus g_Status;
 extern Entity* g_CurrentEntity;
 extern PlayerState g_Player;
 extern Unk0605D750 g_CurrentRoom;
-extern EntityEntry** PfnEntityUpdates[];
+extern EntityEntry** PfnEntityUpdates;
 extern GameApi g_api;
 extern GameSettings g_Settings;
 extern int rand(void);
@@ -293,7 +293,6 @@ void DestroySpriteObject(SpriteObject*);
 extern u32 g_randomNext;
 extern s16* DAT_06039128[];
 void func_0600C18C();
-void SetLocalPalData(void);
 void func_0600BF08();
 void func_0600BEA8();
 SpriteObject* AllocSpriteObject(void);
@@ -359,7 +358,6 @@ extern s32 DAT_0605C100;
 extern s32 DAT_0605CD80;
 extern s32 DAT_0605C65C;
 extern char* DAT_06038A14[][2];
-void func_06009F10(void);
 void func_060100DC(void);
 void func_0601AEF4(void);
 void func_0601AF2C(void);
@@ -534,6 +532,8 @@ extern XyInt DAT_06057A08;
 extern XyInt DAT_06057A0C;
 bool CdSoundCommandQueueEmpty(void);
 /* End moved declarations */
+
+extern Primitive g_PrimBuf[];
 
 #ifdef SATZ
 void* sotn_satz_be16_copy(const void* src, u32 bytes);

@@ -327,7 +327,7 @@ s32 func_060071C8(void) {
         DAT_06038A44++;
         return 1;
     }
-    func_06006720(DAT_0605AE90.unk8, 3, 0);
+    func_06006720(DAT_0605AE90.unk8, GFS_TMODE_CPU, NULL);
     if (DAT_0605D770.unk8 == 0xA) {
         DAT_0605D7DC += DAT_0605AE8C[2];
         if ((uptr)DAT_0605D7DC & 1) {
@@ -1147,7 +1147,7 @@ void func_06008AB4(void) {
     if (DAT_0605cd70.unk2 != 4 &&
         (DAT_0605cd70.unk0 != 0x91 || DAT_0605cd70.unk2 != 1) &&
         DAT_0605D770.unk2 != 4) {
-        if (DAT_0605cd70.unk2 != 5 || DAT_0605cd70.unk0 <= 2) {
+        if (DAT_0605cd70.unk2 != 5 || DAT_0605cd70.unk0 < 3) {
             func_0600BD68();
         }
         func_0600DE38();
@@ -4602,4 +4602,3 @@ INCLUDE_ASM("asm/saturn/zero/f_nonmat", f60100DC, func_060100DC);
 // _DEBUG_FONT_SET2
 INCLUDE_ASM("asm/saturn/zero/f_nonmat", f6010274, func_06010274);
 INCLUDE_ASM("asm/saturn/zero/f_nonmat", f6010328, func_06010328);
-INCLUDE_ASM("asm/saturn/zero/f_nonmat", f6010400, func_06010400);

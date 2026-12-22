@@ -1678,11 +1678,11 @@ void func_060BE258(void) {
 
     ptr = func_060784A8();
     func_060BE72C(ptr);
-    g_MariaSavedMapVramBase = DAT_060476a0;
-    g_MariaSavedMapPlaneConfig = DAT_060476a4;
+    g_MariaSavedMapVramBase = DAT_060476A0;
+    g_MariaSavedMapPlaneConfig = DAT_060476A4;
     if (g_PlayableCharacter == 0) {
-        DAT_060476a0 = DAT_00252000;
-        DAT_060476a4 = 1;
+        DAT_060476A0 = DAT_00252000;
+        DAT_060476A4 = 1;
     }
     colors0 = SpGourTbl->colors0;
     colors0[0] = colors0[1] = 0xB18C;
@@ -1720,16 +1720,16 @@ void func_060BE308(s32* src) {
 }
 
 s32 DAT_06086390;
-u8* DAT_060476a0;
-s32 DAT_060476a4;
+u8* DAT_060476A0;
+s32 DAT_060476A4;
 s32* func_060784A8();
 
 void func_060BE3D4(void) {
     s32* iVar2;
     iVar2 = func_060784A8();
     ((void (*)())func_060BE308)(iVar2);
-    DAT_060476a0 = g_MariaSavedMapVramBase;
-    DAT_060476a4 = g_MariaSavedMapPlaneConfig;
+    DAT_060476A0 = g_MariaSavedMapVramBase;
+    DAT_060476A4 = g_MariaSavedMapPlaneConfig;
 }
 
 // same sequence of funcs as in richter
@@ -1968,8 +1968,7 @@ void func_060BF0F4(u32 param_1) {
 
 INCLUDE_ASM("asm/saturn/maria/f_nonmat", f60BF180, func_060BF180);
 
-u32 D_06085534;
-u8 DAT_06057f68;
+u8 DAT_06057F68;
 
 s32 func_060732E4(u16);
 
@@ -1984,9 +1983,9 @@ void func_060BF35C(void) {
         DAT_0605cd70.unk8 += 1;
     }
 after:
-    if ((DAT_06057f68 == 0) && (g_pads[0].tapped & PAD_CROSS)) {
-        D_06085534 = 6;
-        DAT_06057f68 = 4;
+    if ((DAT_06057F68 == 0) && (g_pads[0].tapped & PAD_CROSS)) {
+        DAT_06085534 = 6;
+        DAT_06057F68 = 4;
     }
     func_060BF180();
 }
@@ -2000,14 +1999,14 @@ void func_060BF704(void) {
         DAT_0605cd70.unk8++;
         /* fall through */
     case 1:
-        if (DAT_06057f68 == 0 && (g_pads[0].tapped & PAD_CROSS)) {
-            D_06085534 = 6;
-            DAT_06057f68 = 4;
+        if (DAT_06057F68 == 0 && (g_pads[0].tapped & PAD_CROSS)) {
+            DAT_06085534 = 6;
+            DAT_06057F68 = 4;
         }
-        if (DAT_06057f68 == 3) {
-            DAT_06057f68 = 0;
+        if (DAT_06057F68 == 3) {
+            DAT_06057F68 = 0;
         }
-        if (DAT_06057f68 == 6) {
+        if (DAT_06057F68 == 6) {
             DAT_0605cd70.unk0 = 6;
             DAT_0605cd70.unk8 = 0;
             Scl_s_reg.dispenbl &= ~0x003F;
