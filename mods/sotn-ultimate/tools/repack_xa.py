@@ -77,8 +77,11 @@ GROUPS = 18  # 128-byte sound groups per sector
 SM_AUDIO, SM_EOF = 0x04, 0x80
 CODING_STEREO = 0x01  # 37.8 kHz, 4 bit; bit 0 clear = mono
 # JP-only voices (the US disc keeps them, nothing plays them on US) and the
-# debug stage MAD's BGM (0x34B)
-JP_IDS = list(range(0x341, 0x358)) + list(range(0x52E, 0x531))
+# debug stage MAD's BGM (0x34B). The cast's messages 0x344-0x34B are kept:
+# the Librarian's Sound test plays them with the JP dub (src/audio/
+# lib_sound_test_cast.h, 2026-12-09)
+JP_IDS = (list(range(0x341, 0x344)) + list(range(0x34C, 0x358)) +
+          list(range(0x52E, 0x531)))
 SILENT_SECTORS = 2
 MONO_DB = -40  # see dual_mono
 SATXA = os.path.join(ROOT, "bin/satxa")  # built by gen_saturn_music.py

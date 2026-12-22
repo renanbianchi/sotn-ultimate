@@ -15,7 +15,7 @@ u8 aPbav_1[] = {
 #include GEN_VERSION(vh_3.h)
 };
 
-#if defined(MOD_SATURN_AUDIO)
+#if defined(MOD_ULTIMATE_AUDIO)
 #include "../../mods/sotn-ultimate/src/audio/sound_mod_music.h"
 #else
 #define XA_CONFIG(i) g_XaMusicConfigs[i]
@@ -68,6 +68,13 @@ s32 g_VabAddrs[] = {0x00001010, 0x00042CC0, 0x00050E90,
                     0x00060D40, 0x00060D40, 0x00060D40};
 #endif
 
+#if defined(MOD_ULTIMATE)
+// the PSP Maria's voice lines' DRA sound index (0x6F9-0x708)
+#define MOD_MAR_LINE(x) ((u16)((x) - (0x6F9 - SFX_START)) < 16)
+// their sound mode (unused in retail): a free pair of their own
+#define MOD_SFX_MODE_MAR_LINE 4
+#endif
+
 void func_80131EBC(const char* str, s16 id) { D_80138784[id + 1] = str; }
 
 void SetCdPos(s32 value) { g_CurCdPos = value; }
@@ -82,7 +89,7 @@ void UnMuteCd(void) {
     D_8013B694++;
 }
 
-#if defined(MOD_SATURN_AUDIO)
+#if defined(MOD_ULTIMATE_AUDIO)
 #include "../../mods/sotn-ultimate/src/audio/sound_mod_pause_cd.h"
 #endif
 
@@ -614,6 +621,12 @@ void CdSoundCommand4(void) {
 void CdSoundCommand6(void) {
     u32 cd_pos;
 
+#if defined(MOD_ULTIMATE)
+    // the loop cache (mods/sotn-ultimate/src/audio/xa_loop.c)
+    if (MOD_RES_XA_LOOP()) {
+        return;
+    }
+#endif
     switch (g_CdSoundCommandStep) {
     case 0:
         D_801390A0 = 1;
@@ -1015,7 +1028,7 @@ void func_80133FCC(void) {
     if (D_801390A0 != 0) {
         return;
     }
-#ifdef MOD_SATURN
+#ifdef MOD_ULTIMATE
     // Saturn port: not while a file loads (UpdateCd): the end's CdlPause
     // (CdFadeOut2) or loop's Setloc + ReadN (CdSoundCommand6) would take
     // the drive from the read, which then never ends. The PSP / JP dubs'
@@ -1412,7 +1425,7 @@ void ExecSoundCommands(void) {
         if (id > 0x300 && id < 0x531) {
 #elif TARGET == TARGET_PSP
         if (id > 0x300 && id < 0x532) {
-#elif defined(MOD_SATURN)
+#elif defined(MOD_ULTIMATE)
         if (id > 0x300 && id < 0x300 + MOD_XA_RETAIL_CONFIGS + MOD_XA_CONFIGS) {
 #else
         if (id > 0x300 && id < 0x533) {
@@ -1536,6 +1549,13 @@ void ExecSoundCommands(void) {
             break;
 
         case SET_KEY_ON_20_21:
+#if defined(MOD_ULTIMATE)
+            // (SOTN Ultimate: the PSP Maria's lines are not resumed, only
+            // the loops: the rain, the prologue's ambience)
+            if (MOD_MAR_LINE(g_CurSfxId20_21)) {
+                g_CurSfxId20_21 = 0;
+            }
+#endif
             if (g_CurSfxId20_21 != 0) {
                 KeyOnChannels20_21();
             }
@@ -1553,6 +1573,11 @@ void ExecSoundCommands(void) {
             break;
 
         case SET_KEY_ON_22_23:
+#if defined(MOD_ULTIMATE)
+            if (MOD_MAR_LINE(g_CurSfxId22_23)) {
+                g_CurSfxId22_23 = 0;
+            }
+#endif
             if (g_CurSfxId22_23 != 0) {
                 KeyOnChannels22_23();
             }
@@ -1804,6 +1829,26 @@ void func_8013572C(s16 arg0, u16 volume, s16 distance) {
         }
     } else {
         switch (g_SfxData[arg0].mode) {
+#if defined(MOD_ULTIMATE)
+        case MOD_SFX_MODE_MAR_LINE:
+            // SOTN Ultimate: the PSP Maria's voice lines (0x6F9-0x708, this
+            // mode set for her: mods/sotn-ultimate/src/disc/cd_mod_files.h
+            // ModMarSfxPrio) on a pair of their own, apart from her attacks'
+            // sounds: 20/21 while free, else 22/23, else the shared 12-19. A
+            // pair is busy while its second voice sounds (key status not 0:
+            // libsnd's key-ons read 2, never SPU_ON; DRA's own 12-19 test
+            // is the same, func_80136010): the rain,
+            // the Saturn stages' loop cache, the waterfall, the elevator are
+            // stereo; her lines are mono (their second voice a blank that
+            // ends at once)
+            if (g_KeyStatus[21] == 0) {
+                goto mod_mar_20_21;
+            }
+            if (g_KeyStatus[23] != 0) {
+                goto mod_mar_12_19;
+            }
+            // fallthrough: 22/23
+#endif
         case SFX_MODE_CHANNELS_22_23:
             g_CurSfxId22_23 = arg0;
             if (volume == 0xFFFF) {
@@ -1816,6 +1861,9 @@ void func_8013572C(s16 arg0, u16 volume, s16 distance) {
             break;
 
         case SFX_MODE_CHANNELS_20_21:
+#if defined(MOD_ULTIMATE)
+        mod_mar_20_21:
+#endif
             g_CurSfxId20_21 = arg0;
             if (volume == 0xFFFF) {
                 g_CurSfxVol20_21 = 0x7F;
@@ -1832,6 +1880,9 @@ void func_8013572C(s16 arg0, u16 volume, s16 distance) {
             break;
 
         case SFX_MODE_CHANNELS_12_19:
+#if defined(MOD_ULTIMATE)
+        mod_mar_12_19:
+#endif
             g_CurSfxVol12_19 =
                 (g_SfxVolumeMultiplier * g_SfxData[arg0].volume) >> 7;
             if (volume == 0xFFFF) {

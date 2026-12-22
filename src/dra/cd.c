@@ -83,12 +83,12 @@ CdFile g_LbaServantChr = {0x0000, 15, 0x06000, 0, 0, 0x1D, 0};
 CdFile g_LbaServantVh = {0x0000, 19, 0x00000, 2, 2, 0xFF, 30};
 CdFile g_LbaServantVb = {0x0000, 17, 0x00000, 2, 2, 0xFF, 0};
 CdFile g_LbaBinRichter = {OFF_BIN_RIC, 10, LEN_BIN_RIC, 0, 0, 0x14, 0};
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 #ifndef OFF_BIN_ARC_F2
 #define OFF_BIN_ARC_F2 0 // (the first compile of make disk, as below)
 #endif
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_ARC_F2 != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_ARC_F2 != 0
 // Saturn port: BIN/ARC_F2.BIN = Alucard's sprites (retail ARC_F.BIN) + the
 // System screen's "Ultimate settings" code after them
 // (mods/sotn-ultimate/src/mod_sysopt,
@@ -134,7 +134,7 @@ void CopyMonsterPreviewCallback(void);
 void func_80107DB4(void);
 void func_80107C6C(void);
 void func_80107EF0(void);
-#if defined(MOD_SATURN_DISC)
+#if defined(MOD_ULTIMATE_DISC)
 #include "../../mods/sotn-ultimate/src/disc/cd_mod_files.h"
 #endif
 void (*g_CdCallbacks[])(void) = {
@@ -207,7 +207,7 @@ void CopyStageOvlCallback(void) {
         len = g_Cd.overlayLastBlockSize;
     }
     if (g_CdCallback == CdCallback_4) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         g_Cd.overlayCopyDst =
             TO_CD_BLOCK(g_Cd.D_80137F74) +
             (u8*)(g_LoadOvlIdx == MOD_CHARMENU_OVL ? (u32)g_Pix[1]
@@ -600,7 +600,7 @@ void func_80107460(void);
 void PlaySfx(s32);
 void SsVabClose(short);
 
-#if defined(MOD_SATURN) && OFF_BIN_RIC2 != 0 && OFF_BIN_MARIA != 0 &&          \
+#if defined(MOD_ULTIMATE) && OFF_BIN_RIC2 != 0 && OFF_BIN_MARIA != 0 &&        \
     OFF_BIN_MARIA_SD != 0
 #include "../../mods/sotn-ultimate/src/disc/cd_mod_char_sd.h"
 #endif
@@ -639,7 +639,7 @@ void UpdateCd(void) {
         } else {
             g_LbaStagePrg.loc = g_StagesLba[g_StageId].ovlOff;
             g_LbaStagePrg.size = g_StagesLba[g_StageId].ovlLen;
-#if defined(MOD_SATURN) && OFF_BIN_BO6RIC2 != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_BO6RIC2 != 0
             // Saturn port: boss Richter in the Saturn coat. BIN/BO6RIC2.BIN
             // is BO6.BIN (same size and code) with RIC2's sprite sheet,
             // frames and palettes (mods/sotn-ultimate/tools/build_bo6ric2.py)
@@ -647,7 +647,7 @@ void UpdateCd(void) {
                 g_LbaStagePrg.loc = OFF_BIN_BO6RIC2;
             }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_SELRIC2 != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_SELRIC2 != 0
             // ... and in the endings: BIN/SELRIC2.BIN is SEL.BIN with the
             // coat on its Richter (mods/sotn-ultimate/tools/build_selric2.py),
             // for an Alucard game with that boss or a Richter game in the
@@ -657,7 +657,7 @@ void UpdateCd(void) {
                 g_LbaStagePrg.loc = OFF_BIN_SELRIC2;
             }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_CENP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_CENP != 0
             // Saturn port: the PSP Maria fight (the select screen's "Maria
             // boss: PSP"). BIN/CENP.BIN is CEN with it in the Saturn fight's
             // place (mods/sotn-ultimate/tools/build_cenp.sh), padded to the
@@ -688,7 +688,7 @@ void UpdateCd(void) {
             g_LbaStageVh.loc = g_StagesLba[g_LoadOvlIdx].vhOff;
             g_LbaStageVh.size = g_StagesLba[g_LoadOvlIdx].vhLen;
             g_LbaStageVb.size = g_StagesLba[g_LoadOvlIdx].vbLen;
-#if defined(MOD_SATURN) && OFF_BIN_SFX_PSP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_SFX_PSP != 0
             // PSP dub: the stage's bank with the PSP's voices (boss and
             // enemy voices; BIN/SFX_PSP.BIN, laid out as SD_Z*.VH + VB,
             // mods/sotn-ultimate/tools/gen_psp_sfx.py). lba_stage.c keeps its
@@ -708,17 +708,28 @@ void UpdateCd(void) {
 #endif
             }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_CENP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_CENP != 0
             // the PS1 dub: CEN's bank for the Saturn boss Maria (her
             // Japanese clips), CENP.BIN's tail (mods/sotn-ultimate/tools/
             // build_cenp.sh); the PSP boss: the PSP dub's bank (0x60000),
-            // her English clips, as her lines (user, 2026-11-13)
+            // her English clips, as her lines
             if (g_LoadOvlIdx == STAGE_CEN && !MOD_PSP_DUB_ON()) {
                 g_LbaStageVh.loc =
                     OFF_BIN_CENP +
                     (MOD_STATUS_FLAGS & MOD_FLAG_MARIA_BOSS_PSP ? 0x60000
-                                                                : 0x7C800) /
+                                                                : 0x81800) /
                         0x800;
+#if OFF_BIN_JP_SD != 0
+                // Missing lines Japanese: the PSP boss's Japanese clips
+                // (the Saturn boss's are Japanese already; ModJpSfx(0),
+                // src/audio/jp_sfx.c)
+                {
+                    s32 jp = ModJpSfx(0);
+                    if (jp) {
+                        g_LbaStageVh.loc = jp;
+                    }
+                }
+#endif
             }
             // the PSP boss Maria with the PSP dub: CEN's bank with her PSP
             // English clips (mods/sotn-ultimate/tools/gen_cenp_sounds.py),
@@ -734,20 +745,9 @@ void UpdateCd(void) {
 #endif
             }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_NO3RIDE != 0
-            // Richter's / Maria's NO3: the bank with their horse ride's neigh
-            // over Death's samples (BIN/NO3RIDE.BIN, mods/sotn-ultimate/tools/
-            // gen_no3_sounds.py: two banks of SD_ZKNO3's size, VH + VB, the
-            // second from the PSP dub's NO3 bank; the JP dub has none of its
-            // own for NO3)
-            if (g_LoadOvlIdx == STAGE_NO3 &&
-                g_PlayableCharacter != PLAYER_ALUCARD) {
-                g_LbaStageVh.loc = OFF_BIN_NO3RIDE;
-                if (MOD_PSP_DUB_ON()) {
-                    g_LbaStageVh.loc += MOD_NO3RIDE_SECTORS;
-                }
-            }
-#endif
+            // (MOD_ULTIMATE: a character's / version's own bank, Richter's and
+            // Maria's NO3 ...: g_StagesLba rows set by
+            // mods/sotn-ultimate/src/characters/shared/char_banks.h)
         }
         if (*pLoadFile == CdFile_GameChr) {
             if (g_StageId == STAGE_ST0 ||
@@ -759,7 +759,7 @@ void UpdateCd(void) {
                 g_LbaBinGame.nextCdFileType = CdFile_AlucardPrg;
             }
         }
-#if defined(MOD_SATURN) && OFF_BIN_RIC2 != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_RIC2 != 0
         // Saturn port: Richter's alternate costume is a second copy of his
         // overlay with another sprite sheet (BIN/RIC2.BIN, same size and
         // code; mods/sotn-ultimate/tools/build_ric2.py)
@@ -772,7 +772,7 @@ void UpdateCd(void) {
             // mods/sotn-ultimate/tools/build_mar.sh)
             // (his whole overlay: the mod made it longer than retail's
             // 0x39A58, whose load left its last bytes, his command
-            // trackers among them, unloaded; user report 2026-11-17)
+            // trackers among them, unloaded; player report 2026-11-17)
 #if defined(LEN_BIN_RIC)
             g_LbaBinRichter.size = LEN_BIN_RIC;
 #else
@@ -794,7 +794,7 @@ void UpdateCd(void) {
 #if OFF_BIN_MARIA2 != 0
             // the HUD's subweapon icons: Richter's table, unless the PSP
             // Maria's overlay points it at hers
-            // (mods/sotn-ultimate/src/maria_psp/mar2.c)
+            // (mods/sotn-ultimate/src/characters/maria_psp/mar2.c)
             g_ModSubwpnIcons = g_ricSubwpnIcons;
             g_ModMar2HudIcons = NULL;
 #endif
@@ -807,7 +807,7 @@ void UpdateCd(void) {
 #endif
         }
 #endif
-#if defined(MOD_SATURN) && OFF_BIN_ALK_PSP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_ALK_PSP != 0
         // PSP dub: Alucard's PSP grunts (BIN/ALK_PSP.BIN, laid out as
         // VAB/SD_ALK.VH/VB; mods/sotn-ultimate/tools/gen_psp_grunts.py). The
         // overlay's load goes on to those two CdFiles
@@ -820,7 +820,7 @@ void UpdateCd(void) {
             g_LbaSdAlkVh.loc = 0x610D + alkOff;
             g_LbaSdAlkVb.loc = 0x6110 + alkOff;
             // the System screen's Dub reload may have left its link to the
-            // stage bank (mods/sotn-ultimate/src/menu/sysopt.c
+            // stage bank (mods/sotn-ultimate/src/pause_menu/sysopt.c
             // SysOptBanks): not here
             g_LbaSdAlkVh.nextCdFileType = CdFile_NoNext;
         }
@@ -831,7 +831,7 @@ void UpdateCd(void) {
             g_LbaServantVh.size = g_LbaServantVhLen[g_LoadOvlIdx];
             g_LbaServantVb.loc = g_LbaServantVbOff[g_LoadOvlIdx];
             g_LbaServantVb.size = g_LbaServantVbLen[g_LoadOvlIdx];
-#if defined(MOD_SATURN) && OFF_BIN_SFX_PSP != 0
+#if defined(MOD_ULTIMATE) && OFF_BIN_SFX_PSP != 0
             // PSP dub: the familiar's PSP voices (BIN/SFX_PSP.BIN: VH, then
             // VB from the next sector; every familiar has one, gen_psp_sfx.py).
             // The Pixie and the Nosedevil (5, 6) are silent in the US PS1:
@@ -952,7 +952,7 @@ void UpdateCd(void) {
                     CdIntToPos(
                         g_EquippedWeaponIds[1] * 14 + cdFile->loc, &g_CdLoc);
                 }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 #ifndef OFF_BIN_WEAPON2
                 // (the first compile of make disk, before it regenerates
                 // lba_us.h with the file in it)
@@ -977,7 +977,7 @@ void UpdateCd(void) {
                 }
 #endif
                 if (g_CdCallback == CdCallback_Monster) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                     CdIntToPos(
                         g_LoadOvlIdx * 11 +
                             (g_LoadOvlIdx >= MOD_FIRST_MONSTER2
@@ -991,7 +991,7 @@ void UpdateCd(void) {
                 if (g_CdCallback == CdCallback_4) {
                     CdIntToPos(g_LoadOvlIdx * 4 + cdFile->loc, &g_CdLoc);
                 }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 // Richter's / the Marias' pause menu code (game_mod.h
                 // MOD_CHARMENU_OVL): OFF_BIN_CHARMENU, to g_Pix[1] below
                 if (g_CdCallback == CdCallback_4 &&
@@ -1080,7 +1080,7 @@ void UpdateCd(void) {
         case CdCallback_StageChr:
             StoreImage(&g_Vram.D_800ACDB8, g_Clut[0]);
             break;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         case CdCallback_Ric: // (Alucard's overlay uses it too)
             if (g_LoadFile == CdFile_RichterPrg) {
                 ModRicCostumeApply();

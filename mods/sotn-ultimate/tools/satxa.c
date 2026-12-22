@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Saturn port mod: Saturn SOTN music (SD/SDxx.PCM) -> PS1 XA ADPCM sectors.
 //
-//   satxa enc in.PCM out.xa file channel gain [min_seconds [fade_ms]] -> one
+//   satxa enc in.PCM out.xa file channel gain [min_seconds [fade_ms
+//       [jump_from jump_to crossfade]]] -> one
 //       channel's raw 2352-byte sectors (37800 Hz stereo 4-bit, mode 2 form
 //       2, MSF left at 0) and, on stdout, "sectors N intro_sectors I
 //       loop_seconds L intro_seconds S ...". fade_ms: the seek back's pause
-//       at the loop's quietest stretch, after a fade-out of that length
+//       at the loop's quietest stretch, after a fade-out of that length.
+//       jump_from / jump_to / crossfade (44100 Hz samples): the track plays
+//       to jump_from, crossfades into jump_to (equal power, crossfade long,
+//       centred on both) and loops from there: a track that has no loop of
+//       its own (the Cursed Prison's fade-out) made endless
 //   satxa dec in.xa out.wav file channel   -> decode one channel of an XA
 //       stream (raw 2352 sectors) to a WAV, for checking
 //   satxa wav in.PCM out.wav               -> the Saturn file decoded, 44100 Hz
@@ -260,8 +265,32 @@ static long quiet_sector(int16_t** pcm, long n, long loop, int fade_ms) {
     return best;
 }
 
+// enc's jump: the data to jump_from + crossfade / 2, its last crossfade
+// samples the blend of jump_from's and jump_to's surroundings; the loop start
+// at jump_to + crossfade / 2, where the blend ends
+static void apply_jump(
+    int16_t** pcm, long* n, long* loop, long from, long to, long xf) {
+    long h = xf / 2, i;
+    int c;
+
+    for (c = 0; c < 2; c++) {
+        for (i = 0; i < xf; i++) {
+            double k = M_PI / 2 * i / xf;
+            double v =
+                pcm[c][from - h + i] * cos(k) + pcm[c][to - h + i] * sin(k);
+            pcm[c][from - h + i] = (int16_t)lrint(
+                v < -32768  ? -32768
+                : v > 32767 ? 32767
+                            : v);
+        }
+    }
+    *n = from - h + xf;
+    *loop = to + h;
+}
+
 static void cmd_enc(const char* in, const char* out, int file, int channel,
-                    double gain, double min_seconds, int fade_ms) {
+                    double gain, double min_seconds, int fade_ms,
+                    long jump_from, long jump_to, long crossfade) {
     int16_t* pcm[2];
     long loop, n = saturn_decode(in, pcm, &loop);
     double ratio = 44100.0 / 37800.0;        // input samples per output sample
@@ -272,10 +301,13 @@ static void cmd_enc(const char* in, const char* out, int file, int channel,
     XaState st[2] = {{0, 0}, {0, 0}};
     FILE* f;
     long loop_out;
-    long reps = 1; // loop bodies in the data (the seek back comes after all)
+    long reps = 1;  // loop bodies in the data (the seek back comes after all)
     long quiet = 0; // the loop entry, in sectors into the loop body
     long entry;     // the loop entry's sector: the seek back's target
 
+    if (crossfade > 0) {
+        apply_jump(pcm, &n, &loop, jump_from, jump_to, crossfade);
+    }
     // output sample m reads input time (m - lead) * ratio
     if (loop >= 0) {
         double l = loop / ratio;
@@ -299,6 +331,12 @@ static void cmd_enc(const char* in, const char* out, int file, int channel,
     // there, then silence (the seek still comes once every reps loops)
     if (loop >= 0 && fade_ms > 0) {
         quiet = quiet_sector(pcm, n, loop, fade_ms);
+    }
+    // a negative fade_ms: the loop entry that many sectors into the loop
+    // body, no fade (a cached track's joins moved to a quiet moment: the
+    // cache plays across the seek, gen_saturn_music.py LOOP_ENTRY)
+    if (loop >= 0 && fade_ms < 0) {
+        quiet = -fade_ms;
     }
     entry = intro_sectors + quiet;
     // where the (last) loop end falls; in_at() continues the loop seamlessly
@@ -344,16 +382,16 @@ static void cmd_enc(const char* in, const char* out, int file, int channel,
             res[ch][i] = clamp16((int)lround(acc * gain));
         }
     }
-    if (quiet) {
+    if (quiet && fade_ms > 0) {
         // linear fade-out ending JUMP_EARLY before the seek point, silence
         // after (integer math: the WebAssembly build matches)
         long fade = 37800L * fade_ms / 1000, end = loop_out - JUMP_EARLY;
         int ch;
         for (i = end - fade; i < total_out; i++) {
             for (ch = 0; ch < 2; ch++) {
-                res[ch][i] = i < end ? (int)((long long)res[ch][i] *
-                                             (end - i) / fade)
-                                     : 0;
+                res[ch][i] =
+                    i < end ? (int)((long long)res[ch][i] * (end - i) / fade)
+                            : 0;
             }
         }
     }
@@ -722,9 +760,11 @@ int main(int argc, char** argv) {
         cmd_vag(argv[2], argv[3]);
         return 0;
     }
-    if (argc >= 7 && argc <= 9 && !strcmp(argv[1], "enc")) {
+    if (((argc >= 7 && argc <= 9) || argc == 12) && !strcmp(argv[1], "enc")) {
         cmd_enc(argv[2], argv[3], atoi(argv[4]), atoi(argv[5]), atof(argv[6]),
-                argc >= 8 ? atof(argv[7]) : 0, argc == 9 ? atoi(argv[8]) : 0);
+                argc >= 8 ? atof(argv[7]) : 0, argc >= 9 ? atoi(argv[8]) : 0,
+                argc == 12 ? atol(argv[9]) : 0, argc == 12 ? atol(argv[10]) : 0,
+                argc == 12 ? atol(argv[11]) : 0);
     } else if (argc == 6 && !strcmp(argv[1], "dec")) {
         cmd_dec(argv[2], argv[3], atoi(argv[4]), atoi(argv[5]));
     } else if (argc == 4 && !strcmp(argv[1], "wav")) {

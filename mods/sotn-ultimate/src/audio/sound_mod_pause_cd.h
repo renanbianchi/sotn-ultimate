@@ -6,11 +6,16 @@
 // with no Setloc); while paused the music timer's start (D_8013AEF4) is
 // moved MOD_CD_PAUSED ahead so func_80133FCC never sees the track end, and
 // on resume by the paused time, so the intro / loop still end on time.
+// resume 2: Richter's / the Marias' menu from the pause (START held): the
+// timer as on a resume but the stream stays paused (the menu stops the
+// music next; resumed, it played a moment first, player report 2026-11-23)
 #define MOD_CD_PAUSED 0x40000000
 void ModPauseCd(s32 resume) {
     if (resume) {
         if (D_8013AEF4 - VSync(-1) >= MOD_CD_PAUSED / 2) {
-            CdControlF(CdlReadN, NULL);
+            if (resume == 1) {
+                CdControlF(CdlReadN, NULL);
+            }
             D_8013AEF4 += VSync(-1) - MOD_CD_PAUSED;
         }
     } else if (g_PlayingXaBgmId && !D_801390A0) {

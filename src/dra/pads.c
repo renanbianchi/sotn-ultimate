@@ -56,8 +56,8 @@ void InitializePads(void) {
     ResetPadsRepeat();
 }
 
-#if defined(MOD_SATURN)
-#include "../../mods/sotn-ultimate/src/menu/pads_mod_button_setup.h"
+#if defined(MOD_ULTIMATE)
+#include "../../mods/sotn-ultimate/src/pause_menu/pads_mod_button_setup.h"
 #endif
 
 void ReadPads(void) {
@@ -77,10 +77,15 @@ void ReadPads(void) {
         padData = rawPadRead;
 #else
         padData = PadRead(i >> 1);
+#if defined(MOD_ULTIMATE)
+        // the resident module's own read of controller 1, when it has one
+        // (mods/sotn-ultimate/src/input/pad.c)
+        padData = MOD_RES_PAD(padData);
+#endif
 #endif
         if (!(i & 1)) {
             pad->pressed = padData & 0xFFFF;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             if (i == 0) {
                 pad->pressed = ModPadRemap(pad->pressed);
             }

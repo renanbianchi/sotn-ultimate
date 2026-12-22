@@ -28,7 +28,7 @@ SECTOR = 2048
 PARTS = [("ALK", "build/us/ALK_JP.BIN", 32),
          ("RIH", "build/us/RIH_JP.BIN", 60),
          ("MAR2", "build/us/MARIA2_SD_JP.BIN", 66),
-         ("CENP", "build/us/CENP_SD_JP.bin", 57),
+         ("CENP", "build/us/CENP_SD_JP.bin", 67),
          ("SFX", "build/us/SFX_JP.BIN", None)]
 OUT = os.path.join(ROOT, "build/us/JP_SD.BIN")
 

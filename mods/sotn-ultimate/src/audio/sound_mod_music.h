@@ -19,10 +19,12 @@
 // PSP / PS1 line as before.
 #include "../../../../src/dra/mod_psp_xa.h"
 // the new configs' JP versions (psp_dub.py EXTRA order from
-// MOD_VO_DID_YOU_NOT; 0 = the English take): DRA rodata, SEL has no room
-// (the rest of the JP table is SEL's, copied into g_ModDub.jp)
+// MOD_VO_DID_YOU_NOT; 0 = the English take): in DRA, SEL has no room (the
+// rest of the JP table is SEL's, copied into g_ModDub.jp). Not const: DRA's
+// data pad has room, its code pad not (2026-11-30: the PSP ending theme's
+// config)
 #include "../../../../src/st/sel/mod_jp_xa.h"
-static const u32 g_ModJpXaExtra[] = MOD_JP_XA_EXTRA;
+static u32 g_ModJpXaExtra[] = MOD_JP_XA_EXTRA;
 // the place of voice id bit k among the set bits, -1 when clear
 static s32 ModXaIndex(const u8* bits, s32 k) {
     s32 n;
@@ -49,12 +51,12 @@ static const XaMusicConfig* ModXaConfig(s32 i) {
             ? &g_ModXaMusicConfigs[i - MOD_XA_RETAIL_CONFIGS]
             : &g_XaMusicConfigs[i];
 #ifdef MU_MOD_NOCTURNE_EN
-    // the fairy's song with the PSP dub: the PSP's English recording
-    // (mods/sotn-ultimate/tools/gen_saturn_music.py ONESHOTS); the JP dub keeps
-    // the PS1's. PSP dub = both dub bits clear (MOD_PSP_DUB_ON() &&
-    // !MOD_JP_DUB_ON(), in one test: DRA has no room for the two)
-    if (i == MU_NOCTURNE - 0x300 &&
-        !(MOD_STATUS_FLAGS & (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB))) {
+    // the fairy's song: the PSP's English recording
+    // (mods/sotn-ultimate/tools/gen_saturn_music.py ONESHOTS) with the PSP
+    // dub, and with the PS1 dub's Missing lines English (the PS1 has only
+    // the Japanese one); the JP dub and Missing lines Japanese keep it
+    if (i == MU_NOCTURNE - 0x300 && !(MOD_STATUS_FLAGS & MOD_FLAG_JP_DUB) &&
+        !MOD_FILL_JP()) {
         return &g_ModXaMusicConfigs[MU_MOD_NOCTURNE_EN - 0x300 -
                                     MOD_XA_RETAIL_CONFIGS];
     }
@@ -79,17 +81,18 @@ static const XaMusicConfig* ModXaConfig(s32 i) {
             goto build;
         }
     }
-    // the PS1 dub with the PSP Maria boss: her fight's lines 0x3C1-0x3C3
-    // (only CENP.BIN's scripts play them) take the PSP English recordings
-    // (mods/sotn-ultimate/tools/gen_cen_maria.py PSP_PRE / PSP_POST)
+    // the PS1 dub's Missing lines English: the lines the PS1 never recorded
+    // (game_mod.h MOD_XA_FILL: the Saturn Maria fight's, the Pixie's and the
+    // Nose Demon's) take the PSP English recordings; Japanese: the US
+    // disc's own (the Japanese takes)
 #if defined(MOD_PTBR)
     if (i >= MOD_XA_RETAIL_CONFIGS || !MOD_PSP_DUB_ON()) {
         return c;
     }
 #else
     if (i >= MOD_XA_RETAIL_CONFIGS ||
-        (!MOD_PSP_DUB_ON() && !((MOD_STATUS_FLAGS & MOD_FLAG_MARIA_BOSS_PSP) &&
-                                i >= 0x3C1 - 0x300 && i <= 0x3C3 - 0x300))) {
+        (!MOD_PSP_DUB_ON() &&
+         ((MOD_ULT_FLAGS2 & MOD_ULT_FILL_JP) || !MOD_XA_FILL(i)))) {
         return c;
     }
 #endif
