@@ -11,6 +11,12 @@ The mod lives in [`mods/sotn-ultimate`](mods/sotn-ultimate); its
 from source, the tests, how it sits on top of sotn-decomp (the developer
 notes), the licence and the credits.
 
+Please do NOT join the sotn-decomp oficial discord to talk about this mod.
+There is no oficial discord for this mod.
+
+If you want to talk about it, i'm checking frequently on [RetroGameTalk forums](https://retrogametalk.com/threads/released-castlevania-symphony-of-the-night-true-ultimate-mod-for-psx-ps1-psx-emulator-its-not-a-pc-port.72408/).
+
+
 ---
 
 # About sotn-decomp (upstream)
@@ -36,10 +42,6 @@ This repo does not include any assets or assembly code necessary for compiling t
 * [Decompilation guide](https://github.com/Xeeynamo/sotn-decomp/wiki/Decompilation)
 * [Progress report](https://sotn.xee.dev/)
 * [decomp.dev progress](https://decomp.dev/Xeeynamo/sotn-decomp)
-
-Decompiling a game is a mastodontic task. If you have some basic programming skills, please join us in this journey. Any contribution will be very appreciated!
-
-[![Join to our Discord server](https://discord.com/api/guilds/1079389589950705684/widget.png?style=banner2)](https://sotn-discord.xee.dev/)
 
 ## Special thanks
 
