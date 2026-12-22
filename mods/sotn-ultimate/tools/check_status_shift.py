@@ -17,8 +17,8 @@ os.chdir(os.path.join(os.path.dirname(__file__), "../../.."))
 # weapon 21 throws food: the mod adds two food sprites; weapon 17 (Bat
 # Pentagram shards) follows the Balance row, as do the Saturn hitboxes of
 # 1 (Knuckles), 4 (Holy Rod), 5 (Star Flail), 14 (Runesword), 31
-# (Basilard), 33 (Nunchaku)
-MODDED_WEAPONS = (0, 1, 4, 5, 14, 17, 21, 31, 33)
+# (Basilard), 33 (Nunchaku), 7 (Shield Rod); 56 (Muramasa) throws the Saturn's wave
+MODDED_WEAPONS = (0, 1, 4, 5, 7, 14, 17, 21, 30, 31, 33, 40, 41, 42, 56)  # 30 Sword of Dawn, 40-42 Monster Vials: summon hit groups + vial creature id (2026-12-15)
 INTENDED = {"DRA.BIN", "TOP.BIN", "SEL.BIN", "NO4.BIN", "BO3.BIN", "NZ1.BIN", "CAT.BIN", "NP3.BIN", "NO3.BIN", "NO0.BIN", "F_NP3.BIN", "F_NO3.BIN", "WRP.BIN", "F_WRP.BIN", "RNO3.BIN", "F_RNO3.BIN", "RWRP.BIN", "F_RWRP.BIN", "RNO4.BIN", "RNO0.BIN", "NO2.BIN", "ARE.BIN", "TT_005.BIN"}  # changed by the mod beyond offsets
 # Richter: the JP v1.2 flame whip fix (src/ric/pl_whip.c)
 INTENDED |= {"RIC.BIN"}

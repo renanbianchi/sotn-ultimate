@@ -8,7 +8,7 @@ s32 g_SimVabId = 0;
 // itself was loaded from a PC (main.c sets g_UseDisk = 0); a disc boot
 // never takes it. The mod drops it on US to make room in DRA (see
 // g_ModDraPad and MOD_DATA_PAD).
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 SimFile D_800A024C[] = {
     {
         "sim:c:\\bin\\f_title1.bin",
@@ -258,7 +258,7 @@ SimFile D_800A04AC[] = {
     },
 };
 
-#endif // !MOD_SATURN
+#endif // !MOD_ULTIMATE
 
 u16 D_800A04CC[] = {
     0x0000, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
@@ -274,7 +274,7 @@ RECT D_800A0500 = {112, 32, 128, 1};
 RECT D_800A0508 = {368, 32, 128, 1};
 
 // BSS
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 static SimFile* g_SimFile;
 static SimFile D_80136450;
 #else
@@ -282,7 +282,7 @@ static SimFile D_80136450;
 SimFile* g_SimFile;
 SimFile D_80136450;
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the VSync line upload below (D_800A04EC) is only started by
 // the sim-file loader (func_800E7D08), which the mod drops, so its two
 // buffers (4 KB) are free: ModXaConfig (sound.c) builds the PSP dub
@@ -299,7 +299,7 @@ void VSyncHandler(void) {
     D_800A04F4++;
     D_800A04F8 = (D_800A04F4 / 4) % 32;
     nullsub_10();
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
     if (D_800A04F0) {
         return;
     }
@@ -339,7 +339,7 @@ void VSyncHandler(void) {
 #endif
 }
 
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 void func_800E7D08(void) {
     s32 i;
 
@@ -375,7 +375,7 @@ void LoadStageTileset(u8* pTilesetData, s32 y) {
 }
 #endif
 
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 // Equivalent of CdStep_6 with their g_CdCallback but for the sim device
 s32 LoadFileSimToMem(SimKind kind) {
     char pad[0x20];
@@ -654,4 +654,4 @@ s32 LoadFileSim(s32 fileId, SimFileType type) {
 }
 #elif !defined(MOD_DRA_STRIP) // every call is in a g_UseDisk == 0 branch
 s32 LoadFileSim(s32 fileId, SimFileType type) { return -1; }
-#endif // !MOD_SATURN
+#endif                        // !MOD_ULTIMATE

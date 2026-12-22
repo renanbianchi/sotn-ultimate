@@ -454,12 +454,16 @@ static AnimationFrame D_800AEB64[] = {
 };
 
 static AnimationFrame D_800AEB84[] = {
-    POSE(4, 0xCB, 3), POSE(6, 0xCC, 3), POSE(5, 0xCD, 3),
-    POSE(5, 0xCE, 3), POSE(5, 0xCF, 3), POSE(64, 0x0F, 3),
-#if VERSION >= VER_EU && TARGET != TARGET_PSP || defined(MOD_SATURN)
+    POSE(4, 0xCB, 3),
+    POSE(6, 0xCC, 3),
+    POSE(5, 0xCD, 3),
+    POSE(5, 0xCE, 3),
+    POSE(5, 0xCF, 3),
+    POSE(64, 0x0F, 3),
+#if VERSION >= VER_EU && TARGET != TARGET_PSP || defined(MOD_ULTIMATE)
     // (the mod takes the EU fix: retail US has no POSE_END here, so after
     // the crouch hold it runs into D_800AEB9C, the crouch slash's swing, and
-    // holding Down swings again with no weapon; user report, 2026-11-13)
+    // holding Down swings again with no weapon; player report, 2026-11-13)
     POSE_END,
 #endif
 };
@@ -1481,7 +1485,7 @@ s8 D_800B0188[] = {
     0x06, 0xF6, 0x0C, 0x07, 0x13, 0x06, 0x08, 0x08, 0x15, 0x0C, 0x0B, 0x09,
 };
 
-#if defined(MOD_SATURN_ITEMS)
+#if defined(MOD_ULTIMATE_ITEMS)
 #include "../../mods/sotn-ultimate/src/items/d_E294_mod_spear.h"
 #endif
 
@@ -1536,11 +1540,11 @@ AnimationFrame* D_800B01B8[] = {
     D_800B007C,        D_800B0084,        D_800B00A8, D_800B00A8, D_800B00A8,
     D_800AFF08,        D_800AFF38,        D_800B00CC, D_800B00E8, D_800B00F8,
     D_800B0128,        D_800AE5E0,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     g_ModSpearAnim247, g_ModSpearAnim248,
 #endif
 };
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 STATIC_ASSERT(LEN(D_800B01B8) == 249, "player anims 247/248 misplaced");
 #endif
 
@@ -1551,11 +1555,11 @@ AnimationFrame* D_800B0594[] = {
     D_800AEB84,       D_800AE308, D_800AE324, D_800AF14C, D_800AF374,
     D_800AF4A4,       D_800AF574, D_800AF684, D_800AF7B8, D_800AF85C,
     D_800AF900,       D_800AF9EC, D_800AE990, D_800AF2A8,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     g_ModSpearWindup,
 #endif
 };
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 STATIC_ASSERT(LEN(D_800B0594) == MOD_SUBANIM_SPEAR_WINDUP + 1,
               "spear windup sub-anim misplaced");
 #endif
@@ -1590,7 +1594,7 @@ u8 D_800B0608[] = {
     0x41,
     0x41,
     0x41,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: PlayerStepCrouch's anim when Down is released, for
     // step_s 0x5E-0x61 (the spear's specials are 0x60/0x61).
     // The Saturn's table (ALUCARD.PRG 0x060C895C) has 29 entries too and

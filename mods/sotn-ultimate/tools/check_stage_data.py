@@ -34,7 +34,7 @@ STAGES = {
     "strwrp": "disks/us/ST/RWRP/RWRP.BIN",
     "strno4": "disks/us/ST/RNO4/RNO4.BIN",
     "strno0": "disks/us/ST/RNO0/RNO0.BIN",
-    # the Saturn's Maria boss fight (mods/sotn-ultimate/src/maria_saturn/mod_maria_boss.h)
+    # the Saturn's Maria boss fight (mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss.h)
     "stcen": "disks/us/ST/CEN/CEN.BIN",
     # the Saturn's 164-entry enemy list (src/st/lib/mod_bestiary.h)
     "stlib": "disks/us/ST/LIB/LIB.BIN",
@@ -53,16 +53,16 @@ STAGES = {
     "borbo6": "disks/us/BOSS/RBO6/RBO6.BIN",
 }
 
-# Intended value changes: SEL's own stage table has TE1-TE4 rows whose
+# Intended value changes: SEL's own stage table has TE1-TE5 rows whose
 # VH/VB lengths come from lba_us.h (the same retail values in all), and the
-# Garden's, the Prison's, the Hell Garden's and the Soul Prison's sound banks
-# (TE1-TE4's slots, mods/sotn-ultimate/tools/gen_gdn_sounds.py, gen_prs_sounds.py,
+# Garden's, the Prison's, the Hell Garden's, the Soul Prison's and the boss stage's banks
+# (TE1-TE5's slots, builder/src/stage_sounds.ts; gen_gdn_sounds.py, gen_prs_sounds.py,
 # gen_rgdn_sounds.py, gen_rprs_sounds.py) changed them. Allowed:
 # (overlay, retail value) -> the lba_us.h constants the built value may equal.
 lba = dict(re.findall(r"#define (\w+) (0x[0-9A-Fa-f]+)", open("include/lba_us.h").read()))
 INTENDED = {
-    ("stsel", 0x1820): {int(lba["ST_TE%d_VH_LEN" % i], 16) for i in (1, 2, 3, 4)},
-    ("stsel", 0x1A700): {int(lba["ST_TE%d_VB_LEN" % i], 16) for i in (1, 2, 3, 4)},
+    ("stsel", 0x1820): {int(lba["ST_TE%d_VH_LEN" % i], 16) for i in (1, 2, 3, 4, 5)},
+    ("stsel", 0x1A700): {int(lba["ST_TE%d_VB_LEN" % i], 16) for i in (1, 2, 3, 4, 5)},
     # NO3's row: its bank gained the horse ride's hoofbeats
     # (mods/sotn-ultimate/tools/gen_no3_sounds.py)
     ("stsel", 0x19AD0): {int(lba["ST_NO3_VB_LEN"], 16)},

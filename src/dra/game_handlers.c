@@ -411,11 +411,8 @@ static u_long* D_psp_09156F28[] = {
 s16 AllocPrimitives(u8 type, s32 count);
 #endif
 
-#if defined(MOD_ULTIMATE_MENU)
-#include "../../mods/sotn-ultimate/src/menu/game_handlers_mod_balance.h"
-#endif
-#if defined(MOD_SATURN)
-#include "../../mods/sotn-ultimate/src/menu/game_handlers_mod_access.h"
+#if defined(MOD_ULTIMATE)
+#include "../../mods/sotn-ultimate/src/pause_menu/game_handlers_mod_access.h"
 // the new voice configs' ids (the Game Over taunts; defines only)
 #include "mod_xa_music.h"
 #endif
@@ -426,9 +423,10 @@ void HandlePlay(void) {
     s16 *sx, *sy, *ex, *ey;
     Primitive* prim;
 
-#if defined(MOD_SATURN)
-    ModApplyBalance();
-    ModApplyDubText();
+#if defined(MOD_ULTIMATE)
+    // the resident module: the balance tables, Alucard's Ultimate features
+    // (mods/sotn-ultimate/src/resident/)
+    MOD_RES_FRAME();
     ModCastleAccess();
 #endif
 
@@ -438,6 +436,14 @@ void HandlePlay(void) {
         D_8003C738 = 0;
         if (D_8003C730 == 0) {
             for (i = 0; i < LEN(g_CastleFlags); i++) {
+#if defined(MOD_ULTIMATE)
+                // (Alucard's Ultimate bytes: the Player Select set them; and
+                // the Ultimate options byte 3, Screen: the castle-turning
+                // ending path resets here, 2026-12-04)
+                if ((u32)(i - MOD_CF_ULTIMATE) < 3) {
+                    continue;
+                }
+#endif
                 g_CastleFlags[i] = 0;
             }
             // The Elevator in Reverse Colosseum and the Hidden Stairs in
@@ -470,7 +476,7 @@ void HandlePlay(void) {
             g_Settings.windowColors[1] = 0;
             g_Settings.windowColors[2] = 8;
             g_Settings.isCloakLiningReversed = 0;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // a new game starts in stereo: Richter and Maria have no menu
             // to leave the retail default (mono)
             g_Settings.isSoundMono = false;
@@ -644,7 +650,7 @@ void HandlePlay(void) {
                 g_LoadFile = CdFile_StageChr;
                 g_LoadOvlIdx = STAGE_LIB;
             }
-#if defined(MOD_SATURN_STAGE_TEST)
+#if defined(MOD_ULTIMATE_STAGE_TEST)
             // Saturn port test aid: the Library card's dialogue warps
             // (src/dra/5087C.c ModDlgWarp; g_StageId is the destination) skip
             // the loading rooms that normally preload a stage's tiles (DRE,
@@ -990,7 +996,7 @@ void HandleGameOver(void) {
             func_psp_091040A0(D_psp_09156F28);
         }
 #endif
-#if defined(MOD_SATURN) && defined(MOD_VO_GO_DEATH_3)
+#if defined(MOD_ULTIMATE) && defined(MOD_VO_GO_DEATH_3)
         // Saturn port: the JP/PSP Game Over taunts the US release dropped,
         // with the PSP's recordings (mods/sotn-ultimate/tools/psp_dub.py
         // EXTRA): Alucard dying in Richter's, the Succubus' or (reverse)
@@ -1013,44 +1019,45 @@ void HandleGameOver(void) {
 #elif IS_VER_INTL
         PlaySfx(MU_LAND_OF_BENEDICTION);
 #else
-        // On Japanese builds, there are multiple Game Over sounds
-        if (g_PlayableCharacter != PLAYER_ALUCARD) {
-            PlaySfx(MU_LAND_OF_BENEDICTION);
-        } else {
-            if (g_StageId == STAGE_BO6) {
-                switch (rand() % 3) {
-                case 0:
-                    PlaySfx(VO_GAMEOVER_RICHTER_TAUNT_1);
-                    break;
-                case 1:
-                    PlaySfx(VO_GAMEOVER_RICHTER_TAUNT_2);
-                    break;
-                case 2:
-                    PlaySfx(VO_GAMEOVER_RICHTER_TAUNT_3);
-                    break;
-                }
-            } else if (g_StageId == STAGE_DRE) {
-                PlaySfx(VO_GAMEOVER_SUCCUBUS_TAUNT);
-            } else if (g_StageId == STAGE_RBO2) {
-                switch (rand() % 3) {
-                case 0:
-                    PlaySfx(VO_GAMEOVER_DEATH_TAUNT_1);
-                    break;
-                case 1:
-                    PlaySfx(VO_GAMEOVER_DEATH_TAUNT_2);
-                    break;
-                case 2:
-                    PlaySfx(VO_GAMEOVER_DEATH_TAUNT_3);
-                    break;
-                }
-            } else if (TimeAttackController(TIMEATTACK_EVENT_FIRST_MARIA_MEET,
-                                            TIMEATTACK_GET_RECORD) &&
-                       (rand() & 7) == 0) {
-                PlaySfx(VO_GAMEOVER_MARIA);
-            } else {
+            // On Japanese builds, there are multiple Game Over sounds
+            if (g_PlayableCharacter != PLAYER_ALUCARD) {
                 PlaySfx(MU_LAND_OF_BENEDICTION);
+            } else {
+                if (g_StageId == STAGE_BO6) {
+                    switch (rand() % 3) {
+                    case 0:
+                        PlaySfx(VO_GAMEOVER_RICHTER_TAUNT_1);
+                        break;
+                    case 1:
+                        PlaySfx(VO_GAMEOVER_RICHTER_TAUNT_2);
+                        break;
+                    case 2:
+                        PlaySfx(VO_GAMEOVER_RICHTER_TAUNT_3);
+                        break;
+                    }
+                } else if (g_StageId == STAGE_DRE) {
+                    PlaySfx(VO_GAMEOVER_SUCCUBUS_TAUNT);
+                } else if (g_StageId == STAGE_RBO2) {
+                    switch (rand() % 3) {
+                    case 0:
+                        PlaySfx(VO_GAMEOVER_DEATH_TAUNT_1);
+                        break;
+                    case 1:
+                        PlaySfx(VO_GAMEOVER_DEATH_TAUNT_2);
+                        break;
+                    case 2:
+                        PlaySfx(VO_GAMEOVER_DEATH_TAUNT_3);
+                        break;
+                    }
+                } else if (
+                    TimeAttackController(TIMEATTACK_EVENT_FIRST_MARIA_MEET,
+                                         TIMEATTACK_GET_RECORD) &&
+                    (rand() & 7) == 0) {
+                    PlaySfx(VO_GAMEOVER_MARIA);
+                } else {
+                    PlaySfx(MU_LAND_OF_BENEDICTION);
+                }
             }
-        }
 #endif
         g_GameStep++;
         break;
@@ -1901,7 +1908,7 @@ void HandleNowLoading(void) {
                         .unk28;
             }
         }
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
         if (g_StageId == STAGE_NO3 && g_PlayableCharacter != PLAYER_ALUCARD) {
             D_8006C374 = 0x11;
             g_CastleFlags[PROLOGUE_COMPLETE] = 1;
@@ -2182,6 +2189,13 @@ void MainMenuHandler(void) {
 void HandleEnding(void) {
     switch (g_GameStep) {
     case 0:
+#if defined(MOD_ULTIMATE)
+        // Richter / the Marias beat Dracula on Ultimate (RCEN lets them on):
+        // RBO6 picks Alucard's ending, theirs stays theirs
+        if (g_PlayableCharacter != PLAYER_ALUCARD) {
+            g_EndingVariant = ENDING_RICHTER;
+        }
+#endif
         DestroyEntitiesFromIndex(0);
         func_800EA538(0);
         ResetPendingGfxLoad();
@@ -2192,7 +2206,7 @@ void HandleEnding(void) {
         ClearBackbuffer();
         SetStageDisplayBuffer();
         g_StageId = STAGE_SEL;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn port: the scene that ends in the ending can leave a voice
         // line playing (the JP dub's Shaft line 0x3EF runs 1100 frames, the
         // PS1 one 694: it outlasts BO6's fade). Its end (func_80133FCC ->
@@ -2322,7 +2336,7 @@ void HandleEnding(void) {
     }
 }
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // declared here: without it the line below was a compile error that the
 // build's cc1 | as pipe hid (the statement was dropped, the pointer stayed
 // NULL and SEL's ending save jumped to 0)
@@ -2330,7 +2344,7 @@ void StoreSaveData(SaveData* save, s32 block, s32 cardIcon);
 #endif
 
 void UpdateGame(void) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     g_ModDub.storeSave = StoreSaveData; // for SEL (save_mgr.h)
 #endif
     switch (g_GameState) {

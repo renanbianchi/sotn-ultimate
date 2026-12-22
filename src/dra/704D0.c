@@ -269,8 +269,8 @@ bool CheckDarkMetamorphosisInput(void) {
         }
 
         if ((g_Player.padTapped & (PAD_SQUARE | PAD_CIRCLE)) &&
-            !(g_Player.unk46 & 0x8000) &&
-            MOD_CAST_STEP() && (CastSpell(SPELL_DARK_METAMORPHOSIS) != 0)) {
+            !(g_Player.unk46 & 0x8000) && MOD_CAST_STEP() &&
+            (CastSpell(SPELL_DARK_METAMORPHOSIS) != 0)) {
             PerformDarkMetamorphosis();
             g_ButtonCombo[COMBO_DARK_METAMORPH].buttonsCorrect = 0;
             LearnSpell(SPELL_DARK_METAMORPHOSIS);
@@ -658,8 +658,8 @@ bool CheckSoulStealInput(void) {
             break;
         }
         if ((g_Player.padTapped & (PAD_SQUARE | PAD_CIRCLE)) &&
-            !(g_Player.unk46 & 0x8000) &&
-            MOD_CAST_STEP() && (CastSpell(SPELL_SOUL_STEAL) != 0)) {
+            !(g_Player.unk46 & 0x8000) && MOD_CAST_STEP() &&
+            (CastSpell(SPELL_SOUL_STEAL) != 0)) {
             PerformSoulSteal();
             g_ButtonCombo[COMBO_SOUL_STEAL].buttonsCorrect = 0;
             LearnSpell(SPELL_SOUL_STEAL);

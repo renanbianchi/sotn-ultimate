@@ -1537,7 +1537,7 @@ void GetServantStats(
     Entity* servant, s32 spellId, s32 fetchSpell, FamiliarStats* out) {
     SpellDef spell;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     ModGetFamiliarStats(g_Servant - 1, out);
 #else
     *out = g_Status.statsFamiliars[g_Servant - 1];
@@ -1627,7 +1627,7 @@ PfnEntityUpdate g_DraEntityTbl[] = {
     EntityTeleport,
     EntityPlayerSleepZ,
     EntityNull,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     EntityModHolderFood, // MOD_E_HOLDER_FOOD: the third hand's food
 #endif
 };
@@ -1849,7 +1849,7 @@ Entity* CreateEntFactoryFromEntity(
 
 static FactoryBlueprint blueprints[] = {
 #include GEN_VERSION(blueprints.h)
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the Saturn's blueprints 123-127 (ALUCARD.PRG 0x060CCB78).
     // 123-126 spawn Saturn-only entities (68-71) nothing on the PS1 asks
     // for: dummies that spawn nothing.
@@ -1864,7 +1864,7 @@ static FactoryBlueprint blueprints[] = {
            B_ORIGIN_DEFAULT, 0),
 #endif
 };
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 STATIC_ASSERT(LEN(blueprints) == MOD_NUM_BLUEPRINTS, "bp array wrong size");
 STATIC_ASSERT(LEN(blueprints) == BP_MOD_SPEAR_SPARK + 1, "spear bp misplaced");
 #else
@@ -3548,6 +3548,6 @@ void EntityWingSmashTrail(Entity* entity) {
     }
 }
 
-#if defined(MOD_SATURN_ITEMS)
+#if defined(MOD_ULTIMATE_ITEMS)
 #include "../../mods/sotn-ultimate/src/items/mod_holder.h"
 #endif

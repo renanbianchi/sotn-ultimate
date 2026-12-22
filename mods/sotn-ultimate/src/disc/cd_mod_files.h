@@ -40,12 +40,15 @@
 #ifndef OFF_BIN_NO3RIDE
 #define OFF_BIN_NO3RIDE 0 // same first-compile case (BIN/NO3RIDE.BIN)
 #endif
-// Richter's / the Marias' pause menu code (src/menu/charmenu.c, 4 sectors):
-// after ARC_F2.BIN's MOD_ARC_F_LEN bytes, which are all g_LbaBinAlucard reads
-// (a new file in BIN/ would move the retail ones: the directory is full)
+// Richter's / the Marias' pause menu code (src/pause_menu/charmenu.c, 4
+// sectors): after ARC_F2.BIN's MOD_ARC_F_LEN bytes, which are all
+// g_LbaBinAlucard reads (a new file in BIN/ would move the retail ones: the
+// directory is full)
 #define OFF_BIN_CHARMENU (OFF_BIN_ARC_F2 + MOD_ARC_F_LEN / 0x800)
-// a bank in BIN/NO3RIDE.BIN: SD_ZKNO3.VH (4 sectors) + VB (53)
-#define MOD_NO3RIDE_SECTORS 57
+// a bank in BIN/NO3RIDE.BIN, the character sound banks (docs/sound_banks.md):
+// SD_ZKNO3.VH (4 sectors) + VB (63, with the Entrance's loop cache;
+// builder/node/entrance_cache.ts and char_banks.ts check this)
+#define MOD_NO3RIDE_SECTORS 67
 #ifndef OFF_BIN_MONSTER2
 #define OFF_BIN_MONSTER2 0 // same first-compile case (BIN/MONSTER2.BIN)
 #endif
@@ -60,26 +63,18 @@
 #define MOD_JP_SD_RIH 32
 #define MOD_JP_SD_MAR2 92
 #define MOD_JP_SD_CENP 158
-#define MOD_JP_SD_SFX 215
+#define MOD_JP_SD_SFX 225
 #if OFF_BIN_JP_SD != 0
 // The JP dub's version of the PSP dub's stage / familiar bank psp (its
 // SFX_PSP.BIN sector + 1): its sector, -1 for the retail bank, 0 for the
-// PSP one (the Japanese clips are the same, or no JP dub)
+// PSP one (the Japanese clips are the same, or no JP dub; also the PS1
+// dub's Missing lines Japanese). In the resident module (src/resident/
+// jp_sfx.c, read at boot: always there by a stage load): DRA has no room
 static s32 ModJpSfx(s32 psp) {
-    u16(*p)[2];
-
-    if (!MOD_JP_DUB_ON() || g_ModDub.jp.magic != MOD_JP_MAGIC) {
-        return 0;
-    }
-    for (p = g_ModDub.jp.sfx; (*p)[0]; p++) {
-        if ((*p)[0] == psp) {
-            return (*p)[1] == 0xFFFF ? -1 : OFF_BIN_JP_SD - 1 + (*p)[1];
-        }
-    }
-    return 0;
+    return MOD_RES->magic == MOD_RES_MAGIC ? MOD_RES->jpSfx(psp) : 0;
 }
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the Saturn Maria's sounds take Richter's and Alucard's voice
 // ids (gen_mar_sounds.py), so her shots / hits / beasts had her voice's
 // priority and took its channel pair (sound.c func_8013572C: equal or lower
@@ -91,8 +86,8 @@ static s32 ModJpSfx(s32 psp) {
 // shots cut them off. Seiryuu's sound (0x889) is a loop for her: channels
 // 22/23, which her dragon releases (src/ric). Death 0x6FF / grab 0x6F6 are
 // 90 in retail too; she never plays 0x705 (collision.h).
-// The PSP Maria (column psp; user report 2026-11-13) had the same clash: her
-// 16 voice clips sit in Richter's voice slots (src/maria_psp/mar2.c
+// The PSP Maria (column psp; player report 2026-11-13) had the same clash: her
+// 16 voice clips sit in Richter's voice slots (src/characters/maria_psp/mar2.c
 // g_Mar2SfxSlot), three of them in 0x706-0x708 (30-40, cut by any sound),
 // and her hits (30-40) tied with her moves' sounds (10-40): her voice 90 on
 // its own channels (ModMarSfxPrio), the hits and the rest retail
@@ -131,14 +126,16 @@ static void ModMarSfxPrio(s32 maria) {
     }
     g_SfxData[0x889 - SFX_START].mode =
         maria == 1 ? SFX_MODE_CHANNELS_22_23 : SFX_MODE_CHANNELS_12_19;
-    // the PSP Maria's voice clips (vab 1 slots 0x6F9-0x708) on channels 20/21:
+    // the PSP Maria's voice clips (vab 1 slots 0x6F9-0x708) on a pair of
+    // their own (20/21 or 22/23 while free, src/dra/sound.c):
     // on the shared channel her lines muted every hit and torch sound while
     // she spoke (only one effect plays there during music). A new line cuts
     // the last, like a voice; 20/21 otherwise carry only the rain loop, the
     // prologue's Death ambience and the Succubus reveal
     for (i = 0x6F9; i <= 0x708; i++) {
         g_SfxData[i - SFX_START].mode =
-            maria == 2 ? SFX_MODE_CHANNELS_20_21 : SFX_MODE_CHANNELS_12_19;
+            maria == 2 ? 4 : SFX_MODE_CHANNELS_12_19; // (MOD_SFX_MODE_MAR_LINE,
+                                                      // src/dra/sound.c)
     }
 }
 #endif

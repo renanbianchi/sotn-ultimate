@@ -1077,7 +1077,7 @@ typedef struct {
 #define RELIC_FLAG_FOUND 1
 #define RELIC_FLAG_ACTIVE 2
 
-// Saturn port mod. MOD_SATURN covers every Saturn-only feature; MOD_GODSPEED
+// SOTN Ultimate. MOD_ULTIMATE covers the whole mod; MOD_GODSPEED
 // (defined with it) is the God Speed Shoes code: the relic, its sprint and
 // the 31-relic menu. God Speed Shoes are relic 30 like on the
 // Saturn, one past g_Status.relics[]: their flag byte lives in a castle flag
@@ -1088,26 +1088,30 @@ typedef struct {
 // Build with -DNO_MOD_ULTIMATE to get the vanilla game back (the whole mod
 // off).
 #if VERSION == VER_US && !defined(NO_MOD_ULTIMATE)
-#define MOD_SATURN
+#define MOD_ULTIMATE
 #define MOD_GODSPEED
 // The mod's parts, one per mods/sotn-ultimate/src folder. They are defined
 // together and are not separate toggles (they share DRA's layout, the disc
 // and the save format); each names the part a hook belongs to.
-#define MOD_SATURN_AUDIO   // audio/: Saturn music table, CD pause
-#define MOD_SATURN_CASTLE  // castle/: edits to retail stages
-#define MOD_SATURN_DISC    // disc/: the new disc files and their loaders
-#define MOD_SATURN_ENEMIES // enemies/: Saturn enemies, bestiary
-#define MOD_SATURN_ITEMS   // items/: Saturn weapons and equipment
-#define MOD_ULTIMATE_MENU  // menu/: Ultimate settings, Player Select
+#define MOD_ULTIMATE_AUDIO   // audio/: Saturn music table, CD pause
+#define MOD_ULTIMATE_CASTLE  // castle/: edits to retail stages
+#define MOD_ULTIMATE_DISC    // disc/: the new disc files and their loaders
+#define MOD_ULTIMATE_ENEMIES // enemies/: Saturn enemies, bestiary
+#define MOD_ULTIMATE_ITEMS   // items/: Saturn weapons and equipment
+#define MOD_ULTIMATE_MENU    // menu/: Ultimate settings, Player Select
 #define RELIC_GODSPEED_SHOES NUM_RELICS
 // Castle flag bytes no overlay uses (static and indexed uses all stay at or
 // below 0x1E0, the save / new-game loops excepted). 0x2F0: God Speed Shoes'
 // RELIC_FLAG_* bits. 0x2F1-0x2F8: the JP familiars' stats (Sprite, then Nose
 // Devil), 4 bytes each: exp and unk8 (summon count) as little-endian u16. The
 // level is always exp / 100 + 1 (see the exp gain in src/dra/5D5BC.c), so it is
-// not stored.
+// not stored. 0x2F9-0x2FA: Alucard's Ultimate options (MOD_ULT_FLAGS,
+// MOD_ULT_FLAGS2 in mods/sotn-ultimate/include/game_mod.h); 0x2FB: their
+// third byte (MOD_ULT_FLAGS3). 0x2E0-0x2ED: the
+// inverted castle's area name banners' "seen" flags (tools/inv_names.py).
 #define MOD_CF_GODSPEED 0x2F0
 #define MOD_CF_FAMILIARS 0x2F1
+#define MOD_CF_ULTIMATE 0x2F9
 #define MOD_RELIC_FLAGS(id)                                                    \
     (*((id) == RELIC_GODSPEED_SHOES ? &g_CastleFlags[MOD_CF_GODSPEED]          \
                                     : &g_Status.relics[id]))
@@ -1215,7 +1219,7 @@ typedef enum {
     FAM_ACTIVE_NOSE_DEMON = FAM_STATS_NOSE_DEMON + 1,
 } FamiliarActiveIds;
 
-#if defined(MOD_SATURN) && !defined(STAGE_IS_TEK)
+#if defined(MOD_ULTIMATE) && !defined(STAGE_IS_TEK)
 #include "../mods/sotn-ultimate/include/game_mod.h"
 #else
 #define HAND_ITEMS_CAP NUM_HAND_ITEMS
@@ -1269,11 +1273,11 @@ typedef struct {
     /* 80097C40 */ u32 D_80097C40;
 
     /* 80097C44 */ FamiliarStats statsFamiliars[FAMILIARS_STORED];
-#if defined(MOD_SATURN) && !defined(STAGE_IS_TEK)
+#if defined(MOD_ULTIMATE) && !defined(STAGE_IS_TEK)
     u8 modPadding[4];
 #endif
 } PlayerStatus; /* size=0x334 */
-#if defined(MOD_SATURN) && !defined(STAGE_IS_TEK)
+#if defined(MOD_ULTIMATE) && !defined(STAGE_IS_TEK)
 #include "../mods/sotn-ultimate/include/game_mod_status.h"
 #endif
 
@@ -2369,7 +2373,7 @@ enum {
     ENDING_BEST,    // Dracula defeated, map completion above 196%
 };
 extern s32 g_EndingVariant;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // g_EndingVariant value for the Saturn "STAFF" name code: SEL's ending
 // handler skips the movie and the cutscene and rolls the credits only.
 #define MOD_ENDING_STAFF 0x10

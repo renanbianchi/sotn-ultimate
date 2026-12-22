@@ -52,7 +52,7 @@ s32 g_CapePaletteDefs[] = {
     ITEM_TWILIGHT_CLOAK, 0x40A, CAPE_PAL_TERMINATOR, 0x409,
 };
 
-#if defined(MOD_SATURN_ITEMS)
+#if defined(MOD_ULTIMATE_ITEMS)
 #include "../../mods/sotn-ultimate/src/items/5F60C_mod_glaring_cape.h"
 #endif
 
@@ -62,7 +62,7 @@ void UpdateCapePalette(void) {
 
     func_800EA538(6);
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (g_Status.equipment[CAPE_SLOT] == ITEM_GLARING_CLOTH ||
         g_Status.equipment[CAPE_SLOT] == ITEM_RAINBOW_MANTLE) {
         // func_800EA5E4 only loads descriptors from D_800A3BB8 and keeps the
@@ -272,7 +272,7 @@ void InitStatsAndGear(bool isDeathTakingItems) {
         }
 
         // Richter's stats table
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn InitStatsAndGear (src/saturn/game_2a.c): 100 HP in a
         // Richter game, 50 at the prologue and in a Classic game (the
         // Saturn Maria's MarFxInit then gives her her own 200)
@@ -301,7 +301,7 @@ void InitStatsAndGear(bool isDeathTakingItems) {
         g_Status.equipment[CAPE_SLOT] = ITEM_NO_CAPE;
         g_Status.equipment[ACCESSORY_1_SLOT] = ITEM_NO_ACCESSORY;
         g_Status.equipment[ACCESSORY_2_SLOT] = ITEM_NO_ACCESSORY;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MOD_HOLDER_ITEM = ITEM_EMPTY_HAND; // the third hand (Saturn 6074CC8)
 #endif
 
@@ -309,8 +309,8 @@ void InitStatsAndGear(bool isDeathTakingItems) {
         if (g_StageId == STAGE_NO3) {
             TimeAttackController(
                 TIMEATTACK_EVENT_FIRST_MARIA_MEET, TIMEATTACK_SET_RECORD);
-#if !defined(MOD_SATURN)
-            // Saturn port (user, 2026-11-15): the Succubus, Minotaur &
+#if !defined(MOD_ULTIMATE)
+            // Saturn port: the Succubus, Minotaur &
             // Werewolf and Death are fought by Richter and the Marias too
             // (no dialog: dre e_succubus.c); the Maria / Richter fights stay
             // off. (Classic balance: retail's marks, set by
@@ -322,7 +322,7 @@ void InitStatsAndGear(bool isDeathTakingItems) {
 #endif
             TimeAttackController(
                 TIMEATTACK_EVENT_SAVE_RICHTER, TIMEATTACK_SET_RECORD);
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
             TimeAttackController(
                 TIMEATTACK_EVENT_DEATH_DEFEAT, TIMEATTACK_SET_RECORD);
 #else
@@ -492,7 +492,7 @@ void InitStatsAndGear(bool isDeathTakingItems) {
             if (i == 8) {
                 AddToInventory(ITEM_AXE_LORD_ARMOR, EQUIP_ARMOR);
             }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // Saturn name code (game_2a.c): "GTI-CLUB" after a game clear
             // starts with 250,000 gold. Compared as two words (saveName is
             // 4-aligned) to fit DRA's pad: "gti-" and "club", little endian.
@@ -685,19 +685,23 @@ static PlayerHud g_PlayerHud;
 
 #if TARGET == TARGET_PSP
 #define RIC_HUD_NUM_SPRITES 10
+#elif defined(MOD_ULTIMATE)
+// (+2: the wide hearts box's piece and its third digit, at the chain's end:
+// src/hud/hud_hearts.c)
+#define RIC_HUD_NUM_SPRITES 11
 #else
 #define RIC_HUD_NUM_SPRITES 9
 #endif
-#if defined(MOD_SATURN_MARIA) && TARGET != TARGET_PSP
+#if defined(MOD_ULTIMATE_MARIA) && TARGET != TARGET_PSP
 // Saturn port: the PSP Maria's two subweapon slots (Circle swaps them). Her
 // HUD has the PSP's extra sprite after the subweapon icon and her overlay
-// draws both icons on them (mods/sotn-ultimate/src/maria_psp/mar2.c, the PSP's
-// func_psp_090E4CD0) through g_ModMar2HudIcons (cd.c resets it).
+// draws both icons on them (mods/sotn-ultimate/src/characters/maria_psp/mar2.c,
+// the PSP's func_psp_090E4CD0) through g_ModMar2HudIcons (cd.c resets it).
 #define MOD_MAR2_HUD() (g_PlayableCharacter == PLAYER_MARIA && MOD_MARIA_PSP())
 Primitive* (*g_ModMar2HudIcons)(Primitive* prim) = NULL;
 #endif
 
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
 static void MarHudInit(void);
 static void MarHudUpdate(void);
 #endif
@@ -706,7 +710,7 @@ void DrawRichterHud(void) {
     s32 i;
     Primitive* prim;
 
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
     // Saturn port: the Saturn's own HUD for Maria (below); the PSP Maria
     // has Richter's, with her icons (g_ModSubwpnIcons)
     if (g_PlayableCharacter == PLAYER_MARIA && !MOD_MARIA_PSP()) {
@@ -725,7 +729,7 @@ void DrawRichterHud(void) {
     g_PlayerHud.unk1C = g_PlayerHud.unk20 =
         g_PlayerHud.unk0C * 100 / g_PlayerHud.unk10;
     g_PlayerHud.unk24 = 0;
-#if defined(MOD_SATURN_MARIA) && TARGET != TARGET_PSP
+#if defined(MOD_ULTIMATE_MARIA) && TARGET != TARGET_PSP
     g_PlayerHud.primIndex1 = AllocPrimitivesReverse(
         PRIM_GT4, RIC_HUD_NUM_SPRITES + (MOD_MAR2_HUD() ? 1 : 0));
 #else
@@ -748,7 +752,7 @@ void DrawRichterHud(void) {
     prim->drawMode = DRAW_ABSPOS;
     prim = prim->next;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // (to y 116: the tube is open down to y 115, its cap at 116)
     SetTexturedPrimRect(prim, 4, 113, 9, 3, 64, 89);
 #else
@@ -799,7 +803,7 @@ void DrawRichterHud(void) {
 
     // Extra HUD sprite on PSP! Should identify what this is.
     // (Maria's second subweapon icon, func_psp_090E4CD0)
-#if TARGET == TARGET_PSP || defined(MOD_SATURN_MARIA)
+#if TARGET == TARGET_PSP || defined(MOD_ULTIMATE_MARIA)
 #if TARGET != TARGET_PSP
     if (MOD_MAR2_HUD())
 #endif
@@ -843,7 +847,7 @@ RicSubwpnIconParams g_ricSubwpnIcons[] = {
     {0x00F, 0x013, 0x008, 0x008, 0x0C0, 0x0D0, 0x01E, 0x163},
     {0x008, 0x00D, 0x018, 0x010, 0x0A8, 0x0D0, 0x01E, 0x17F},
     {0x008, 0x006, 0x018, 0x018, 0x080, 0x0D8, 0x01E, 0x17F}};
-#if defined(MOD_SATURN_MARIA) && TARGET != TARGET_PSP
+#if defined(MOD_ULTIMATE_MARIA) && TARGET != TARGET_PSP
 // Saturn port: the table the HUD draws the subweapon icon from (dra.h)
 RicSubwpnIconParams* g_ModSubwpnIcons = g_ricSubwpnIcons;
 #endif
@@ -1010,8 +1014,8 @@ Primitive* func_psp_090E4CD0(Primitive* prim) {
 }
 #endif
 
-#if defined(MOD_SATURN_MARIA)
-#include "../../mods/sotn-ultimate/src/maria_saturn/5F60C_mod_maria_hud.h"
+#if defined(MOD_ULTIMATE_MARIA)
+#include "../../mods/sotn-ultimate/src/characters/maria_saturn/5F60C_mod_maria_hud.h"
 #endif
 
 void DrawRichterHudSubweapon(void) {
@@ -1024,7 +1028,15 @@ void DrawRichterHudSubweapon(void) {
     RicSubwpnIconParams* ptr;
     s32 temp_subWeapon;
 
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE)
+    // the shown HP never above the limit: a lower one (the Balance switch
+    // to Classic) drew the bar past its tube until it caught up
+    // (2026-12-01; the Saturn Maria's HUD too). It drains from full
+    if (g_PlayerHud.displayHP > g_Status.hpMax) {
+        g_PlayerHud.displayHP = g_Status.hpMax;
+    }
+#endif
+#if defined(MOD_ULTIMATE_MARIA)
     if (g_PlayableCharacter == PLAYER_MARIA && !MOD_MARIA_PSP()) {
         MarHudUpdate();
         return;
@@ -1152,7 +1164,7 @@ void DrawRichterHudSubweapon(void) {
     }
 
     prim = prim->next;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // the HP bar fills its tube: y 24 to 115 (92 rows; retail left the
     // bottom row empty)
     temp_s4 = (g_PlayerHud.displayHP * 0x5C) / g_Status.hpMax;
@@ -1190,6 +1202,11 @@ void DrawRichterHudSubweapon(void) {
     prim->clut = temp_s2;
     prim = prim->next;
 
+#if defined(MOD_ULTIMATE)
+    // the hearts counter: the resident module's (three digits on Ultimate,
+    // mods/sotn-ultimate/src/hud/hud_hearts.c)
+    prim = MOD_RES_HUD_HEARTS(prim, &g_PrimBuf[g_PlayerHud.primIndex1]);
+#else
     prim->u0 = (g_Status.hearts / 10) * 8;
     prim->v0 = 0x60;
     prim->u1 = ((g_Status.hearts / 10) * 8) + 8;
@@ -1222,6 +1239,7 @@ void DrawRichterHudSubweapon(void) {
     prim->clut = altPrim->clut;
     prim->drawMode = altPrim->drawMode;
     prim = prim->next;
+#endif
 
 #if TARGET == TARGET_PSP
 
@@ -1233,7 +1251,7 @@ void DrawRichterHudSubweapon(void) {
 
 #else
     // With no Maria, notice that this is just like func_psp_090E4828
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
     if (MOD_MAR2_HUD()) {
         if (g_ModMar2HudIcons) {
             prim = g_ModMar2HudIcons(prim);
@@ -1251,7 +1269,7 @@ void DrawRichterHudSubweapon(void) {
     } else {
         // Change from "0 is no subweapon" to "0 is first subweapon"
         temp_subWeapon--;
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
         ptr = &g_ModSubwpnIcons[temp_subWeapon];
 #else
         ptr = &g_ricSubwpnIcons[temp_subWeapon];
@@ -1268,7 +1286,7 @@ void DrawRichterHudSubweapon(void) {
 
 #endif
 
-#if defined(MOD_SATURN_MARIA) && TARGET != TARGET_PSP
+#if defined(MOD_ULTIMATE_MARIA) && TARGET != TARGET_PSP
 mod_mar2_hud:
 #endif
     prim = prim->next;
@@ -1343,8 +1361,8 @@ bool StatusPause(s32 arg0) {
 }
 
 // original name: status_disp_init
-#if defined(MOD_SATURN_MARIA)
-#include "../../mods/sotn-ultimate/src/menu/5F60C_mod_hud_swap.h"
+#if defined(MOD_ULTIMATE_MARIA)
+#include "../../mods/sotn-ultimate/src/hud/5F60C_mod_hud_swap.h"
 #endif
 
 void DrawHud(void) {

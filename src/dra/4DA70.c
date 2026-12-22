@@ -91,6 +91,48 @@ s32 func_800EDB58(u8 primType, s32 count) {
     return (s16)primStartIdx;
 }
 
+#if defined(MOD_RES_HI_ADDR)
+// SOTN mod: a loop instead of one call per primitive. The recursion takes
+// 40 bytes of stack per primitive: Frozen Half's death (0x200, RCAT) went
+// ~20 KB deep, through the resident module's high part (MOD_RES_HI_ADDR, up
+// to 0x801FC000, under the stack), and the game froze after the kill (player
+// report, v1.6 beta); the Librarian's shop (0x140) reached its edge. Same
+// result as the original: the first `count` free primitives in index order,
+// chained, each reset; the index of the first, or -1 (none kept) if there
+// are not enough
+s16 AllocPrimitives(u8 primType, s32 count) {
+    s32 i;
+    Primitive* prim;
+    Primitive* prev = NULL;
+    s16 first = -1;
+
+    for (i = 0, prim = &g_PrimBuf[0]; count > 0 && i < MAX_PRIM_ALLOC_COUNT;
+         i++, prim++) {
+        if (prim->type == PRIM_NONE) {
+            DestroyPrimitive(prim);
+            prim->type = primType;
+            prim->next = NULL;
+            if (prev) {
+                prev->next = prim;
+            } else {
+                first = i;
+            }
+            prev = prim;
+            if (--count == 0 && D_800A2438 < i) {
+                D_800A2438 = i;
+            }
+        }
+    }
+    if (count > 0) {
+        for (prim = first < 0 ? NULL : &g_PrimBuf[first]; prim;
+             prim = prim->next) {
+            prim->type = PRIM_NONE;
+        }
+        return -1;
+    }
+    return first;
+}
+#else
 s16 AllocPrimitives(u8 primType, s32 count) {
     s32 i;
     Primitive* prim;
@@ -119,6 +161,7 @@ s16 AllocPrimitives(u8 primType, s32 count) {
     }
     return -1;
 }
+#endif
 
 s16 AllocPrimitivesReverse(u8 type, s32 count) {
     s32 i;

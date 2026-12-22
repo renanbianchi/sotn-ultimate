@@ -113,6 +113,10 @@ var miscEntries = []lbaEntry{
 	{"OFF_BIN_ARC_F2", "BIN/ARC_F2.BIN", lbaOffset},
 	// Saturn port mod: NO3's bank for Richter's / Maria's horse ride (mods/sotn-ultimate/tools/gen_no3_sounds.py)
 	{"OFF_BIN_NO3RIDE", "BIN/NO3RIDE.BIN", lbaOffset},
+	// SOTN Ultimate: the resident module, read at boot (mods/sotn-ultimate/tools/build_resident.sh)
+	{"OFF_BIN_ULTIMATE", "BIN/ULTIMATE.BIN", lbaOffset},
+	// SOTN Ultimate: the Screen "Full" area files (mods/sotn-ultimate/tools/gen_fullscreen_stages.py)
+	{"OFF_BIN_FS", "BIN/FS.BIN", lbaOffset},
 	{"vab0Len", "SD_J010.VB", lbaSize},
 	{"SD_ALK_VH_LEN", "VAB/SD_ALK.VH", lbaSize},
 	{"SD_RIH_VH_LEN", "VAB/SD_RIH.VH", lbaSize},

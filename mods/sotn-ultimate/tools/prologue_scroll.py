@@ -95,7 +95,12 @@ def psp_paragraphs():
 
 
 def jp_paragraphs():
-    return json.load(open(RT_JSON, encoding="utf-8"))["paragraphs"]
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from jp_retrans_wording import RENAME  # (the fork's names)
+    paras = json.load(open(RT_JSON, encoding="utf-8"))["paragraphs"]
+    for a, r in RENAME:
+        paras = [[ln.replace(a, r) for ln in p] for p in paras]
+    return paras
 
 
 def c_bytes(b):
@@ -111,7 +116,7 @@ def generate(off):
          "// JP dub's English retranslation (Gemini, throughhim413, Tom; used with\n"
          "// permission) and the PSP dub's English scroll; byte 0 = the first\n"
          "// line's x, then a retail-format script\n"
-         "#if defined(MOD_SATURN) && VERSION == VER_US\n"
+         "#if defined(MOD_ULTIMATE) && VERSION == VER_US\n"
          "#define MOD_PROLOGUE_SCROLL\n"
          "static const u8 g_ModScrollJp[%d] = {\n%s\n};\n" % (len(jp), c_bytes(jp)))
     if psp:

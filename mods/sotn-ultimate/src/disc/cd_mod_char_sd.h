@@ -7,8 +7,8 @@
 // her two banks laid out as those files are
 // (mods/sotn-ultimate/tools/gen_mar_sounds.py). Also called by their pause
 // menu's Extra settings after a Dub change
-// (mods/sotn-ultimate/src/menu/charmenu.c CharBanks), which links the chain
-// on to the stage's bank: cleared here, at every load
+// (mods/sotn-ultimate/src/pause_menu/charmenu.c CharBanks), which links the
+// chain on to the stage's bank: cleared here, at every load
 void ModCharSdLocs(void) {
     CdFile* sd = &g_LbaSdRihVh;
 #if OFF_BIN_RIH_PSP != 0

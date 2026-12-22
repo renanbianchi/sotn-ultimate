@@ -189,10 +189,14 @@ s32 MemcardReadFile(
 
     sprintf(savePath, "bu%1d%1d:%s", nPort, nCard, name);
     if (nBlock == 0) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // the file list reads up to the status end (ModSaveExtra and the
-        // "SAT4" magic, at 0x554..0x56C): a mod area save names its place
-        nBytes = 0x580;
+        // "SAT4" magic, at 0x554..0x56C: a mod area save names its place)
+        // and on to the Ultimate castle flag (castleFlags[MOD_CF_ULTIMATE],
+        // 0x9C1): the label's colour (ModResFileTag). Read only to 0x580,
+        // that byte was the last loaded game's: every Alucard file gold
+        // after an Ultimate game, white before
+        nBytes = 0xA00;
 #elif REGION == REGION_EU
         // The EU build does not have the animated memcard icons
         nBytes = 0x1B8;
@@ -523,7 +527,7 @@ const char* g_SaveAreaNames[] = {
     "",
 };
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: saves carry this marker (see include/game.h MOD_SAVE_MAGIC)
 static void ModMarkSave(PlayerStatus* status) {
     status->modPadding[0] = MOD_SAVE_MAGIC & 0xFF;
@@ -692,7 +696,7 @@ typedef char ModSaveExtraCheck[sizeof(ModSaveExtra) <= 24 - 4 ? 1 : -1];
 #define MOD_SAVE_ORDER_LEN (HAND_ITEMS_CAP + BODY_ITEMS_CAP)
 typedef char ModSaveOrderCheck
     [MOD_OFFSETOF(PlayerStatus, equipBodyOrder) ==
-             MOD_OFFSETOF(PlayerStatus, equipHandOrder) + HAND_ITEMS_CAP &&
+                 MOD_OFFSETOF(PlayerStatus, equipHandOrder) + HAND_ITEMS_CAP &&
              sizeof(SaveData) + MOD_SAVE_ORDER_LEN <= CARD_BLOCK_SIZE
          ? 1
          : -1];
@@ -750,20 +754,21 @@ static void ModStoreRetailStatus(PlayerStatusRetail* dst) {
     }
     // saveName up to the stored familiars: the same layout in both
     MOD_MEMCPY(dst->saveName, g_Status.saveName,
-           (u8*)&g_Status.statsFamiliars[FAMILIARS_STORED] -
-               (u8*)g_Status.saveName);
+               (u8*)&g_Status.statsFamiliars[FAMILIARS_STORED] -
+                   (u8*)g_Status.saveName);
     for (i = 0; i < 7; i++) {
         if (eq[i] >= (i < 2 ? NUM_HAND_ITEMS : NUM_BODY_ITEMS)) {
             x->equip[i] = eq[i];
             eq[i] = g_ModEmptySlot[i];
         }
     }
-    MOD_MEMCPY(MOD_SAVE_ORDER(dst), g_Status.equipHandOrder, MOD_SAVE_ORDER_LEN);
+    MOD_MEMCPY(
+        MOD_SAVE_ORDER(dst), g_Status.equipHandOrder, MOD_SAVE_ORDER_LEN);
     ModMarkSave((PlayerStatus*)dst);
 }
 #endif
 
-#if defined(MOD_SATURN_ITEMS_TEST)
+#if defined(MOD_ULTIMATE_ITEMS_TEST)
 // Saturn port test aid (off by default, see include/game.h): loading a save
 // adds the new items that already work, so they can be tried before the
 // Saturn stages that hold them are ported.
@@ -816,7 +821,7 @@ static void ModItemsTestGift(PlayerStatus* status) {
 #endif
 #endif
 
-#if defined(MOD_SATURN) && !defined(MOD_SAVE_DRA)
+#if defined(MOD_ULTIMATE) && !defined(MOD_SAVE_DRA)
 // Saturn port: SEL's saves (the ending's, the file menu's) are DRA's
 // StoreSaveData, which writes the retail layout; DRA sets the pointer every
 // frame (at the fixed address SEL's 2C048.c MOD_DUB_STATE uses too)
@@ -952,7 +957,7 @@ void StoreSaveData(SaveData* save, s32 block, s32 cardIcon) {
     dst->info.roomX = g_Tilemap.left;
     dst->info.roomY = g_Tilemap.top;
     dst->info.saveSize = sizeof(SaveData);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (save == (SaveData*)SAVE_DATA_PTR) {
         // the Library demo's snapshot (5087C.c): loaded back by
         // ApplySaveData as it is
@@ -995,7 +1000,7 @@ void StoreSaveData(SaveData* save, s32 block, s32 cardIcon) {
     *dstStatus = g_Status;
 #endif
     *dstNav = g_MenuNavigation;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // the equip menu's Holder row is not a retail slot
     if (dstNav->cursorEquip == MOD_HOLDER_SLOT) {
         dstNav->cursorEquip = 0;
@@ -1031,7 +1036,7 @@ void StoreSaveData(SaveData* save, s32 block, s32 cardIcon) {
 }
 #endif
 
-#if defined(MOD_SATURN) && !defined(MOD_SAVE_DRA)
+#if defined(MOD_ULTIMATE) && !defined(MOD_SAVE_DRA)
 // is o[0..n) a whole sort order (each id below n once)?
 static bool ModIsWholeOrder(const u8* o, s32 n) {
     u8 seen[HAND_ITEMS_CAP];
@@ -1069,6 +1074,32 @@ static void ModLoadSavedOrder(PlayerStatus* status, const u8* o) {
 }
 #endif
 
+#if defined(MOD_ULTIMATE) && !defined(MOD_SAVE_DRA)
+// 1.6 betas up to RC4 could save a hand order holding an id twice and
+// missing another (the resident's Saturn hand order written over an order
+// AddToInventory had moved: resident.c ModHandOrder; player report
+// 2026-12-15, a second Potion): each later copy of an id takes back the
+// lowest missing one, so every item is listed again (and AddToInventory,
+// which looks for the id with no end, finds it)
+static void ModFixHandOrder(u8* o) {
+    s32 i, j, m;
+
+    for (i = 1; i < HAND_ITEMS_CAP; i++) {
+        for (j = 0; j < i && o[j] != o[i]; j++) {
+        }
+        if (j < i) {
+            for (m = 0, j = 0; j < HAND_ITEMS_CAP;) {
+                if (o[j++] == m) {
+                    m++;
+                    j = 0;
+                }
+            }
+            o[i] = m;
+        }
+    }
+}
+#endif
+
 s32 ApplySaveData(SaveData* save) {
     s32 i;
     u32 prevCompletionFlags1;
@@ -1077,7 +1108,7 @@ s32 ApplySaveData(SaveData* save) {
     MenuNavigation* srcNav;
     GameSettings* settings;
     SaveData* savePtr = save;
-#if defined(MOD_SATURN) && !defined(MOD_SAVE_DRA)
+#if defined(MOD_ULTIMATE) && !defined(MOD_SAVE_DRA)
     s32 oldGodspeed;
 #endif
 
@@ -1094,7 +1125,7 @@ s32 ApplySaveData(SaveData* save) {
     g_RoomCount = savePtr->info.nRoomsExplored;
     g_Tilemap.left = savePtr->info.roomX;
     g_Tilemap.top = savePtr->info.roomY;
-#if defined(MOD_SATURN) && !defined(MOD_SAVE_DRA)
+#if defined(MOD_ULTIMATE) && !defined(MOD_SAVE_DRA)
     // the Castle Entrance save room moved from (3,42) to (3,43), behind the
     // Saturn shaft's alcove (mods/sotn-ultimate/tools/gen_mod_rooms.py): move
     // saves made in the old spot (retail, SAT1) with it; in the first visit's
@@ -1111,7 +1142,7 @@ s32 ApplySaveData(SaveData* save) {
 #endif
 
     g_Status = *srcStatus;
-#if defined(MOD_SATURN) && !defined(MOD_SAVE_DRA)
+#if defined(MOD_ULTIMATE) && !defined(MOD_SAVE_DRA)
     // every save older than "SAT3" kept God Speed Shoes in RELIC_JP_0 (the
     // Sprite card's slot); they move to their castle flag byte below
     oldGodspeed = 0;
@@ -1122,6 +1153,7 @@ s32 ApplySaveData(SaveData* save) {
 
         ModConvertRetailStatus(&g_Status);
         ModLoadSavedOrder(&g_Status, MOD_SAVE_ORDER(srcStatus));
+        ModFixHandOrder(g_Status.equipHandOrder);
         for (i = 0; i < LEN(x.hand); i++) {
             g_Status.equipHandCount[NUM_HAND_ITEMS + i] = x.hand[i];
         }
@@ -1156,7 +1188,7 @@ s32 ApplySaveData(SaveData* save) {
             ModConvertRetailStatus(&g_Status);
         }
     }
-#if defined(MOD_SATURN_ITEMS_TEST)
+#if defined(MOD_ULTIMATE_ITEMS_TEST)
     ModItemsTestGift(&g_Status);
 #endif
 #endif
@@ -1173,7 +1205,7 @@ s32 ApplySaveData(SaveData* save) {
     g_Settings = *settings;
     g_Settings.D_8003CB00 |= prevCompletionFlags1;
     g_Settings.D_8003CB04 |= prevCompletionFlags2;
-#if defined(MOD_SATURN) && !defined(MOD_SAVE_DRA)
+#if defined(MOD_ULTIMATE) && !defined(MOD_SAVE_DRA)
     // Richter and Maria have no menu to leave mono (the retail new-game
     // default, kept by saves made before stereo became the default): their
     // saves load in stereo
@@ -1196,7 +1228,7 @@ s32 ApplySaveData(SaveData* save) {
     for (i = 0; i < LEN(g_CastleFlags); i++) {
         g_CastleFlags[i] = savePtr->castleFlags[i];
     }
-#if defined(MOD_SATURN) && !defined(MOD_SAVE_DRA)
+#if defined(MOD_ULTIMATE) && !defined(MOD_SAVE_DRA)
     if (oldGodspeed) {
         // one-time move of God Speed Shoes out of RELIC_JP_0 (see above);
         // the familiar stat bytes next to it were never used by old saves

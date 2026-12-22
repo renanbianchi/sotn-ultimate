@@ -17,8 +17,9 @@
 # food 1.25x wider for its screen (its stretched PSX foods repeat every 5th
 # column), so the new art is narrowed back by dropping every 5th column.
 #
-# Idempotent: rewrites the right half of f_021.png (empty in retail) and
-# truncates the animset back to its 42 retail frames before appending.
+# Idempotent: rewrites the right half of f_021.png and f1_021.png (empty in
+# retail) and truncates the animset back to its 42 retail frames before
+# appending.
 import json
 import os
 import struct
@@ -27,6 +28,7 @@ import zlib
 ROOT = os.path.join(os.path.dirname(__file__), "../../..")
 SAT = os.path.join(ROOT, "disks/saturn")
 PNG = os.path.join(ROOT, "assets/weapon/f_021.png")
+PNG1 = os.path.join(ROOT, "assets/weapon1/f1_021.png")
 ANIM = os.path.join(ROOT, "assets/weapon/w_021_1.animset.json")
 RETAIL_FRAMES = 42
 
@@ -102,69 +104,78 @@ def narrow(rows):
 
 
 # --- graphics: paste into the empty right half of f_021.png -----------------
-png = open(PNG, "rb").read()
-# PNG chunks
-chunks, pos = [], 8
-while pos < len(png):
-    n = struct.unpack(">I", png[pos:pos + 4])[0]
-    chunks.append((png[pos + 4:pos + 8], png[pos + 8:pos + 8 + n]))
-    pos += 12 + n
-ihdr = dict(chunks)[b"IHDR"]
-W, H, depth, ctype = struct.unpack(">IIBB", ihdr[:10])
-assert (W, H, ctype) == (256, 128, 3) and depth in (4, 8), (W, H, depth, ctype)
-raw = zlib.decompress(b"".join(d for t, d in chunks if t == b"IDAT"))
-stride = (W * depth + 7) // 8
-rows = []
-for y in range(H):
-    line = raw[y * (stride + 1):(y + 1) * (stride + 1)]
-    assert line[0] == 0, "only filter 0 rows are supported"
-    data = line[1:]
-    if depth == 8:
-        rows.append(list(data))
-    else:
-        rows.append([v for b in data for v in (b >> 4, b & 15)])
+# (and of WEAPON1's f1_021.png: the right hand's copy of the same graphics,
+# identical in retail)
+def paste(path, verbose):
+    png = open(path, "rb").read()
+    # PNG chunks
+    chunks, pos = [], 8
+    while pos < len(png):
+        n = struct.unpack(">I", png[pos:pos + 4])[0]
+        chunks.append((png[pos + 4:pos + 8], png[pos + 8:pos + 8 + n]))
+        pos += 12 + n
+    ihdr = dict(chunks)[b"IHDR"]
+    W, H, depth, ctype = struct.unpack(">IIBB", ihdr[:10])
+    assert (W, H, ctype) == (256, 128, 3) and depth in (4, 8), (W, H, depth, ctype)
+    raw = zlib.decompress(b"".join(d for t, d in chunks if t == b"IDAT"))
+    stride = (W * depth + 7) // 8
+    rows = []
+    for y in range(H):
+        line = raw[y * (stride + 1):(y + 1) * (stride + 1)]
+        assert line[0] == 0, "only filter 0 rows are supported"
+        data = line[1:]
+        if depth == 8:
+            rows.append(list(data))
+        else:
+            rows.append([v for b in data for v in (b >> 4, b & 15)])
 
-frames = []
-for img, clut, left, name in FOODS:
-    art = narrow(crop(saturn_image(img)))
-    h, w = len(art), len(art[0])
-    assert w <= BOX and h <= BOX, (name, w, h)
-    ox, oy = (BOX - w) // 2, BOX - h  # centred, standing on the box bottom
-    for y in range(BOX):
-        for x in range(BOX):
-            rows[y][left + x] = 0
-    for y in range(h):
-        for x in range(w):
-            rows[oy + y][left + ox + x] = art[y][x]
-    frames.append([{"flags": 0, "x": -BOX // 2, "y": -BOX // 2, "width": BOX,
-                    "height": BOX, "clut": clut, "tileset": 0, "left": left,
-                    "top": 0, "right": left + BOX, "bottom": BOX}])
-    print(f"{name}: Saturn image {img} {len(saturn_image(img)[0])} wide -> {w}x{h}, clut {clut}")
+    frames = []
+    for img, clut, left, name in FOODS:
+        art = narrow(crop(saturn_image(img)))
+        h, w = len(art), len(art[0])
+        assert w <= BOX and h <= BOX, (name, w, h)
+        ox, oy = (BOX - w) // 2, BOX - h  # centred, standing on the box bottom
+        for y in range(BOX):
+            for x in range(BOX):
+                rows[y][left + x] = 0
+        for y in range(h):
+            for x in range(w):
+                rows[oy + y][left + ox + x] = art[y][x]
+        frames.append([{"flags": 0, "x": -BOX // 2, "y": -BOX // 2, "width": BOX,
+                        "height": BOX, "clut": clut, "tileset": 0, "left": left,
+                        "top": 0, "right": left + BOX, "bottom": BOX}])
+        if verbose:
+            print(f"{name}: Saturn image {img} {len(saturn_image(img)[0])} wide -> {w}x{h}, clut {clut}")
 
-out = b""
-for r in rows:
-    if depth == 8:
-        out += b"\x00" + bytes(r)
-    else:
-        out += b"\x00" + bytes((r[i] << 4) | r[i + 1] for i in range(0, W, 2))
-
-
-def chunk(t, d):
-    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    out = b""
+    for r in rows:
+        if depth == 8:
+            out += b"\x00" + bytes(r)
+        else:
+            out += b"\x00" + bytes((r[i] << 4) | r[i + 1] for i in range(0, W, 2))
 
 
-# rewrite only IDAT: every other chunk stays byte-identical (see the note in
-# mods/sotn-ultimate/tools/port_saturn_icons.py)
-new = png[:8]
-idat_done = False
-for t, d in chunks:
-    if t == b"IDAT":
-        if not idat_done:
-            new += chunk(b"IDAT", zlib.compress(out, 9))
-            idat_done = True
-        continue
-    new += chunk(t, d)
-open(PNG, "wb").write(new)
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+
+
+    # rewrite only IDAT: every other chunk stays byte-identical (see the note in
+    # mods/sotn-ultimate/tools/port_saturn_icons.py)
+    new = png[:8]
+    idat_done = False
+    for t, d in chunks:
+        if t == b"IDAT":
+            if not idat_done:
+                new += chunk(b"IDAT", zlib.compress(out, 9))
+                idat_done = True
+            continue
+        new += chunk(t, d)
+    open(path, "wb").write(new)
+    return frames
+
+
+frames = paste(PNG, True)
+paste(PNG1, False)
 
 # --- frames -------------------------------------------------------------------
 anim = json.load(open(ANIM))

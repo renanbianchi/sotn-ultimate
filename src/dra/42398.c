@@ -40,6 +40,9 @@ static s32 g_softResetTimer;
 #endif
 
 void VSyncHandler(void);
+#if defined(MOD_ULTIMATE)
+#include "../../mods/sotn-ultimate/src/resident/42398_mod_resident_load.h"
+#endif
 void SsVabClose(short vab_id);
 
 #if defined(MOD_DRA_STRIP)
@@ -262,7 +265,7 @@ void DebugCaptureVideo(void) {
 // the difference between the bytes the mod adds and the bytes it drops.
 // mods/sotn-ultimate/tools/check_dra_layout.sh prints the value to use after a
 // build.
-#define MOD_DRA_PAD 404
+#define MOD_DRA_PAD 12
 #if MOD_DRA_PAD > 0 // (a 0-size array with an initializer still takes a word)
 const u8 g_ModDraPad[MOD_DRA_PAD] = {1};
 #endif
@@ -272,7 +275,7 @@ const u8 g_ModDraPad[MOD_DRA_PAD] = {1};
 // and HBlank readouts further down, are only called from the HD/PC parts of
 // DebugUpdate and MainGame. The mod drops them on US to make room (see
 // g_ModDraPad and MOD_DATA_PAD).
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 const char* D_800A0144[] = {
     "normal", "dark", "light", "reverse", "pale",
 };
@@ -590,7 +593,7 @@ s32 DebugUpdate(void) {
 #endif
 }
 
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
 void PrintGpuInfo(void) {
     if (!g_DebugEnabled)
         return;
@@ -699,6 +702,17 @@ void SetGPUBuffRGB(u8 arg0) {
 }
 
 void func_800E34DC(s32 arg0) {
+#if defined(MOD_ULTIMATE)
+    // Screen: Full (game_mod.h MOD_FULL_SCREEN; paul_met's Quality Hack):
+    // rows 0-239 drawn, the retail clip is rows 20-226
+    s32 y = MOD_FULL_SCREEN() ? 0 : 0x14;
+    s32 h = y ? 0xCF : 0xF0;
+
+    g_GpuBuffers[0].draw.clip.y = y;
+    g_GpuBuffers[0].draw.clip.h = h;
+    g_GpuBuffers[1].draw.clip.y = arg0 ? y + 0x100 : y;
+    g_GpuBuffers[1].draw.clip.h = h;
+#else
 
     g_GpuBuffers[0].draw.clip.y = 0x0014;
     g_GpuBuffers[0].draw.clip.h = 0x00CF;
@@ -708,6 +722,7 @@ void func_800E34DC(s32 arg0) {
         g_GpuBuffers[1].draw.clip.y = 0x0114;
     }
     g_GpuBuffers[1].draw.clip.h = 0x00CF;
+#endif
     g_GpuBuffers[0].draw.isbg = g_GpuBuffers[1].draw.isbg = 1;
     SetGPUBuffRGBZero();
     g_GpuBuffers[0].draw.dtd = g_GpuBuffers[1].draw.dtd = 0;
@@ -858,6 +873,9 @@ void MainGame(void) {
     } while (CdSearchFile(&fp, "\\SD\\XA_STR1.;1") == 0);
     SetCdPos(CdPosToInt(&fp));
 #endif
+#if defined(MOD_ULTIMATE)
+    ModResidentLoad();
+#endif
     SoundInit();
     while (LoadVabData() < 0)
         ;
@@ -968,6 +986,16 @@ loop_5:
 #endif
         VSync(D_8003C73C);
         GsClearVcount();
+#if defined(MOD_ULTIMATE)
+        // the frame flipped at once, inside the vertical blank: ReadPads
+        // runs the mod's pad-time work (src/input/pad.c: the controller
+        // exchange, rumble over the frame's sounds, subtitles, ...), which
+        // pushed the flip into the picture's top rows: a black line there
+        // with Screen: Full, more with many sounds (player report 2026-12-20,
+        // Mednafen). The pads are still read before the next update
+        PutDrawEnv(&g_CurrentBuffer->draw);
+        PutDispEnv(&g_CurrentBuffer->disp);
+#endif
         LoadPendingGfx();
         ReadPads();
 #if IS_VER_INTL
@@ -1010,8 +1038,10 @@ loop_5:
 #endif
             goto loop_5;
         }
+#if !defined(MOD_ULTIMATE)
         PutDrawEnv(&g_CurrentBuffer->draw);
         PutDispEnv(&g_CurrentBuffer->disp);
+#endif
         DrawOTag(g_CurrentOT);
         func_800EA7CC();
         func_801361F8();

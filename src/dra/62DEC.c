@@ -198,7 +198,13 @@ static Primitive* func_80103148(Primitive* prim, Primitive* basis) {
 static s32 HandleSaveMenu(s32 arg0) {
 #if REGION != REGION_JP
 #define CONFIRM PAD_CROSS
+#if defined(MOD_ULTIMATE)
+// SOTN Ultimate: Circle backs out too, as Triangle (2026-11-23;
+// Circle has no other use in these menus)
+#define EXIT (PAD_TRIANGLE | PAD_CIRCLE)
+#else
 #define EXIT PAD_TRIANGLE
+#endif
 #elif TARGET != TARGET_PSP
 #define CONFIRM (PAD_START | PAD_SQUARE | PAD_CIRCLE)
 #define EXIT PAD_CROSS
@@ -1383,7 +1389,7 @@ void func_80105428(void) {
         func_80103ED4();
     }
     temp_s3 = D_801379C8.vy;
-#if VERSION >= VER_USPROTO && TARGET != TARGET_PSP && !defined(MOD_SATURN)
+#if VERSION >= VER_USPROTO && TARGET != TARGET_PSP && !defined(MOD_ULTIMATE)
     // (Saturn port: no run block in save rooms, as on the Saturn; see
     // func_8010E334, which keeps it for Richter / the Marias' Classic
     // balance)
@@ -1440,7 +1446,7 @@ void func_80105428(void) {
         if (abs(PLAYER.posX.i.hi - 0x80) < 3) {
             PLAYER.posX.i.hi = 0x80;
         }
-#elif defined(MOD_SATURN_MARIA)
+#elif defined(MOD_ULTIMATE_MARIA)
         // Saturn port: Maria's walk steps past 0x7F-0x80 and she paces
         // forever; snap the player like the PSP does (every character, as
         // there). The world position moves along: RunMainEngine only follows

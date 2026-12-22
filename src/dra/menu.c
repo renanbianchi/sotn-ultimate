@@ -50,7 +50,7 @@ static s32 g_ServantPrevious;
 extern s32 g_PrevEquippedWeapons[2];
 
 #if defined(MOD_ULTIMATE_MENU)
-#include "../../mods/sotn-ultimate/src/menu/menu_mod_sysopt.h"
+#include "../../mods/sotn-ultimate/src/pause_menu/menu_mod_sysopt.h"
 #else
 #define MOD_SYSOPT_BOX func_800F5E68
 #define MOD_SYSOPT_INPUT MenuHandleCursorInput
@@ -66,9 +66,9 @@ const char* D_800A2D48[] = {
     "Window color settings",
     "Sound settings",
     "Time from game start",
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the System screen's "Ultimate settings" row 6 (Alucard
-    // games only; mods/sotn-ultimate/src/menu/sysopt.c): its text is in
+    // games only; mods/sotn-ultimate/src/pause_menu/sysopt.c): its text is in
     // that code's header. The unused entry keeps g_MenuStr (SEL's
     // MOD_MENU_STR) where it was (two more went for the teleport
     // MOD_TP_NO3_TO_GDN, src/dra/5087C.c)
@@ -146,7 +146,7 @@ static const char* D_800A2D68[] = {
 };
 #endif
 
-#if defined(MOD_SATURN_ITEMS)
+#if defined(MOD_ULTIMATE_ITEMS)
 #include "../../mods/sotn-ultimate/src/items/menu_mod_equip_rows.h"
 #else
 #define ModEquipRow(slot) (slot)
@@ -280,6 +280,12 @@ void UpdateEquipStatBonuses(void) {
 
     g_Status.statsTotal[1] = g_Status.statsBase[1] + g_Status.statsEquip[1] * 8;
     g_Status.statsTotal[2] = g_Status.statsBase[2] + g_Status.statsEquip[2] * 4;
+#if defined(MOD_ULTIMATE)
+    // Richter / the Marias on Ultimate: their level's (game_mod.h)
+    for (i = 0; i < 4; i++) {
+        g_Status.statsTotal[i] += MOD_LEVEL_STAT();
+    }
+#endif
     for (i = 0; i < 4; i++) {
         if (g_Status.statsTotal[i] < 0) {
             g_Status.statsTotal[i] = 0;
@@ -334,7 +340,7 @@ s32 CalcAttack(u32 equipId, u32 otherEquipId) {
         g_EquipDefs[otherEquipId].itemCategory == ITEM_SHIELD) {
         totalAttack += 5;
     }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn CalcAttack (src/saturn/game_3a.c, table 0x060850EC): the Jewel
     // Sword gains attack from the jewels worn as accessories, Zircon to
     // Diamond, both slots adding up (Saturn balance)
@@ -451,6 +457,9 @@ void CalcDefense(void) {
     if (g_StatBuffTimers[SBT_DEF]) {
         totalDefense += 20;
     }
+#if defined(MOD_ULTIMATE)
+    totalDefense += MOD_LEVEL_DEF(); // (game_mod.h)
+#endif
     if (totalDefense < 0) {
         totalDefense = 0;
     }
@@ -893,7 +902,7 @@ void func_800F6568(MenuContext* ctx) {
     s32 height;
     s32 r;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     height = ctx->cursorH / MOD_MAIN_ROWS();
 #else
     height = ctx->cursorH / 5;
@@ -1193,8 +1202,8 @@ void MenuButtonConfigDraw(MenuContext* ctx) {
 #define XVAR x
 #endif
 
-#if defined(MOD_SATURN)
-    if (MOD_IN_CHAR_MENU()) { // their buttons (src/menu/charmenu.c)
+#if defined(MOD_ULTIMATE)
+    if (MOD_IN_CHAR_MENU()) { // their buttons (src/pause_menu/charmenu.c)
         if (MOD_CHARMENU_OK()) {
             MOD_CHARMENU_BLOB->btnDraw(ctx);
         }
@@ -1202,7 +1211,7 @@ void MenuButtonConfigDraw(MenuContext* ctx) {
     }
 #endif
     for (i = 0, x = startX; i < MOD_BUTTON_ROWS(); i++) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuDrawStr(i == 7 ? MOD_HOLDER_STR : g_MenuStr[i + 22], cursorX,
                     0x30 + i * 16, ctx);
 #else
@@ -1260,7 +1269,7 @@ void MenuSoundConfigDraw(MenuContext* ctx) {
     return;
 #endif
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Richter's / the Marias' Extra settings popup uses this window
     if (MOD_IN_CHAR_MENU() && MOD_CHARMENU_OK() &&
         MOD_CHARMENU_BLOB->popDraw(ctx)) {
@@ -1367,9 +1376,9 @@ void MenuStatChangesDraw(void) {
     }
 }
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 extern s16* D_800D0F68[]; // ANIMSET_DRA(3), the item drops' frames
-#include "../../mods/sotn-ultimate/src/menu/menu_mod_charmenu.h"
+#include "../../mods/sotn-ultimate/src/pause_menu/menu_mod_charmenu.h"
 #endif
 
 void MenuDrawStats(s32 menuDialogue) {
@@ -1380,7 +1389,7 @@ void MenuDrawStats(s32 menuDialogue) {
     s32 phi_a0_5;
 
     ctx = &g_Menus[menuDialogue];
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (MOD_IN_CHAR_MENU()) { // Richter / the Marias (no make_all: Alucard's)
         if (MOD_CHARMENU_OK()) {
             MOD_CHARMENU_BLOB->stats(ctx);
@@ -1447,15 +1456,26 @@ void MenuDrawStats(s32 menuDialogue) {
 
 #if TARGET == TARGET_PSP
         x = 244;
+#elif defined(MOD_ULTIMATE)
+        // SOTN Ultimate: in the right column under Rooms and Kills, on the
+        // Gold row: the main box (seven rows with the Bestiary, moved 8 px
+        // down off the Heart row: y 92-204, x 158-234; src/pause_menu/
+        // exit.c) no longer reaches it
+        x = 240;
 #else
         x = 208;
 #endif
-        MenuDrawStr(g_MenuStr[9], x, 192, ctx);
-        MenuDrawInt(g_Status.timerHours, x + 56, 192, ctx);
-        MenuDrawChar(CH(':'), x + 64, 192, ctx);
-        MenuDrawTime(g_Status.timerMinutes, x + 80, 192, ctx, 2);
-        MenuDrawChar(CH(':'), x + 88, 192, ctx);
-        MenuDrawTime(g_Status.timerSeconds, x + 104, 192, ctx, 2);
+#if defined(MOD_ULTIMATE)
+#define MOD_TIME_Y 200
+#else
+#define MOD_TIME_Y 192
+#endif
+        MenuDrawStr(g_MenuStr[9], x, MOD_TIME_Y, ctx);
+        MenuDrawInt(g_Status.timerHours, x + 56, MOD_TIME_Y, ctx);
+        MenuDrawChar(CH(':'), x + 64, MOD_TIME_Y, ctx);
+        MenuDrawTime(g_Status.timerMinutes, x + 80, MOD_TIME_Y, ctx, 2);
+        MenuDrawChar(CH(':'), x + 88, MOD_TIME_Y, ctx);
+        MenuDrawTime(g_Status.timerSeconds, x + 104, MOD_TIME_Y, ctx, 2);
     }
 
     if (ctx == &g_Menus[MENU_DG_BG]) {
@@ -1491,7 +1511,7 @@ void MenuDrawStats(s32 menuDialogue) {
         x = 32;
         y = 120;
     } else {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuDrawStr(g_MenuNavigation.cursorEquip == MOD_HOLDER_SLOT
                         ? MOD_HOLDER_STR
                         : g_MenuStr[g_MenuNavigation.cursorEquip + 85],
@@ -1640,7 +1660,7 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
     s32 i;
     s32 x, y;
     s32 strId;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     FamiliarStats stats;
 #endif
 
@@ -1651,7 +1671,7 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
 #elif REGION == REGION_JP
     func_800F66BC(D_800A2D68[26], 136, 36, ctx, 1);
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the JP familiars too (their stats are kept elsewhere)
     for (i = 0; i < NUM_FAMILIARS; i++) {
 #else
@@ -1660,7 +1680,7 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
         if (D_801375E0[i] == 0) {
             continue;
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         ModGetFamiliarStats(i, &stats);
 #endif
         x = ((i & 1) * 172) + 48;
@@ -1683,7 +1703,7 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
 #define MOD_FAM_NUM_X 112
 #endif
         MenuDrawStr(g_MenuStr[strId], x + MOD_FAM_LABEL_X, y, ctx);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuDrawInt(stats.level, x + MOD_FAM_NUM_X, y, ctx);
 #else
         MenuDrawInt(g_Status.statsFamiliars[i].level, x + 112, y, ctx);
@@ -1694,7 +1714,7 @@ void MenuFamiliarsDraw(MenuContext* ctx) {
             strId = 44;
         }
         MenuDrawStr(g_MenuStr[strId], x + MOD_FAM_LABEL_X, y + 16, ctx);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuDrawInt(stats.exp % 100, x + MOD_FAM_NUM_X, y + 16, ctx);
 #else
         MenuDrawInt(g_Status.statsFamiliars[i].exp % 100, x + 112, y + 16, ctx);
@@ -1751,10 +1771,16 @@ void MenuSystemDraw(MenuContext* ctx) {
     const int Width = 128;
 #endif
     s32 strIdx;
+#if defined(MOD_ULTIMATE)
+    // a row higher: room for Alucard's 10 rows (the cursor box too:
+    // src/pause_menu/sysopt.c)
+    s32 y = MOD_SYS_Y;
+#else
     s32 y = 0x30;
+#endif
 
-#if defined(MOD_SATURN)
-    if (MOD_IN_CHAR_MENU()) { // their rows (src/menu/charmenu.c)
+#if defined(MOD_ULTIMATE)
+    if (MOD_IN_CHAR_MENU()) { // their rows (src/pause_menu/charmenu.c)
         if (MOD_CHARMENU_OK()) {
             MOD_CHARMENU_BLOB->sysDraw(ctx);
         }
@@ -2255,15 +2281,12 @@ void MenuDraw(void) {
         switch (i) {
         case MENU_DG_MAIN:
             func_800F6568(menu);
-#if defined(MOD_SATURN)
-            if (MOD_IN_CHAR_MENU()) {
-                if (MOD_CHARMENU_OK()) {
-                    MOD_CHARMENU_BLOB->main(menu, x, y);
-                }
-                break;
-            }
-#endif
+#if defined(MOD_ULTIMATE)
+            // the character's rows, then Exit (src/pause_menu/exit.c)
+            MOD_RES->mainDraw(menu, x, y);
+#else
             func_800F8754(menu, x, y);
+#endif
             break;
         case MENU_DG_BG:
             MenuDrawStats(1);
@@ -2289,7 +2312,7 @@ void MenuDraw(void) {
                             30 + ModEquipRow(j + 2) * MOD_EQUIP_PITCH(), menu);
                 LoadEquipIcon(acc->icon, acc->iconPalette, j + 0x12);
             }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // the third hand's row (its icon: slot 0x10 + MOD_HOLDER_SLOT)
             if (ModHolderOn()) {
                 equipIndex = ModHolderItem();
@@ -2326,7 +2349,7 @@ void MenuDraw(void) {
             DrawRelicsMenu(menu);
             break;
         case MENU_DG_SPELLS:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             if (MOD_IN_CHAR_MENU()) { // their Commands
                 if (MOD_CHARMENU_OK()) {
                     MOD_CHARMENU_BLOB->cmdDraw(menu);
@@ -2350,7 +2373,12 @@ void MenuDraw(void) {
             MenuReverseCloakDraw(menu);
             break;
         case MENU_DG_CFG_SOUND:
+#if defined(MOD_ULTIMATE)
+            // (or the Exit row's question: src/pause_menu/exit.c)
+            MOD_RES->exitSound(menu);
+#else
             MOD_SYSOPT_SOUND(menu); // (Saturn port: or the popup)
+#endif
             break;
         case MENU_DG_WINDOW_COLORS:
             MenuWindowColorsDraw(menu);
@@ -2998,7 +3026,7 @@ void CheckWeaponCombo(void) {
     combo |= g_EquipDefs[leftHand].comboMain & g_EquipDefs[rightHand].comboSub;
 
     if (combo != 0) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn port: the special records moved up, and the Saturn's new
         // ones follow them
         for (i = MOD_SPECIAL(0xAA); i < MOD_NUM_EQUIP_DEFS; i++) {
@@ -3136,7 +3164,7 @@ void func_800FAC48(void) {
 void func_800FAC98(void) { func_800F9808(2); }
 
 bool func_800FACB8(void) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (g_pads[0].tapped & PAD_R2) {
         g_MenuNavigation.cursorEquip =
             ModEquipRow(g_MenuNavigation.cursorEquip) + 1;
@@ -3191,7 +3219,7 @@ void func_800FAD34(const char* str, u8 count, u16 equipIcon, u16 palette) {
 void func_800FADC0(void) {
     s32 cursorEquip;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (g_MenuNavigation.cursorEquip == MOD_HOLDER_SLOT) {
         cursorEquip = ModHolderItem();
         func_800FAD34(g_EquipDefs[cursorEquip].description, 1,
@@ -3283,7 +3311,7 @@ EquipMenuHelper g_EquipMenuHelper[] = {
     {EQUIP_CAPE, 2, true},      // CAPE_SLOT
     {EQUIP_ACCESSORY, 3, true}, // ACCESSORY_1_SLOT
     {EQUIP_ACCESSORY, 3, true}, // ACCESSORY_2_SLOT
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     {EQUIP_HAND, 0, false}, // MOD_HOLDER_SLOT
 #endif
 };
@@ -3327,7 +3355,11 @@ s32 D_800A2DEC[] = {
 
 MenuContextInit g_MenuInit[NUM_MENU] = {
 #if REGION != REGION_JP
-    {158, 100, 76, 80, 0x40},  // MENU_DG_MAIN
+#if defined(MOD_ULTIMATE)
+    {158, 92, 76, 96, 0x40}, // MENU_DG_MAIN (a sixth row, Exit)
+#else
+    {158, 100, 76, 80, 0x40}, // MENU_DG_MAIN
+#endif
     {0, 24, 360, 200, 0x10},   // MENU_DG_BG
     {0, 24, 360, 97, 0x20},    // MENU_DG_EQUIP_OVERVIEW
     {0, 120, 360, 74, 0x20},   // MENU_DG_EQUIP_SELECTOR
@@ -3390,7 +3422,13 @@ MenuContextInit g_MenuInit[NUM_MENU] = {
 #if REGION != REGION_JP
 #define PAD_MENU_CONFIRM_ALT (PAD_CROSS)
 #define PAD_MENU_CONFIRM (PAD_MENU_CONFIRM_ALT)
+#if defined(MOD_ULTIMATE)
+// SOTN Ultimate: Circle backs out too, as Triangle (2026-11-23;
+// Circle has no other use in these menus)
+#define PAD_MENU_BACK (PAD_TRIANGLE | PAD_CIRCLE)
+#else
 #define PAD_MENU_BACK (PAD_TRIANGLE)
+#endif
 #define PAD_MENU_SORT (PAD_SQUARE)
 #elif TARGET == TARGET_PSP
 #define PAD_MENU_CONFIRM_ALT (g_ConfirmButton)
@@ -3427,7 +3465,7 @@ s32 func_800FB23C(s32* nav, u8* order, u8* count, u32* selected) {
         *selected = 0;
     }
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     yetAnotherId = 0;
 #endif
     if (D_801375CC == EQUIP_HAND && MOD_HAND_PAIR()) {
@@ -3453,7 +3491,7 @@ s32 func_800FB23C(s32* nav, u8* order, u8* count, u32* selected) {
          g_Player.grabState) &&
         itemId == ITEM_AXE_LORD_ARMOR && D_801375CC == EQUIP_ARMOR &&
         count[itemId] != 0;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // the Saturn (func_060737A0) also refuses the Signed Pencil Board in any
     // hand, both balances; the holder takes only food and medicine
     // (mod_holder.h ModHolderAllows)
@@ -3700,7 +3738,7 @@ block_4:
         func_800EA5E4(0);
         func_800FAC30();
         func_800FB9BC();
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         ModCharMenuInit();
 #endif
         g_PrevEquippedWeapons[LEFT_HAND_SLOT] =
@@ -3737,7 +3775,7 @@ block_4:
         g_IsCloakColorUnlocked =
             g_Status.equipBodyCount[ITEM_JOSEPHS_CLOAK] |
             g_Status.equipment[CAPE_SLOT] == ITEM_JOSEPHS_CLOAK;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (MOD_IN_CHAR_MENU()) { // (Alucard's cape)
             g_IsCloakLiningUnlocked = g_IsCloakColorUnlocked = 0;
         }
@@ -3756,7 +3794,7 @@ block_4:
         g_MenuStep++;
         break;
     case MENU_STEP_OPENING:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // (the music has stopped: the CD is free for their menu's file)
         if (func_80133950() && ModCharMenuLoaded()) {
 #else
@@ -3775,9 +3813,9 @@ block_4:
             func_800F98AC(D_800A2D18, 1);
             func_800F98AC(D_800A2D58, 0x101);
 #elif REGION == REGION_JP
-            func_800F98AC(D_800A2D10, 0);
-            func_800F98AC(D_800A2D14, 0x100);
-            func_800F98AC(D_800A2D18, 1);
+        func_800F98AC(D_800A2D10, 0);
+        func_800F98AC(D_800A2D14, 0x100);
+        func_800F98AC(D_800A2D18, 1);
 #endif
             func_800FABEC(MENU_DG_MAIN);
             func_800FABEC(MENU_DG_BG);
@@ -3800,7 +3838,7 @@ block_4:
         }
         break;
     case MENU_STEP_EXIT_5:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // the stage graphics reload below goes through g_Pix: their menu's
         // code is gone from here on
         MOD_CHARMENU_BLOB->magic = 0;
@@ -3819,7 +3857,7 @@ block_4:
         if (func_800EB720()) {
             break;
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Richter / the Marias: none of Alucard's weapon / familiar reloads
         // (their file is at those addresses)
         if (MOD_IN_CHAR_MENU()) {
@@ -3872,7 +3910,7 @@ block_4:
         if (g_Servant == FAM_ACTIVE_NONE || g_Servant == g_ServantLoaded) {
             if (g_Servant != FAM_ACTIVE_NONE) {
                 if (g_Servant != g_ServantPrevious) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                     ModCountFamiliarSummon();
 #else
                     if (g_Status.statsFamiliars[g_Servant - 1].unk8 < 9999) {
@@ -3909,7 +3947,7 @@ block_4:
         }
         InitializeServant(MENU_SWITCH_SERVANT);
         g_ServantLoaded = g_Servant;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         ModCountFamiliarSummon();
 #else
         if (g_Status.statsFamiliars[g_Servant - 1].unk8 < 9999) {
@@ -3929,15 +3967,15 @@ block_4:
         if (stopMusicFlag == 0) {
             PlaySfx(SET_XA_PLAYBACK);
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (!MOD_IN_CHAR_MENU()) {
 #endif
             CheckWeaponCombo();
             make_all();
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         }
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (g_ModDub.charSwap) {
             ModCharSwap();
         }
@@ -3945,7 +3983,7 @@ block_4:
         D_800973EC = 0;
         func_800FAC30();
         func_800F86E4();
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (!MOD_IN_CHAR_MENU()) // (calls Alucard's weapon at 0x8017A000)
 #endif
             func_8010A234(1);
@@ -3979,13 +4017,13 @@ block_4:
             g_MenuStep = MENU_STEP_EXIT_BEGIN;
             goto block_4;
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         MenuHandleCursorInput(&g_MenuNavigation.cursorMain, MOD_MAIN_ROWS(), 0);
 #else
         MenuHandleCursorInput(&g_MenuNavigation.cursorMain, 5, 0);
 #endif
         if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // Richter / the Marias: Commands, System (the blob's)
             if (MOD_IN_CHAR_MENU()) {
                 if (MOD_CHARMENU_OK()) {
@@ -4022,21 +4060,21 @@ block_4:
                     }
                     break;
 #if TARGET == TARGET_PSP
-            case 5:
-                if (D_8006C378 < 0) {
+                case 5:
+                    if (D_8006C378 < 0) {
+                        break;
+                    }
+                    MenuShow(MENU_PSP_EXTRA_1);
+                    D_psp_091CDD40 = 1;
+                    g_MenuStep = 0x80;
                     break;
-                }
-                MenuShow(MENU_PSP_EXTRA_1);
-                D_psp_091CDD40 = 1;
-                g_MenuStep = 0x80;
-                break;
-            case 6:
-                MenuShow(MENU_PSP_EXTRA_1);
-                D_psp_091CDD40 = 1;
-                g_MenuStep = 0x90;
-                break;
+                case 6:
+                    MenuShow(MENU_PSP_EXTRA_1);
+                    D_psp_091CDD40 = 1;
+                    g_MenuStep = 0x90;
+                    break;
 #endif
-            }
+                }
             if (g_MenuStep == MENU_STEP_OPENED) {
                 PlaySfx(SFX_UI_ERROR);
             } else {
@@ -4107,7 +4145,7 @@ block_4:
         }
         break;
     case MENU_STEP_SYSTEM_INIT:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Alucard's cloak previews, through pointers in his file at
         // 0x8013C200: in Richter's / the Marias' files that is other data
         if (!MOD_IN_CHAR_MENU())
@@ -4117,7 +4155,7 @@ block_4:
         MenuShow(MENU_DG_SETTINGS);
         g_MenuStep++;
     case MENU_STEP_SYSTEM:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (MOD_IN_CHAR_MENU()) { // Button set-up, Window color, Sound
             MOD_CHARMENU_BLOB->sysStep();
             break;
@@ -4150,7 +4188,7 @@ block_4:
         } else if (g_pads[0].tapped & PAD_MENU_CONFIRM) {
             switch (g_MenuNavigation.cursorSettings) {
             case 0:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 // 8 rows (rows end at 0x30 + 8 * 16) with the holder
                 g_Menus[MENU_DG_CFG_BUTTONS].cursorH =
                     g_Menus[MENU_DG_CFG_BUTTONS].unk1.h =
@@ -4200,7 +4238,7 @@ block_4:
         }
         break;
     case MENU_STEP_SYSTEM_BUTTONS:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (MOD_IN_CHAR_MENU()) { // their own buttons
             MOD_CHARMENU_BLOB->btnStep();
             break;
@@ -4241,7 +4279,7 @@ block_4:
                 }
                 ShowText(buttonAssignStr, 2);
 #else
-                func_800F98AC("すべてのボタンを割り当ててください。", 2);
+            func_800F98AC("すべてのボタンを割り当ててください。", 2);
 #endif
                 PlaySfx(SFX_UI_ERROR);
             }
@@ -4332,8 +4370,8 @@ block_4:
         g_Menus[MENU_DG_RELICS].unk16 =
             ((g_MenuNavigation.cursorRelic / 2) * -120) / 14;
 #else
-        g_Menus[MENU_DG_RELICS].unk16 =
-            ((g_MenuNavigation.cursorRelic / 2) * -140) / 15;
+    g_Menus[MENU_DG_RELICS].unk16 =
+        ((g_MenuNavigation.cursorRelic / 2) * -140) / 15;
 #endif
         var_s1 = g_MenuNavigation.cursorRelic;
 #if defined(MOD_GODSPEED)
@@ -4428,7 +4466,7 @@ block_4:
         break;
 
     case MENU_STEP_SPELL_INIT:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (MOD_IN_CHAR_MENU()) { // their Commands (the step stays here)
             MOD_CHARMENU_BLOB->cmdStep();
             break;
@@ -4520,14 +4558,14 @@ block_4:
 #endif
     case MENU_STEP_EQUIP:
         D_80137948 = 0;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (g_MenuNavigation.cursorEquip >= MOD_EQUIP_ROWS()) {
             g_MenuNavigation.cursorEquip = 0; // a holder row from another game
         }
 #endif
         func_800FB0FC();
         var_s1 = g_MenuNavigation.cursorEquip;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         g_MenuNavigation.cursorEquip = ModEquipRow(var_s1);
         MenuHandleCursorInput(
             &g_MenuNavigation.cursorEquip, MOD_EQUIP_ROWS(), 0);
@@ -4561,7 +4599,7 @@ block_4:
         block_191:
             func_800FB0FC();
             if (g_MenuNavigation.cursorEquip < HEAD_SLOT
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 || g_MenuNavigation.cursorEquip == MOD_HOLDER_SLOT
 #endif
             ) {
@@ -4598,7 +4636,7 @@ block_4:
             g_EquipDefs[equipId].icon, g_EquipDefs[equipId].iconPalette);
         func_800FAF44(false);
     case MENU_STEP_EQUIP_HAND:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (g_MenuNavigation.cursorEquip == MOD_HOLDER_SLOT) {
             // the third hand: hand 2 (as the Saturn's D_801375D0), its u8
             // through a u32 for the select

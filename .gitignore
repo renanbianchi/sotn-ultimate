@@ -5,6 +5,7 @@ sotn_calltree.txt
 __pycache__
 .idea/
 .venv/
+.venv
 asm/
 build/
 release/
@@ -63,6 +64,7 @@ src/st/sel/mod_jp_xa.h
 src/st/lib/mod_bestiary.h
 src/dra/mod_psp_xa.h
 src/dra/mod_xa_music.h
+src/st/sel/mod_char_banks.h
 # the builder: its bundle, and pages with a patch in them
 mods/sotn-ultimate/tools/builder/dist/
 mods/sotn-ultimate/tools/builder/web/*.generated.html
@@ -74,10 +76,12 @@ mods/sotn-ultimate/tools/prs_ps1_tiles/*.png
 /mods/sotn-ultimate/include/mod_ptbr_build.h
 /src/st/lib/mod_ptbr_lib.h
 /src/st/lib/mod_ptbr_lib_text.h
-/mods/sotn-ultimate/src/menu/mod_ptbr_sysopt.h
-/mods/sotn-ultimate/src/menu/mod_ptbr_charmenu.h
+/mods/sotn-ultimate/src/pause_menu/mod_ptbr_sysopt.h
+/mods/sotn-ultimate/src/pause_menu/mod_ptbr_charmenu.h
 /mods/sotn-ultimate/include/mod_ptbr_sel.h
 /mods/sotn-ultimate/include/mod_ptbr_names.h
+/mods/sotn-ultimate/include/mod_inv_names.h
+/mods/sotn-ultimate/include/mod_credits.h
 mod_ptbr_script.h
 /config/saturn/weapon/*.ld
 /config/saturn/weapon/*.gen.txt

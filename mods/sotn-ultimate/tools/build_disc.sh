@@ -3,7 +3,7 @@
 # Saturn port mod: build the modded PS1 disc and run every safety check.
 # Copies the result to MOD_OUT (default build/sotn_ultimate.bin).
 set -euo pipefail
-# Go and Rust may live in the user's home; make sure they are on PATH
+# Go and Rust may live in the author's home; make sure they are on PATH
 if [ -f ~/.profile ]; then source ~/.profile; fi
 cd "$(dirname "$0")/../../.."
 OUT=${MOD_OUT:-build/sotn_ultimate.bin}
@@ -43,17 +43,53 @@ quiet() {
 }
 rm -f build/us/cc1_errors.log
 
+# Pre-checks (2026-12-21: an overflow failed builds only after the whole
+# game build). The resident's sizes against the last build's DRA (exit 3: an
+# overflow, stop; anything else: it could not run, the real check later), then
+# DRA alone (ninja's target) and its layout: a pad gone negative stops here.
+# Both see the last build's generated headers: the real checks stay below
+if [ -f build/us/dra.elf ]; then
+    rc=0
+    PRECHECK=1 bash mods/sotn-ultimate/tools/build_resident.sh > build/us/mod_precheck.log 2>&1 || rc=$?
+    if [ "$rc" = 3 ]; then
+        grep "FAIL resident" build/us/mod_precheck.log >&2
+        echo "FAIL: resident pre-check (free space first; full output: build/us/mod_precheck.log)" >&2
+        exit 1
+    elif [ "$rc" = 0 ]; then
+        grep "resident pre-check" build/us/mod_precheck.log
+    else
+        echo "WARN: resident pre-check could not run (build/us/mod_precheck.log)" >&2
+    fi
+    if ninja build/us/dra.elf > build/us/mod_precheck.log 2>&1; then
+        neg=$(bash mods/sotn-ultimate/tools/check_dra_layout.sh 2>&1 |
+            grep -E "MOD_(DATA|DRA)_PAD in [^ ]+ to -[0-9]+" || true)
+        if [ -n "$neg" ]; then
+            echo "$neg" >&2
+            echo "FAIL: DRA pre-check: DRA grew past its pad (free space first)" >&2
+            exit 1
+        fi
+        echo "DRA pre-check: OK"
+    else
+        grep -iE "error|undefined reference" build/us/mod_precheck.log | head -10 >&2 || true
+        echo "WARN: DRA pre-check: DRA alone did not build (build/us/mod_precheck.log); the full build decides" >&2
+    fi
+fi
+
 # DRA and SEL compile against include/lba_us.h (the disc's file sectors),
 # which only make disk regenerates: when a disc file was added or resized,
 # this build used stale sectors, so it starts again once (below make disk)
 LBA_BEFORE=$(sha1sum include/lba_us.h 2>/dev/null || true)
 
 python3 mods/sotn-ultimate/tools/gen_mod_layouts.py
+# the inverted castle's area name banners (from the disc; shared banner font)
+python3 mods/sotn-ultimate/tools/inv_names.py
 # the Cursed Prison's doors in NO4 / NO0 (room table copies, doorway tiles)
 # the generators below read the stages' generated headers (src/st/*/gen):
 # in a clean tree, make them first (build_assets runs again further down)
 [ -f src/st/no4/gen/layers.h ] || make build_assets >/dev/null
 python3 mods/sotn-ultimate/tools/gen_prs_links.py
+# the Castle Keep talks' scripts (the PSP's words, from the player's disc)
+python3 mods/sotn-ultimate/tools/gen_keep_talk.py
 # the Saturn's familiar card placements (NO2, ARE layouts, in place)
 python3 mods/sotn-ultimate/tools/gen_card_layouts.py
 .venv/bin/python mods/sotn-ultimate/tools/gen_mod_rooms.py
@@ -65,10 +101,15 @@ python3 mods/sotn-ultimate/tools/gen_card_layouts.py
 # dub part: gen_psp_sfx.py, below)
 .venv/bin/python mods/sotn-ultimate/tools/gen_no3_horse.py
 .venv/bin/python mods/sotn-ultimate/tools/gen_no3_sounds.py
+# Saturn-only music: build/us/XA_STR1.unpacked (retail + new tracks),
+# mod_xa_music.h; the loop caches' audio, build/us/mod_xa_cache_*.wav (the
+# bank steps below take them: CEN's, the stages', the Entrance's)
+.venv/bin/python mods/sotn-ultimate/tools/gen_saturn_music.py
 # the Saturn's Maria boss fight in CEN (art, tables, scripts):
-# mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h; her sounds in CEN's bank:
+# mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h; her sounds in CEN's bank:
 # build/us/SD_ZKCEN.VH/.VB, src/st/cen/mod_cen_sfx.h (the builder's
-# TypeScript, mods/sotn-ultimate/tools/builder/src/cen_sounds.ts, as gen_cen_sounds.py)
+# TypeScript, mods/sotn-ultimate/tools/builder/src/cen_sounds.ts, as gen_cen_sounds.py),
+# with her fight music's loop cache (docs/sound_banks.md)
 .venv/bin/python mods/sotn-ultimate/tools/gen_cen_maria.py
 $NODE --no-warnings mods/sotn-ultimate/tools/builder/node/cen_sounds.ts cen
 .venv/bin/python mods/sotn-ultimate/tools/port_saturn_icons.py
@@ -79,18 +120,21 @@ python3 mods/sotn-ultimate/tools/gen_saturn_enemies.py
 python3 mods/sotn-ultimate/tools/gen_menu_text.py
 # the Saturn Librarian enemy list: src/st/lib/mod_bestiary.h
 python3 mods/sotn-ultimate/tools/gen_saturn_bestiary.py
-# Saturn-only music: build/us/XA_STR1.unpacked (retail + new tracks),
-# mod_xa_music.h
-.venv/bin/python mods/sotn-ultimate/tools/gen_saturn_music.py
 # the Saturn-only stages' sound banks: the Garden's build/us/SD_ZKTE1.VH/.VB
 # (mod_gdn_sfx.h), the Prison's SD_ZKTE2 (mod_prs_sfx.h), the Hell Garden's /
 # the Soul Prison's SD_ZKTE3 / SD_ZKTE4 (mod_rgdn_sfx.h / mod_rprs_sfx.h).
 # The builder's TypeScript (mods/sotn-ultimate/tools/builder/src/stage_sounds.ts, as
 # gen_gdn / gen_prs / gen_rgdn / gen_rprs_sounds.py)
 $NODE --no-warnings mods/sotn-ultimate/tools/builder/node/stage_sounds.ts
+# Saturn Maria's Entrance music (the Soul Prison's) loop cache in NO3's /
+# NP3's banks: build/us/SD_ZKNO3, NO3RIDE.BIN's first part (in place),
+# build/us/SD_ZKNP3 (gen_psp_sfx.py's dub banks are made from them)
+$NODE --no-warnings mods/sotn-ultimate/tools/builder/node/entrance_cache.ts
 # the castle map blueprint with the Saturn's Garden cells: build/us/F_MAP.BIN
 .venv/bin/python mods/sotn-ultimate/tools/paint_fmap.py disks/us/F_MAP.BIN disks/saturn/SUB_DISP.MAP build/us/F_MAP.BIN >/dev/null
 .venv/bin/python mods/sotn-ultimate/tools/port_saturn_food.py
+# the Saturn Muramasa's wave (weapon 56, Saturn balance: src/weapon/w_056.c)
+.venv/bin/python mods/sotn-ultimate/tools/port_saturn_muramasa.py
 # the New Game character select's portraits: src/st/sel/mod_charsel_gfx.h
 .venv/bin/python mods/sotn-ultimate/tools/gen_title_portraits.py
 # the main menu's Sound mode button: src/st/sel/mod_sel_soundmode_gfx.h
@@ -100,7 +144,7 @@ if [ "${MOD_PTBR:-0}" = 1 ]; then
         --bin build/us/ptbr_sound_btn.bin >/dev/null
 fi
 python3 mods/sotn-ultimate/tools/patch_status_asm.py
-# (the Song Lyrics Card: src/servant/tt_005/sprite.c, MOD_SATURN)
+# (the Song Lyrics Card: src/servant/tt_005/sprite.c, MOD_ULTIMATE)
 make build_assets >/dev/null
 # Richter's Ultimate stairs stances: src/ric/gen/mod_ric_stairs.h, from his
 # own frames in assets/ric (src/ric/pl_main.c RicInit)
@@ -143,6 +187,10 @@ if [ "$MOD_PSP_DUB" = 1 ]; then
 else
     .venv/bin/python mods/sotn-ultimate/tools/gen_psp_sfx.py --off
 fi
+# the character sound banks (mods/sotn-ultimate/docs/sound_banks.md): their
+# variants after BIN/NO3RIDE.BIN's ride parts, the table SEL and the pause menu
+# apply (src/st/sel/mod_char_banks.h)
+$NODE --no-warnings mods/sotn-ultimate/tools/builder/node/char_banks.ts
 # The third dub, "JP" (Player Select Dub row; include/game.h MOD_JP_DUB_ON):
 # Japanese voices with the PSP English script. Voices: build/us/jp_dub/dub.json
 # (the PSP's Japanese files, disks/psp sound/XA; Maria's CEN scene: the
@@ -174,6 +222,8 @@ if [ ! -f "$JP_MAR2/SD_RIH.VB" ]; then
 fi
 python3 mods/sotn-ultimate/tools/gen_mar2_sounds.py "$JP_MAR2" build/us/MARIA2_SD_JP.BIN
 .venv/bin/python mods/sotn-ultimate/tools/gen_cenp_sounds.py --set jp
+# padded to CEN's bank size, as its PSP dub bank (build_cenp.sh)
+$NODE --no-warnings mods/sotn-ultimate/tools/builder/node/cen_sounds.ts cenp-pad jp
 python3 mods/sotn-ultimate/tools/gen_jp_sd.py
 # Pack XA_STR1 (needs the fresh xa_music_config.h): build/us/XA_STR1.unpacked
 # -> build/us/XA_STR1., rewrites the retail and mod XA configs; verifies
@@ -243,14 +293,22 @@ bash mods/sotn-ultimate/tools/build_prs.sh
 bash mods/sotn-ultimate/tools/build_rprs.sh
 # the Hell Garden, the inverted castle's Garden (TE3.BIN / F_TE3.BIN slots)
 bash mods/sotn-ultimate/tools/build_rgdn.sh
+# the Skeleton Leader's boss stage, the Garden's room 2 (TE5.BIN / F_TE5.BIN
+# slots)
+bash mods/sotn-ultimate/tools/build_slb.sh
+# the release builder's copies of the stages' narrowing tables and the
+# Prisons' sprite columns (tools/builder/src/column_tables.ts, numbers only)
+.venv/bin/python mods/sotn-ultimate/tools/builder/gen_column_tables.py
 # Left-hand copies of the weapons the mod changes (WEAPON1.BIN; the decomp
 # links most of WEAPON1 from the retail asm). Weapon 21 throws food; weapon 17 (Pentagram /
 # Bat Pentagram) follows the Balance row. 37 (Jewel / Stone sword: gold),
 # 44 (Heart Refresh: hearts) and 52 (Alucard Shield: its Shield Rod spell
 # spends MP) touch g_Status fields the mod moved by 0x14 (HAND_ITEMS_CAP):
 # the retail left-hand copies would read the old offsets
-# 000 (swords): the Saturn's Terminus Est / Mourneblade subtypes
-bash mods/sotn-ultimate/tools/build_weapon1.sh 021 017 037 044 052 001 004 005 014 031 033 000
+# 000 (swords): the Saturn's Terminus Est / Mourneblade subtypes. 056
+# (Muramasa): the Saturn's wave. 030 (Sword of Dawn), 040-042 (Monster Vials):
+# their summons' hit groups and the vials' creature id (src/weapon/shared.h)
+bash mods/sotn-ultimate/tools/build_weapon1.sh 021 017 037 044 052 001 004 005 014 031 033 000 056 007 030 040 041 042
 python3 mods/sotn-ultimate/tools/check_weapon_hands.py
 # the Saturn's new weapons 60-63: build/us/WEAPON2.BIN
 python3 mods/sotn-ultimate/tools/build_saturn_weapons.py
@@ -287,7 +345,7 @@ $NODE --no-warnings mods/sotn-ultimate/tools/builder/node/mar_sounds.ts --psp bu
 cp build/us/MARIA_SD_PSP.BIN build/us/MARIA_SD_PS1.BIN
 bash mods/sotn-ultimate/tools/build_mar.sh
 # the PSP Maria (Maria "PSP" on the select screen): build/us/MARIA2.BIN
-# (src/maria + mods/sotn-ultimate/src/maria_psp glue) and her PSP voice build/us/MARIA2_SD.BIN
+# (src/maria + mods/sotn-ultimate/src/characters/maria_psp glue) and her PSP voice build/us/MARIA2_SD.BIN
 bash mods/sotn-ultimate/tools/build_mar2.sh
 # MARIA_SD_PS1 + the PSP Maria's PS1-dub bank after it, once build_mar2.sh
 # has made MARIA2_SD.BIN (same layout, 0x42 sectors each;
@@ -306,17 +364,52 @@ cat build/us/MARIA2_SD_PS1.BIN >> build/us/MARIA_SD_PS1.BIN
 bash mods/sotn-ultimate/tools/build_cenp.sh
 # her Saturn HUD art in F_GAME2's empty VRAM: build/us/F_GAME2.BIN
 .venv/bin/python mods/sotn-ultimate/tools/gen_mar_hud.py
+# the minimap's character frames: build/us/F_GAME.BIN, and into F_GAME2.BIN
+.venv/bin/python mods/sotn-ultimate/tools/gen_minimap_frames.py
 .venv/bin/python mods/sotn-ultimate/tools/build_ptbr.py --apply
 # the pause menu System screen's "Ultimate settings" (Alucard games): code
-# after Alucard's sprites in build/us/ARC_F2.BIN (mods/sotn-ultimate/src/menu/sysopt.c),
+# after Alucard's sprites in build/us/ARC_F2.BIN (mods/sotn-ultimate/src/pause_menu/sysopt.c),
 # against DRA's addresses (checked again after make disk below)
 bash mods/sotn-ultimate/tools/build_sysopt.sh
+# the rumble patterns from this disc's sounds (every bank is final here):
+# build/us/mod/resident/rumble_sfx.h, compiled into the resident module
+.venv/bin/python mods/sotn-ultimate/tools/gen_sfx_rumble.py
+# the "Heart maxed" caption from this disc's caption sheet (vessel.c):
+# build/us/mod/resident/heart_maxed.h
+.venv/bin/python mods/sotn-ultimate/tools/gen_heart_maxed.py
+# the resident module (balance tables, Alucard's Ultimate features):
+# build/us/ULTIMATE.BIN, against DRA's addresses (checked again below)
+# the staff roll's additions: build/us/mod/credits/credits.bin and
+# mods/sotn-ultimate/include/mod_credits.h (the resident module reads it)
+python3 mods/sotn-ultimate/tools/gen_credits.py
+# the Screen "Full" code values (paul_met's Quality Hack) resolved against
+# this build's overlays: build/us/mod/resident/fullscreen_patches.h
+python3 mods/sotn-ultimate/tools/gen_fullscreen_patches.py
+# ... and his area tiles in copies of the area files: build/us/FS.BIN
+# (BIN/FS.BIN) and the resident's tables for it (made again below from the
+# final area files)
+python3 mods/sotn-ultimate/tools/gen_fullscreen_stages.py
+# the Japanese dub's area banners (src/banners/): their files from the
+# player's US and Saturn discs, and the resident's table for them
+bash mods/sotn-ultimate/tools/build_jp_banners.sh
+bash mods/sotn-ultimate/tools/build_resident.sh
 # Richter's / the Marias' pause menu drawing (Ultimate balance), read into
-# g_Pix[1] when it opens: after ARC_F2.BIN loaded part (src/menu/charmenu.c)
+# g_Pix[1] when it opens: after ARC_F2.BIN loaded part (src/pause_menu/charmenu.c)
 bash mods/sotn-ultimate/tools/build_charmenu.sh
+# ... and the staff roll's additions after it, code and text (src/credits/
+# credits_roll.c; the resident's credits.c reads it before the ending)
+bash mods/sotn-ultimate/tools/build_credits.sh
+cat build/us/mod/credits/credits.bin >> build/us/ARC_F2.BIN
+# ... and the pause menu Bestiary's screen after that (Gerardo's, ported:
+# src/bestiary/bestiary.c; the resident reads it when the Bestiary opens)
+bash mods/sotn-ultimate/tools/build_bestiary.sh --append
+# ... and the Japanese dub's area banners after it (the resident reads them)
+bash mods/sotn-ultimate/tools/build_jp_banners.sh --append
 # Richter in the coat in the endings: build/us/SELRIC2.BIN (SEL.BIN + the
 # RIC2 art); made again below from the final SEL
 (cd mods/sotn-ultimate/tools && python3 build_selric2.py)
+# the PSP's Maria Tactics demo: build/us/DEMOKEY.BIN slot 26 from the PSP disc
+python3 mods/sotn-ultimate/tools/gen_psp_tactics.py
 quiet make disk
 if [ "$(sha1sum include/lba_us.h)" != "$LBA_BEFORE" ]; then
     if [ -z "${MOD_BUILD_RERUN:-}" ]; then
@@ -348,6 +441,16 @@ echo "$out"
 if echo "$out" | grep -q changed; then
     VERSION=us quiet ./sotn.sh disk
 fi
+# FS.BIN from the final area files (patched above; same layout)
+out=$(python3 mods/sotn-ultimate/tools/gen_fullscreen_stages.py --update)
+echo "$out"
+if echo "$out" | grep -q changed; then
+    VERSION=us quiet ./sotn.sh disk
+fi
+# the per-area Full copies' sectors in the resident's tables vs this image
+# (they are read from the last image when the tables are made: a copy that
+# moved since would load the wrong sectors)
+python3 mods/sotn-ultimate/tools/gen_fullscreen_stages.py --check || exit 1
 # Raw-copied XA sectors keep retail addresses; fix them or music/voices break
 python3 mods/sotn-ultimate/tools/fix_sector_headers.py build/sotn.us.bin
 # cd.c's / SEL's literal sector numbers (not from lba_us.h) vs the image
@@ -380,6 +483,25 @@ while read -r s _ a; do
     fi
 done < build/us/mod/sysopt/syms.txt
 echo "OK   sysopt DRA symbols ($(wc -l < build/us/mod/sysopt/syms.txt)), ARC_F2.BIN $(stat -c %s build/us/ARC_F2.BIN) bytes"
+# the same for the resident module (BIN/ULTIMATE.BIN)
+while read -r s _ a; do
+    a=${a%;}
+    want=$(mipsel-linux-gnu-nm build/us/dra.elf | awk -v s="$s" '$3==s{print "0x" $1}')
+    if [ -z "$want" ]; then
+        want=$(awk -v s="$s" '$1==s{sub(/;/,"",$3); print tolower($3)}' config/symbols.us.txt)
+        a=$(echo "$a" | tr A-F a-f)
+    fi
+    if [ "$want" != "$a" ]; then
+        echo "FAIL resident linked against $s $a (DRA has $want): run build_disc.sh again"
+        exit 1
+    fi
+done < build/us/mod/resident/syms.txt
+# DRA reads it from OFF_BIN_ULTIMATE (0 = not on the list of
+# tools/sotn-assets/mods/lba.go: it would never be loaded)
+if ! grep -qE "^#define OFF_BIN_ULTIMATE 0x[0-9A-F]+" include/lba_us.h; then
+    echo "FAIL resident: OFF_BIN_ULTIMATE is not in include/lba_us.h"; exit 1
+fi
+echo "OK   resident DRA symbols ($(wc -l < build/us/mod/resident/syms.txt)), sector $(grep -oE "OFF_BIN_ULTIMATE 0x[0-9A-F]+" include/lba_us.h | cut -d" " -f2)"
 # the same for the character menu's code (its address is g_Pix + 0x2000)
 while read -r s _ a; do
     a=${a%;}
@@ -399,6 +521,13 @@ if [ "$pix" != "$(cat build/us/mod/charmenu/addr.txt)" ]; then
     exit 1
 fi
 echo "OK   charmenu DRA symbols ($(wc -l < build/us/mod/charmenu/syms.txt))"
+# SEL writes DRA's stage table at a fixed address (src/characters/shared/char_banks.h)
+lba=$(awk '$2 == "g_StagesLba" {print $1}' build/us/dra.map | head -1)
+if [ "$lba" != "0x800a3ad8" ]; then
+    echo "FAIL g_StagesLba is at $lba: set MOD_STAGES_LBA in mods/sotn-ultimate/src/characters/shared/char_banks.h" >&2
+    exit 1
+fi
+echo "OK   g_StagesLba 0x800a3ad8 (the character sound banks)"
 bash mods/sotn-ultimate/tools/check_no_dirt.sh
 python3 mods/sotn-ultimate/tools/check_stage_data.py
 if [ "$MOD_PSP_DUB" = 1 ]; then
@@ -406,6 +535,8 @@ if [ "$MOD_PSP_DUB" = 1 ]; then
 fi
 python3 mods/sotn-ultimate/tools/check_status_shift.py | tail -1
 python3 mods/sotn-ultimate/tools/check_menu_text.py
+# the music's loop banks and the fixes around them
+python3 mods/sotn-ultimate/tools/check_music_loops.py build/sotn.us.bin || exit 1
 # splat's absolute addresses inside moved symbols (stale = broken asm
 # cutscenes; fix: check_abs_syms.py --write, then build again)
 python3 mods/sotn-ultimate/tools/check_abs_syms.py || true

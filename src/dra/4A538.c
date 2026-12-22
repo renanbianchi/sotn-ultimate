@@ -2,7 +2,7 @@
 #include "dra.h"
 #include "dra_bss.h"
 
-#if defined(MOD_SATURN_ITEMS)
+#if defined(MOD_ULTIMATE_ITEMS)
 #include "../../mods/sotn-ultimate/src/items/4A538_mod_rainbow_cape.h"
 #endif
 
@@ -172,7 +172,7 @@ void func_800EA7CC(void) {
             ptr->unk8 = 0;
             break;
         case PAL_UNK_OP3: // palette rotation
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             if (desc == (u_long*)g_ModRainbowCapePal) {
                 ModRainbowCape(clut);
             } else

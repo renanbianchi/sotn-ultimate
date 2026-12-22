@@ -128,7 +128,7 @@ s32 func_8010E334(s32 xStart, s32 xEnd) {
     // Saturn lets Alucard, Maria and Richter run in save rooms (saving starts
     // when the player stands in the range below, not through this flag):
     // Saturn port, but Richter's / the Marias' Classic balance
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (g_PlayableCharacter != PLAYER_ALUCARD && MOD_PS1_BALANCE())
 #endif
         g_Player.runDisable = 1;

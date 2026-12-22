@@ -10,13 +10,45 @@ static u8* g_DemoPtr;
 static s32 g_DemoKeyIdx;
 
 static u8 demo_stages[] = {
-    STAGE_ST0,       STAGE_BO0,      STAGE_BO4,      STAGE_BO1,  STAGE_BO2,
-    STAGE_BO3,       STAGE_NZ0_DEMO, STAGE_BO5,      STAGE_RBO1, STAGE_DRE,
-    STAGE_NZ1_DEMO,  STAGE_RBO0,     STAGE_RBO2,     STAGE_BO7,  STAGE_BO6,
-    STAGE_RBO3,      STAGE_RBO4,     STAGE_LIB_DEMO, STAGE_RBO5, STAGE_RBO7,
-    STAGE_RNZ1_DEMO, STAGE_RBO8,     STAGE_NO0,      STAGE_NO0,  STAGE_NO0,
+    STAGE_ST0,
+    STAGE_BO0,
+    STAGE_BO4,
+    STAGE_BO1,
+    STAGE_BO2,
+    STAGE_BO3,
+    STAGE_NZ0_DEMO,
+    STAGE_BO5,
+    STAGE_RBO1,
+    STAGE_DRE,
+    STAGE_NZ1_DEMO,
+    STAGE_RBO0,
+    STAGE_RBO2,
+    STAGE_BO7,
+    STAGE_BO6,
+    STAGE_RBO3,
+    STAGE_RBO4,
+    STAGE_LIB_DEMO,
+    STAGE_RBO5,
+    STAGE_RBO7,
+    STAGE_RNZ1_DEMO,
+    STAGE_RBO8,
+    STAGE_NO0,
+    STAGE_NO0,
+    STAGE_NO0,
+#if defined(MOD_ULTIMATE)
+    // SOTN Ultimate: slot 26, the PSP's Maria Tactics (its BIN/DEMOKEY.BIN
+    // slot 26, put in ours by gen_psp_tactics.py), in CEN as the PSP's
+    // demo_stages (2026-12-11; the retail slot is filler)
+    STAGE_NO0,
+    STAGE_CEN,
+    STAGE_RCEN,
+    STAGE_RBO6,
+    STAGE_NO0,
+#else
     STAGE_NO0,       STAGE_NO0,      STAGE_RCEN,     STAGE_RBO6, STAGE_NO0,
-    STAGE_NO0,       STAGE_NO0,
+#endif
+    STAGE_NO0,
+    STAGE_NO0,
 };
 
 void DemoGameInit(s32 arg0) {

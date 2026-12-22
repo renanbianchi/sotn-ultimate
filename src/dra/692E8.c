@@ -564,6 +564,16 @@ void func_8010A3F0(void) {
 
     getID = D_8017A000.GetWeaponId;
     id = getID();
+#if defined(MOD_ULTIMATE)
+    // fix (every balance): an empty hand loads no weapon (menu.c
+    // LoadWeaponPrg), so after the Muramasa was unequipped its overlays
+    // still answered 0x38 and Dark Metamorphosis ran on until another
+    // weapon was loaded: the hands must hold it too (two-handed, both
+    // slots; the only weapon 0x38)
+    if (g_Status.equipment[LEFT_HAND_SLOT] != ITEM_MURAMASA) {
+        id = 0;
+    }
+#endif
     if (id == 0x38) {
         getID = D_8017D000.GetWeaponId;
         id = getID();
@@ -647,7 +657,7 @@ void EntityAlucard() {
     // 0x40 just destroys itself), so the mod spawns it only with the PS1
     // balance (Player Select Balance row)
     if (g_unkGraphicsStruct.D_800973FC != 0 && D_80137FB8 == 0
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         && MOD_PS1_BALANCE()
 #endif
     ) {

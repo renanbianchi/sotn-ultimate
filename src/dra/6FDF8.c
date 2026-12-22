@@ -131,7 +131,7 @@ bool func_8010FDF8(s32 branchFlags) {
         g_Player.padPressed & (PAD_SQUARE | PAD_CIRCLE) && func_8010EDB8()) {
         return 1;
     }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn 060A50E0: the third hand on a tap of its button (button config
     // action 8 = virtual PAD_L2), human form on the ground or in the air,
     // also during a hand attack (mods/sotn-ultimate/src/items/mod_holder.h)

@@ -4,7 +4,7 @@
 #include "lba.h"
 #include "mod_xa_music.h" // Saturn port: the Garden's Saturn track
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the gfx/overlay/name strings are only read by the dev-kit
 // ("sim:") loader, which the mod drops (47BB8.c), and by FntPrint, which
 // prints nothing on US: left out for room in DRA. The name field holds the
@@ -40,7 +40,7 @@ Lba g_StagesLba[] = {
     {ST_NZ1_F_BIN_OFF, ST_NZ1_BIN_OFF, ST_NZ1_BIN_LEN, ST_NZ1_VH_OFF, ST_NZ1_VH_LEN, ST_NZ1_VB_LEN, MU_THE_TRAGIC_PRINCE, LBA_NAMES("F_NZ1", "NZ1", "toke", NZ1), 0x2B, 0xFF},
     {ST_WRP_F_BIN_OFF, ST_WRP_BIN_OFF, ST_WRP_BIN_LEN, ST_WRP_VH_OFF, ST_WRP_VH_LEN, ST_WRP_VB_LEN, MU_NO_AUDIO, LBA_NAMES("F_WRP", "WRP", "toke", WRP), 0x2E, 0xFF},
     {ST_NO1_F_BIN_OFF, ST_NO1_BIN_OFF, ST_NO1_BIN_LEN, ST_NO1_VH_OFF, ST_NO1_VH_LEN, ST_NO1_VB_LEN, MU_MARBLE_GALLERY, LBA_NAMES("F_NO1", "NO1", "rou", NO1), 0x11, 0xFF},
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the Cursed Prison in the unused 0x10 slot, built as the
     // unused TE2 files (mods/sotn-ultimate/tools/build_prs.sh). Music: the Saturn's SD26
     // (MU_MOD_CURSED_PRISON); sounds: its own bank in TE2's slot
@@ -49,7 +49,7 @@ Lba g_StagesLba[] = {
 #else
     {ST_NO0_F_BIN_OFF, ST_NO0_BIN_OFF, ST_NO0_BIN_LEN, ST_NO0_VH_OFF, ST_NO0_VH_LEN, ST_NO0_VB_LEN, MU_MARBLE_GALLERY, LBA_NAMES("F_NO0", "NO0", "rou", NO0), 0x11, 0xFF},
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: Underground Garden in the unused 0x11 slot, built as the
     // unused TE1 files (sound bank: mods/sotn-ultimate/tools/gen_gdn_sounds.py), the Saturn's
     // music.
@@ -87,7 +87,7 @@ Lba g_StagesLba[] = {
     {ST_RNZ1_F_BIN_OFF, ST_RNZ1_BIN_OFF, ST_RNZ1_BIN_LEN, ST_RNZ1_VH_OFF, ST_RNZ1_VH_LEN, ST_RNZ1_VB_LEN, MU_FINAL_TOCATTA, LBA_NAMES("F_RNZ1", "RNZ1", "tokex", RNZ1), 0x00, 0xFF},
     {ST_RWRP_F_BIN_OFF, ST_RWRP_BIN_OFF, ST_RWRP_BIN_LEN, ST_RWRP_VH_OFF, ST_RWRP_VH_LEN, ST_RWRP_VB_LEN, MU_NO_AUDIO, LBA_NAMES("F_RWRP", "RWRP", "tokex", RWRP), 0x00, 0xFF},
     {ST_NO1_F_BIN_OFF, ST_NO1_BIN_OFF, ST_NO1_BIN_LEN, ST_NO1_VH_OFF, ST_NO1_VH_LEN, ST_NO1_VB_LEN, MU_FINAL_TOCATTA, LBA_NAMES("F_NO1", "NO1", "rou", NO1), 0x00, 0xFF},
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the inverted castle's Soul Prison (0x30, RSTAGE16) and Hell
     // Garden (0x31, RSTAGE15) in two unused fillers, built as the unused TE4
     // and TE3 files (mods/sotn-ultimate/tools/build_rprs.sh, build_rgdn.sh). Music: the
@@ -125,7 +125,17 @@ Lba g_StagesLba[] = {
     {ST_TE2_F_BIN_OFF, ST_TE2_BIN_OFF, ST_TE2_BIN_LEN, ST_TE2_VH_OFF, ST_TE2_VH_LEN, ST_TE2_VB_LEN, MU_CURSE_ZONE, LBA_NAMES("F_NO0", "TE2", "rou", TE2), 0x7E, 0xFF},
     {ST_TE3_F_BIN_OFF, ST_TE3_BIN_OFF, ST_TE3_BIN_LEN, ST_TE3_VH_OFF, ST_TE3_VH_LEN, ST_TE3_VB_LEN, MU_REQUIEM_FOR_THE_GODS, LBA_NAMES("F_NO0", "TE3", "rou", TE3), 0x7E, 0xFF},
     {ST_TE4_F_BIN_OFF, ST_TE4_BIN_OFF, ST_TE4_BIN_LEN, ST_TE4_VH_OFF, ST_TE4_VH_LEN, ST_TE4_VB_LEN, MU_RAINBOW_CEMETERY, LBA_NAMES("F_NO0", "TE4", "rou", TE4), 0x7E, 0xFF},
+#if defined(MOD_ULTIMATE)
+    // Saturn port: the Skeleton Leader's boss stage (the Underground Garden's
+    // room 2, MOD_STAGE_SLB) in the TE5 slot, built as the unused TE5 files
+    // (mods/sotn-ultimate/tools/build_slb.sh; sound bank: builder/src/
+    // stage_sounds.ts "slb"). Its music: none while the boss lives, as the
+    // retail boss stages' (his fight starts his own), the Garden's once he is
+    // beaten; the Garden sets it before its door (its st_update.c)
+    {ST_TE5_F_BIN_OFF, ST_TE5_BIN_OFF, ST_TE5_BIN_LEN, ST_TE5_VH_OFF, ST_TE5_VH_LEN, ST_TE5_VB_LEN, MU_NO_AUDIO, LBA_NAMES("F_TE5", "TE5", "slb", TE5), 0x7E, 0xFF},
+#else
     {ST_TE2_F_BIN_OFF, ST_TE2_BIN_OFF, ST_TE2_BIN_LEN, ST_TE2_VH_OFF, ST_TE2_VH_LEN, ST_TE2_VB_LEN, MU_LOST_PAINTING, LBA_NAMES("F_NO0", "TE5", "rou", TE2), 0x7E, 0xFF},
+#endif
     {ST_TOP_F_BIN_OFF, ST_TOP_BIN_OFF, ST_TOP_BIN_LEN, ST_TOP_VH_OFF, ST_TOP_VH_LEN, ST_TOP_VB_LEN, MU_NO_AUDIO, LBA_NAMES("F_TOP", "TOP", "top", TOP), 0x2C, 0xFF},
     {ST_TE2_F_BIN_OFF, ST_TE2_BIN_OFF, ST_TE2_BIN_LEN, ST_TE2_VH_OFF, ST_TE2_VH_LEN, ST_TE2_VB_LEN, MU_LOST_PAINTING, LBA_NAMES("F_NO0", "TE2", "rou", TE2), 0x7E, 0xFF},
     {ST_TE2_F_BIN_OFF, ST_TE2_BIN_OFF, ST_TE2_BIN_LEN, ST_TE2_VH_OFF, ST_TE2_VH_LEN, ST_TE2_VB_LEN, MU_LOST_PAINTING, LBA_NAMES("F_NO0", "TE2", "rou", TE2), 0x7E, 0xFF},

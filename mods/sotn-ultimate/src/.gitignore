@@ -39,7 +39,8 @@ garden/*/mod_zone_stream.h
 prison/*/mod_zone_stream.h
 garden/*/mod_specter_tex.h
 prison/*/mod_specter_tex.h
-maria_saturn/mod_maria_boss_data.h
-maria_psp/mar2_items.h
-maria_psp/mod_cenp_sfx.h
+castle/top_mod_keep_talk_data.h
+characters/maria_saturn/mod_maria_boss_data.h
+characters/maria_psp/mar2_items.h
+characters/maria_psp/mod_cenp_sfx.h
 items/weapon/mod/

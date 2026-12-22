@@ -79,7 +79,7 @@ CDFILES = {
     "g_LbaBinMonster": "BIN/MONSTER.BIN",
     "g_LbaBinDemokey": "BIN/DEMOKEY.BIN",
     "g_LbaBinRichter": "BIN/RIC.BIN",
-    "g_LbaBinAlucard": "BIN/ARC_F2.BIN",  # the mod's (cd.c MOD_SATURN: Alucard + sysopt)
+    "g_LbaBinAlucard": "BIN/ARC_F2.BIN",  # the mod's (cd.c MOD_ULTIMATE: Alucard + sysopt)
     "g_LbaOpnWsStr": "OPN_WS.STR",
     "g_LbaBinGo": "BIN/F_GO.BIN",
     "g_LbaBinEnd": "BIN/F_END.BIN",

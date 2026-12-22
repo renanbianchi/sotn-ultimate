@@ -9,7 +9,7 @@ Richter images (richter_sprites[16] and [17], byte-identical to RIC's sprites
 0x120-0x12F). With the Saturn boss (MOD_BOSS_RIC_SATURN) he should keep the
 coat BO6RIC2.BIN gives him in the fight.
 
-Fills g_ModTopRic2 (mods/sotn-ultimate/src/richter_saturn/mod_ric2.h) in build/us/TOP.BIN with RIC2.BIN's
+Fills g_ModTopRic2 (mods/sotn-ultimate/src/characters/richter/mod_ric2.h) in build/us/TOP.BIN with RIC2.BIN's
 sprites 16 and 17 (same sizes, written over the PS1's at run time) and the
 RIC2 palette 0x120 (his own) as TOP clut 0x230 {count, {id, pad, 16 colours}};
 ModTopRic2Apply copies them when the actor starts. Run after build_ric2.py.

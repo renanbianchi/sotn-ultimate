@@ -20,10 +20,10 @@ extern s32 D_psp_091CE570;
 #else
 #define CAN_PAUSE g_PauseAllowed
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 void ModPauseCd(s32 resume);
 #endif
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
 extern s16* D_800D0F68[]; // ANIMSET_DRA(3), the item drops' frames
 #endif
 
@@ -183,7 +183,7 @@ RoomTeleport D_800A245C[] = {
     {240, 132, 0x0000, 0x000D, STAGE_NZ1},
     {1264, 392, 0x0000, 0x0002, STAGE_LIB},
     {16, 132, 0x0000, 0x002D, STAGE_NZ1},
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the Underground Garden's links (Saturn teleports
     // 0x45..0x48, with x scaled from its 320-px screens and room offsets from
     // its 6-byte room records). The Garden->Castle Entrance and warp room
@@ -208,7 +208,7 @@ RoomTeleport D_800A245C[] = {
     // back in the loading room reloads NO3; the way back leads to NP3, as
     // every return to the Entrance)
     /* MOD_TP_NO3_TO_GDN */ {16, 132, 0x0000, STAGE_NO3, MOD_STAGE_GDN},
-#if defined(MOD_SATURN_STAGE_TEST)
+#if defined(MOD_ULTIMATE_STAGE_TEST)
     // Test aid: the dialogue warp chain's own arrivals (ModDlgWarp below),
     // at door positions (checked against the rooms' collision)
     /* MOD_TP_DLG_FERRY1 */ {16, 132, 25 * 8, STAGE_NO4, STAGE_NO4},
@@ -223,7 +223,7 @@ RoomTeleport D_800A245C[] = {
 #endif
 #endif
 };
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // the MOD_TP_* indices in include/game.h must match the table
 typedef char ModTeleportCountCheck[LEN(D_800A245C) == MOD_TP_END ? 1 : -1];
 #endif
@@ -653,7 +653,7 @@ void func_800F14CC(void) {
     }
 }
 
-#if defined(MOD_SATURN_STAGE_TEST)
+#if defined(MOD_ULTIMATE_STAGE_TEST)
 #include "../../mods/sotn-ultimate/src/castle/5087C_mod_test_warp.h"
 #endif
 
@@ -669,7 +669,7 @@ s32 func_800F16D0(void) {
     else if (D_80097C98 == 5)
         return STAGE_TOP;
     else if (D_80097C98 == 6)
-#if defined(MOD_SATURN_STAGE_TEST)
+#if defined(MOD_ULTIMATE_STAGE_TEST)
         // Saturn port test aid, see the Library card: it already set
         // g_StageId to its destination
         return g_StageId;
@@ -868,6 +868,13 @@ void func_800F1B08(s32 tileX, s32 tileY, s32 arg2) {
             }
         }
     }
+#if defined(MOD_ULTIMATE)
+    // SOTN Ultimate: loading rooms and the rooms behind breakable walls in
+    // their own colours (the resident's minimap.c ModResMapCell)
+    if (arg2 == 0) {
+        MOD_RES_MAP_CELL(buffer, tileX, tileY);
+    }
+#endif
     LoadTPage(
         (u_long*)buffer, 0, 0, VramPosX + tileX, VramPosY + tileY * 4, 8, 5);
 }
@@ -959,8 +966,8 @@ void RevealSecretPassageAtPlayerPositionOnMap(s32 castleFlagId) {
                              g_Tilemap.top + (g_PlayerY >> 8), castleFlagId);
 }
 
-#if defined(MOD_SATURN)
-// Saturn port (user, 2026-11-15): the Reverse Caverns' flooded ferryman
+#if defined(MOD_ULTIMATE)
+// Saturn port: the Reverse Caverns' flooded ferryman
 // rooms' ceiling cells, which only the swimming wolf reached (inverted map
 // coordinates; the six repaintMapTilesOnCastleBlueprint makes rooms there)
 static const u8 g_ModRcavCeil[][2] = {
@@ -973,14 +980,14 @@ void func_800F2014(void) {
     s32 tileY;
     s32 subMap;
     s32 idx;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     s32 i, k;
 #endif
 
     if (g_canRevealMap && (g_StageId != STAGE_ST0)) {
         tileX = g_Tilemap.left + (g_PlayerX >> 8);
         tileY = g_Tilemap.top + (g_PlayerY >> 8);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // the cell under the player, then (Reverse Caverns) the cell above
         // him if it is one of those six ceilings
         for (i = 0; i < 2; i++, tileY--) {
@@ -1010,7 +1017,7 @@ void func_800F2014(void) {
                 func_800F1B08(tileX, tileY, 0);
                 RevealSecretPassageOnMap(tileX, tileY, 0xFFFF);
             }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         }
 #endif
     }
@@ -1234,7 +1241,16 @@ void DrawMapCursor(void) {
 
     x += tick;
     y += tick;
+#if defined(MOD_ULTIMATE)
+    // Saturn port: centred on the cell. A cell's inside is 3 px (between its
+    // 1 px walls), so its centre is a pixel's middle; the retail even sizes
+    // (32 - tick * 2, down to 2) sat half a pixel up and left of it, which
+    // shows at the small end of the pulse. Odd sizes from the same corner
+    // end on the cell's 3 x 3 inside (both castles' offsets)
+    cursorSize = 33 - (tick * 2);
+#else
     cursorSize = 32 - (tick * 2);
+#endif
     setSemiTrans(poly, true);
     setShadeTex(poly, false);
     poly->x0 = x;
@@ -1327,13 +1343,24 @@ void func_800F2860(void) {
     }
 }
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 #include "mod_xa_music.h"
 // Saturn port: the stage's music, with the Saturn's character Entrance
 // themes (game.c func_060727DC: the Entrance plays 0x12A for Richter and
 // 0x12C for Maria). The PS1-costume Richter and the PSP Maria play
 // Alucard's Entrance music, as their own versions did.
 u32 ModStageMusic(void) {
+    // fix: the Entrance's outside run plays the wind until the next
+    // room's EntityBackgroundLightning starts the music past x 0x300; its
+    // first frame sets stopMusicFlag (the quiet wind starts the next), so
+    // leaving it on that frame had the room change (MENU_STEP_EXIT_BEGIN)
+    // restart the stage music early. The wind again instead (Richter and
+    // the Marias: no Death scene holds them there)
+    if (g_StageId == STAGE_NO3 &&
+        (u32)(currentMusicId - SE_INTRO_WIND) <
+            SE_INTRO_WIND_QUIET_LOOP_POINT - SE_INTRO_WIND + 1) {
+        return SE_INTRO_WIND;
+    }
     if (g_StageId == STAGE_NO3 || g_StageId == STAGE_NP3) {
         if (MOD_RIC_COSTUME2()) {
             return MU_MOD_RICHTER_ENTRANCE;
@@ -1383,10 +1410,10 @@ void RunMainEngine(void) {
         func_800EAD7C();
         DrawHud();
         func_800F2404(0);
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
         // Saturn port: the item drops' own frames, which the PSP Maria's
         // init swaps for a copy with her subweapon icons
-        // (mods/sotn-ultimate/src/maria_psp/mar2.c)
+        // (mods/sotn-ultimate/src/characters/maria_psp/mar2.c)
         D_800A3B70[3] = D_800D0F68;
 #endif
         if (g_StageId == STAGE_ST0 || g_PlayableCharacter != PLAYER_ALUCARD) {
@@ -1412,7 +1439,7 @@ void RunMainEngine(void) {
         if (D_8003C708.flags & FLAG_UNK_40) {
             LoadGfxAsync(ANIMSET_DRA(4));
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         currentMusicId = ModStageMusic();
 #else
         currentMusicId = g_StagesLba[g_StageId].musicId;
@@ -1621,7 +1648,7 @@ void RunMainEngine(void) {
             g_GameStep = Play_PrepareNextStage;
             return;
         } else if (D_80097C98 == 6) {
-#if defined(MOD_SATURN_STAGE_TEST)
+#if defined(MOD_ULTIMATE_STAGE_TEST)
             // Saturn port test aid: the Library card (warp code 6, see
             // src/dra/7E4BC.c) walks the dialogue scenes instead
             // (ModDlgWarp). As the retail card (which sets 0x22 first)
@@ -1795,10 +1822,10 @@ void RunMainEngine(void) {
             HideMap();
             if ((g_StageId == STAGE_ST0) ||
                 (g_PlayableCharacter != PLAYER_ALUCARD
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                  // Richter / the Marias: Classic, the retail banner (their
                  // menu on a held START, below); Ultimate, their menu at
-                 // once (user, 2026-11-17)
+                 // once
                  && MOD_PS1_BALANCE()
 #endif
                      )) {
@@ -1815,7 +1842,7 @@ void RunMainEngine(void) {
                 PlaySfx(SET_RELEASE_RATE_LOW_22_23);
                 PlaySfx(SET_RELEASE_RATE_LOW_20_21);
                 PlaySfx(SET_PAUSE_SFX_SCRIPTS);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 // Saturn port: the music pauses (src/dra/sound.c)
                 ModPauseCd(0);
 #elif IS_VER_INTL
@@ -1860,7 +1887,7 @@ void RunMainEngine(void) {
             PlaySfx(SET_UNPAUSE_SFX_SCRIPTS);
             PlaySfx(SET_KEY_ON_20_21);
             PlaySfx(SET_KEY_ON_22_23);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             ModPauseCd(1); // Saturn port: the music goes on from there
 #elif IS_VER_INTL
             if (g_StageId == STAGE_ST0) {
@@ -1868,14 +1895,14 @@ void RunMainEngine(void) {
             }
 #endif
         }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Richter / the Marias: START held MOD_PAUSE_HOLD frames, their
-        // menu (the banner goes as when unpaused, the music goes on and the
-        // menu's fade stops it, as Alucard's)
+        // menu (the banner goes as when unpaused; the music, still paused,
+        // is stopped by the menu's opening, as Alucard's)
         else if (MOD_CHAR_MENU() && (g_pads[0].pressed & PAD_START)) {
             if (++g_ModDub.pauseHold >= MOD_PAUSE_HOLD && StatusPause(1)) {
                 D_800974A4 = 0;
-                ModPauseCd(1);
+                ModPauseCd(2);
                 SetFadeMode(FADE_TO_BLACK);
                 g_GameEngineStep = Engine_Menu;
                 g_MenuStep = MENU_STEP_INIT;
@@ -1895,7 +1922,29 @@ void RunMainEngine(void) {
         if (g_canRevealMap) {
             DrawMapCursor();
         }
+#if defined(MOD_ULTIMATE)
+        // SOTN Ultimate: Triangle / Circle close it too, as they back out of
+        // the menus. The buttons held now count as held
+        // by the player (its input, not run while the map was up, compares
+        // with the frame before it opened: the Circle that closed it was an
+        // attack, Triangle a backdash); Alucard's through his button set-up
+        // as 692E8.c reads them, Richter's / the Marias' as ReadPads gave
+        if (g_pads[0].tapped &
+            (PAD_START | PAD_SELECT | PAD_TRIANGLE | PAD_CIRCLE)) {
+            g_Player.padPressed |= g_pads[0].pressed;
+            if (g_PlayableCharacter == PLAYER_ALUCARD) {
+                extern s32 D_800ACE00[];
+                s32 i;
+
+                for (i = 0; i < 8; i++) {
+                    if (g_pads[0].pressed & g_Settings.buttonMask[i]) {
+                        g_Player.padPressed |= D_800ACE00[i];
+                    }
+                }
+            }
+#else
         if (g_pads[0].tapped & (PAD_START | PAD_SELECT)) {
+#endif
             SetFadeMode(FADE_HIDE_MAP);
             D_800974A4 = 0;
             g_GameEngineStep = Engine_Normal;
@@ -1930,7 +1979,7 @@ void RunMainEngine(void) {
                 }
                 break;
             } else if (stopMusicFlag != 0) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 currentMusicId = ModStageMusic();
 #else
                 currentMusicId = g_StagesLba[g_StageId].musicId;
@@ -2112,7 +2161,7 @@ void RunMainEngine(void) {
         break;
     case 0x5:
         if (g_unkGraphicsStruct.unk28 != 0) {
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
             // Saturn port: the Saturn Maria's Byakko / Seiryuu halt the game
             // with 4 (only Richter's prologue uses it too): her code runs on,
             // as at the prologue, so her cast ends the halt
