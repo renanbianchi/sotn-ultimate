@@ -18,9 +18,9 @@ MON2 = os.path.join(BUS, "MONSTER2.BIN")
 BIOS = "/mnt/c/Users/renan/Downloads/games/PS1/SCPH1001.BIN"
 FONT_OFF = 0x30000
 MAGIC = 0x31425450        # "PTB1"
-BLOB_MAX = 0x7800         # InitHeap area 0x801F0000-0x801F7800
+BLOB_MAX = 0x7800         # game_mod.h MOD_LANG_AREA_LEN (0x801F0000-0x801F7800)
 CHUNK = 0x2000            # one demo-key load (4 sectors)
-DEMOKEY = 0x800ACA88
+DEMOKEY = 0x800ACA64
 EMPTY = ("// Written by mods/sotn-ultimate/tools/build_disc.sh: MOD_PTBR=1 builds the PT-BR side\n"
          "// project disc (never a main release / RC); otherwise this stays empty.\n")
 
@@ -224,9 +224,9 @@ def header():
     ptbr_text.lib_header(os.path.join(ROOT, "src/st/lib/mod_ptbr_lib.h"))
     ptbr_text.lib_text_header(os.path.join(ROOT, "src/st/lib/mod_ptbr_lib_text.h"))
     # the Extra settings popup's labels, compiled into ARC_F2.BIN
-    ptbr_text.sysopt_header(os.path.join(ROOT, "mods/sotn-ultimate/src/menu/mod_ptbr_sysopt.h"))
+    ptbr_text.sysopt_header(os.path.join(ROOT, "mods/sotn-ultimate/src/pause_menu/mod_ptbr_sysopt.h"))
     # Richter's / the Marias' pause menu texts, compiled into its blob
-    ptbr_text.charmenu_header(os.path.join(ROOT, "mods/sotn-ultimate/src/menu/mod_ptbr_charmenu.h"))
+    ptbr_text.charmenu_header(os.path.join(ROOT, "mods/sotn-ultimate/src/pause_menu/mod_ptbr_charmenu.h"))
     import ptbr_names
     ptbr_names.header(os.path.join(ROOT, "mods/sotn-ultimate/include/mod_ptbr_names.h"))
 

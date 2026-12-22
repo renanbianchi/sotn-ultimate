@@ -105,11 +105,11 @@ OVERLAYS = {
     "nz0": ("ST/NZ0/NZ0.BIN", "stnz0", [{"yaml": "assets/st/nz0/cutscene_data.yaml"}]),
     "top": ("ST/TOP/TOP.BIN", "sttop", [{"yaml": "assets/st/top/cutscene_data.yaml"}]),
     # C arrays (no jumps): the retail script and the Saturn fight's two
-    # (mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h; CENP.BIN compiles cutscene.c too)
+    # (mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h; CENP.BIN compiles cutscene.c too)
     "cen": ("ST/CEN/CEN.BIN", "stcen", [
         {"yaml": "assets/st/cen/cutscene_data.yaml", "sym": "cutscene_data"},
-        {"c": "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPre"},
-        {"c": "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPost"}]),
+        {"c": "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPre"},
+        {"c": "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h", "sym": "g_MbScriptPost"}]),
     "rcen": ("ST/RCEN/RCEN.BIN", "strcen", [{"yaml": "assets/st/rcen/cutscene_script_psx.yaml",
                                              "split": [0x129]}]),
     "no4": ("ST/NO4/NO4.BIN", "stno4", [
@@ -239,10 +239,14 @@ def rt_items():
     (its boxes become line breaks; wrap() refills them)"""
     if not os.path.exists(RT_JSON):
         return {}
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from jp_retrans_wording import RENAME, DIALOGUE_FIXES  # (the fork's names)
     out = {}
     for k, boxes in json.load(open(RT_JSON, encoding="utf-8"))["lines"].items():
         items = []
         for b in boxes:
+            for a, r in DIALOGUE_FIXES + RENAME:
+                b = b.replace(a, r)
             for n, ln in enumerate(b.split("\n")):
                 if items:
                     items.append(("BR",))
@@ -1209,7 +1213,7 @@ def main():
                 # the retranslation's text: a copy of its own, without the
                 # PSP's added lines (APPEND): the Japanese cast never recorded
                 # them (the PSP's Japanese 380e2 "...Did you not?" is a silent
-                # placeholder; user report 2026-11-16), so the box keeps its
+                # placeholder; player report 2026-11-16), so the box keeps its
                 # Japanese script's text
                 saved = dict(APPEND)
                 APPEND.clear()
@@ -1386,7 +1390,7 @@ def write_spill_headers(spills):
                 s += HDR_FN
         if sp:
             s = s.replace("#define MOD_PSP_SCRIPT\n",
-                          "#if defined(MOD_SATURN) && VERSION == VER_US\n"
+                          "#if defined(MOD_ULTIMATE) && VERSION == VER_US\n"
                           "#define MOD_PSP_SCRIPT\n", 1) + "#endif\n"
         if not os.path.exists(path) or open(path).read() != s:
             open(path, "w").write(s)
