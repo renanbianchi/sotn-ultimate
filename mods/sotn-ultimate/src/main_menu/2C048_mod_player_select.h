@@ -5,9 +5,9 @@
 // slides the chosen frame left and opens a version panel at its right
 // (Up/Down, confirm starts, Triangle goes back to the three characters).
 // Richter: PS1 / Saturn costume (MOD_RIC_COSTUME2), Alucard: boss Richter PS1 /
-// Saturn (MOD_BOSS_RIC_SATURN) and boss Maria Saturn / PSP (MOD_MARIA_BOSS_PSP:
+// Saturn (MOD_BOSS_RIC_SATURN) and boss Maria PSP / Saturn (MOD_MARIA_BOSS_PSP:
 // BIN/CENP.BIN), two rows: Up/Down change the row under the cursor, Left/Right
-// move the cursor between the rows; Maria: Saturn / PSP (MOD_MARIA_PSP:
+// move the cursor between the rows; Maria: PSP / Saturn (MOD_MARIA_PSP:
 // BIN/MARIA2.BIN). The game starts through the same steps as the retail name
 // entry, so Richter mode starts exactly as with the "RICHTER" name, which on a
 // cleared game still skips this screen. Saturn faithful: every character is
@@ -49,7 +49,9 @@ static s32 g_ModStaffRoll;
 // the screen centre; y + 4 for the PS1's 240 lines against 224 (leaving
 // room for the version row under the names).
 #define MOD_CHARSEL_SPACING MOD_CHARSEL_SX(96)
-#define MOD_CHARSEL_CENTRE_X 192
+// the screens' centre: the 384 px picture shows about x -12..375 (a TV's
+// and DuckStation's visible width), so its middle is 182, not 192
+#define MOD_CHARSEL_CENTRE_X 182
 #define MOD_CHARSEL_Y(y) ((y) + 4)
 #define MOD_CHARSEL_CENTRE_Y MOD_CHARSEL_Y(124)
 // the layer's places on the Saturn (it sits 8 px right of the sprites):
@@ -62,9 +64,11 @@ static s32 g_ModStaffRoll;
 #define MOD_CHARSEL_HEADER_Y MOD_CHARSEL_Y(32)
 #define MOD_CHARSEL_HINT_Y MOD_CHARSEL_Y(212)
 // version panel: the chosen frame slides left (MOD_CHARSEL_SLIDE frames),
-// the panel sits at its right, around the portrait's height
+// the panel sits at its right, around the portrait's height. The two
+// together (frame left edge to panel right edge, 38-326) centred on
+// MOD_CHARSEL_CENTRE_X (were 62-350, 24 px right of it)
 #define MOD_CHARSEL_SLIDE 8
-#define MOD_CHARSEL_PANEL_FRAME_X 72
+#define MOD_CHARSEL_PANEL_FRAME_X 38
 
 typedef struct {
     const u16* pix;
@@ -86,20 +90,20 @@ const ModCharsel g_ModCharsel[] MOD_RO = {
      {_S("Boss Richter"), NULL},
      {_S("PS1"), _S("Saturn")},
      _S("Boss Maria"),
-     {_S("Saturn"), _S("PSP")}},
+     {_S("PSP"), _S("Saturn")}},
     {g_ModCharselPix_richter,
      g_ModCharselClut_richter,
      g_ModCharselMap_name_richter,
      PLAYER_RICHTER,
      {_S("Costume"), NULL},
      {_S("PS1"), _S("Saturn")}},
-#if defined(MOD_SATURN_MARIA)
+#if defined(MOD_ULTIMATE_MARIA)
     {g_ModCharselPix_maria,
      g_ModCharselClut_maria,
      g_ModCharselMap_name_maria,
      PLAYER_MARIA,
      {_S("Version"), NULL},
-     {_S("Saturn"), _S("PSP")}},
+     {_S("PSP"), _S("Saturn")}},
 #endif
 };
 // the Saturn's two Japanese lines ("please select a player") in one line
@@ -110,16 +114,25 @@ static s32 g_ModCharselCount;
 static s32 g_ModCharselCursor; // kept between visits, as on the Saturn
 static s32 g_ModCharselShown;  // draw the select while fading out
 static s32 g_ModCharselOpen;   // version panel: 0 closed, 1..SLIDE opening
+// every row starts on its leftmost choice (0; 2026-12-12): boss
+// Richter PS1, Richter's PS1 costume, Maria's PSP version, boss Maria PSP,
+// the PS1 / Classic balance, the PSP dub
 static s32 g_ModCharselOpt[LEN(g_ModCharsel)]; // version per character
-static s32 g_ModCharselOpt2; // Alucard's second row (boss Maria: 1 PSP)
+static s32 g_ModCharselOpt2; // Alucard's second row (boss Maria: 0 PSP)
 static s32 g_ModCharselRow;  // the panel's row under the cursor
-// every panel's row before the dub: the balance (game.h MOD_FLAG_PS1_BALANCE;
-// 0 = Saturn / Ultimate, the default, shown second), shared, kept between
-// visits. Alucard's choices are "PS1" / "Saturn" (as the Boss Richter row);
-// Richter's and the Marias' "Classic" / "Ultimate" (user, 2026-11-17):
-// Classic = the retail rules (no castle access or extra bosses, 50 HP, no
-// stagger cancel, no running in save rooms), the same flag
-static s32 g_ModCharselPs1Bal;
+// every panel's row before the dub: the balance (0 = PS1 / Classic, game.h
+// MOD_FLAG_PS1_BALANCE, the default, shown first; 1 = Saturn / Ultimate),
+// shared, kept between visits. Alucard's choices are "PS1" / "Saturn" (as the
+// Boss Richter row); Richter's and the Marias' "Classic" / "Ultimate": Classic
+// = the retail rules (no castle access or extra bosses, 50 HP, no stagger
+// cancel, no running in save rooms), the same flag
+static s32 g_ModCharselBal;
+// Alucard's third choice, Ultimate (the Saturn balance plus the mod's own
+// features: game_mod.h MOD_ULT_FLAGS), kept between visits; his row shows
+// PS1 / Saturn / Ultimate, its boxes sized to their words
+static s32 g_ModCharselUlt;
+static const char* const g_ModCharselAluBalOpts[3] MOD_RO = {
+    _S("PS1"), _S("Saturn"), _S("Ultimate")};
 static const char* const g_ModCharselBalTitle MOD_RO = _S("Balance");
 static const char* const g_ModCharselBalOpts[2] MOD_RO = {
     _S("Classic"), _S("Ultimate")};
@@ -147,6 +160,9 @@ static const char* const g_ModCharselMarDubOpts[2] MOD_RO = {
 #include "../../../../src/st/sel/mod_jp_xa.h"
 #include "../../../../src/st/sel/mod_jp_sfx.h"
 #define MOD_DUB_STATE ((ModDubState*)0x8013644C)
+// the character sound banks, set every frame SEL's menu runs too
+// (src/st/sel/select.c, by ModJpDubCopy)
+#include "../characters/shared/char_banks.h"
 static const ModJpDubTable g_ModJpDubTable MOD_RO = {
     MOD_JP_XA_COUNT ? MOD_JP_MAGIC : 0, MOD_JP_XA_BASE, MOD_JP_SFX_PAIRS,
     MOD_JP_XA_BITS, MOD_JP_XA_WORDS};
@@ -155,9 +171,9 @@ static const ModJpDubTable g_ModJpDubTable MOD_RO = {
 // entries pointed at them. Strings that follow the Dub row: their DRA address
 // (through g_api's tables; g_MenuStr at its address in DRA, checked by
 // mods/sotn-ultimate/tools/check_menu_text.py) and both versions, for src/dra/
-// game_handlers.c ModApplyDubText.
+// pause_menu/dub_text.c ModDubTextApply (the resident).
 #include "../../../../src/st/sel/mod_dub_text.h"
-#if defined(MOD_SATURN_STAGE_TEST)
+#if defined(MOD_ULTIMATE_STAGE_TEST)
 // test builds (dialogue warp chain): its teleports and stop table add 0x2C
 // bytes of DRA data before g_MenuStr
 #define MOD_MENU_STR ((u8*)0x800A83B8)
@@ -544,8 +560,8 @@ static s32 ModCharselFrameX(s32 i) {
 // dimmed but readable.
 #define MOD_CHARSEL_BOX_TPAGE 0x0D
 #define MOD_CHARSEL_BOX_V 120
-#define MOD_CHARSEL_BOX_HALF 91 // the panel is twice this wide
-#define MOD_CHARSEL_PANEL_X 178
+#define MOD_CHARSEL_BOX_HALF 91  // the panel is twice this wide
+#define MOD_CHARSEL_PANEL_X 144  // (MOD_CHARSEL_PANEL_FRAME_X's note)
 #define MOD_CHARSEL_PANEL_CY 139 // the panel's vertical centre
 #define MOD_CHARSEL_ROW_H 41
 #define MOD_CHARSEL_ROW_H4 35 // four rows (Alucard): 9 px gaps, see below
@@ -664,9 +680,18 @@ static void ModCharselDrawRow(const char* title, const char* const* opts,
     p = ModPulse();
     w = nopts > 2 ? 40 : 66; // (66: "Ultimate" is 64 px)
     y += g_ModCharselBoxDy;
-    for (i = 0; i < nopts; i++) {
+    // Alucard's balance: three boxes sized to their words, from the
+    // title's left edge (the full "Ultimate" fits the panel)
+    x = opts == g_ModCharselAluBalOpts ? MOD_CHARSEL_TITLE_X
+                                       : MOD_CHARSEL_TAG_X;
+    for (i = 0; i < nopts; i++, x += w + (nopts == 3 && w != 40 ? 3 : 6)) {
         s = (const u8*)opts[i];
-        x = MOD_CHARSEL_TAG_X + i * (w + 6);
+        if (opts == g_ModCharselAluBalOpts) {
+            w = ModCharselLen(s) + 2;
+            if (w < 28) {
+                w = 28;
+            }
+        }
         if (i != opt) {
             c = state == 2 ? 0x48 : state ? 0x70 : 0x58;
             ModCharselTag(
@@ -716,11 +741,17 @@ static void ModCharselDrawPanel(s32 id) {
         ModCharselDrawRow(g_ModCharsel[id].title2, g_ModCharsel[id].opts2, 2,
                           g_ModCharselOpt2, y + r, ModCharselRowState(1));
     }
-    // the balance (Alucard: PS1 / Saturn; the others: Classic / Ultimate)
-    ModCharselDrawRow(
-        g_ModCharselBalTitle,
-        n == 4 ? g_ModCharsel[0].opts : g_ModCharselBalOpts, 2,
-        !g_ModCharselPs1Bal, y + (n - 2) * r, ModCharselRowState(n - 2));
+    // the balance (Alucard: PS1 / Saturn / Ultimate; the others: Classic /
+    // Ultimate)
+    if (n == 4) {
+        ModCharselDrawRow(g_ModCharselBalTitle, g_ModCharselAluBalOpts, 3,
+                          g_ModCharselBal ? 1 + g_ModCharselUlt : 0,
+                          y + (n - 2) * r, ModCharselRowState(n - 2));
+    } else {
+        ModCharselDrawRow(
+            g_ModCharselBalTitle, g_ModCharselBalOpts, 2, g_ModCharselBal,
+            y + (n - 2) * r, ModCharselRowState(n - 2));
+    }
     if (MOD_CHARSEL_NO_PS1_DUB(id)) {
         ModCharselDrawRow(
             g_ModCharselDubTitle, g_ModCharselMarDubOpts, 2,
@@ -839,9 +870,18 @@ static void ModCharselUpdate(void) {
                                        ? 1
                                        : MOD_CHARSEL_DUBS - 1;
                 g_ModCharselDub %= MOD_CHARSEL_DUBS;
+            } else if (g_ModCharselRow == MOD_CHARSEL_ROWS(id) - 2 &&
+                       MOD_CHARSEL_ROWS(id) == 4) {
+                // Alucard's balance: PS1, Saturn, Ultimate (as the dub's)
+                opt = g_ModCharselBal ? 1 + g_ModCharselUlt : 0;
+                opt = (opt +
+                       ((g_pads[0].tapped & (PAD_RIGHT | PAD_DOWN)) ? 1 : 2)) %
+                      3;
+                g_ModCharselBal = opt != 0;
+                g_ModCharselUlt = opt == 2;
             } else if (g_ModCharselRow == MOD_CHARSEL_ROWS(id) - 2) {
                 // the balance
-                g_ModCharselPs1Bal ^= 1;
+                g_ModCharselBal ^= 1;
             } else if (g_ModCharselRow) {
                 g_ModCharselOpt2 ^= 1;
             } else {
@@ -863,19 +903,30 @@ static void ModCharselUpdate(void) {
                 g_Status.D_80097C40 = opt ? MOD_RIC_COSTUME2_MAGIC : 0;
             } else if (g_PlayableCharacter == PLAYER_ALUCARD) {
                 MOD_STATUS_FLAGS = opt ? MOD_FLAG_BOSS_RIC_SATURN : 0;
-                if (g_ModCharselOpt2) {
+                if (!g_ModCharselOpt2) { // (0: the PSP, shown first)
                     MOD_STATUS_FLAGS |= MOD_FLAG_MARIA_BOSS_PSP;
                 }
             } else {
-                MOD_STATUS_FLAGS = opt ? MOD_FLAG_MARIA_PSP : 0;
+                MOD_STATUS_FLAGS = opt ? 0 : MOD_FLAG_MARIA_PSP; // (0: PSP)
                 // the PSP Maria's other subweapon slot
-                // (mods/sotn-ultimate/src/maria_psp/ mar2.c; 0 = her Doll),
-                // maybe left by an earlier game
+                // (mods/sotn-ultimate/src/characters/maria_psp/ mar2.c; 0 = her
+                // Doll), maybe left by an earlier game
                 g_Status.D_80097C40 = 0;
             }
-            if (g_ModCharselPs1Bal) { // (every character: Classic = PS1)
+            if (!g_ModCharselBal) { // (every character: Classic = PS1)
                 MOD_STATUS_FLAGS |= MOD_FLAG_PS1_BALANCE;
             }
+            // the Ultimate bytes (the new game's wipe keeps them): Alucard's
+            // Ultimate as chosen, every other field its default
+            MOD_ULT_FLAGS = g_PlayableCharacter == PLAYER_ALUCARD &&
+                                    g_ModCharselBal && g_ModCharselUlt
+                                ? MOD_ULT_ON
+                                : 0;
+            // bytes 2 and 3 in one store (0x2FA, even): byte 3's Screen
+            // follows the new game's balance until chosen; it kept the
+            // last game's, Full on a Classic Richter or Maria (tester
+            // report 2026-12-18; SEL has no room for a second store)
+            *(u16*)&MOD_ULT_FLAGS2 = 0;
             if (g_ModCharselDub == 1 && !MOD_CHARSEL_NO_PS1_DUB(id)) {
                 MOD_STATUS_FLAGS |= MOD_FLAG_PS1_DUB;
             } else if (g_ModCharselDub == 2) {
@@ -934,69 +985,21 @@ static void ModCharselUpdate(void) {
 // Up/Down pick (Left/Right: a page, L1/R1: 10 tracks), X plays the track or
 // stops the one playing, Triangle goes back to the menu (and its music).
 #include "../../../../src/dra/mod_xa_music.h"
-typedef struct {
-    const char* name;
-    u16 id;
-} ModSoundTrack;
 // MU_NOCTURNE plays the PSP's English recording with the PSP dub and the
 // PS1's Japanese one otherwise (src/dra/sound.c ModXaConfig, which reads the
 // dub bits when the track starts): the menu clears them (English), and this
-// id sets the PS1 dub bit while it plays
-#define MOD_SOUND_NOCTURNE_JP (MU_NOCTURNE | 0x8000)
-static const ModSoundTrack g_ModSoundTracks[] MOD_RO = {
-    {_S("Metamorphosis"), MU_METAMORPHOSIS},                   // SD2E
-    {_S("Prologue"), MU_PROLOGUE},                             // SD19
-    {_S("Dance of Illusions"), MU_DANCE_OF_ILLUSIONS},         // SD18
-    {_S("Moonlight Nocturne"), MU_MOONLIGHT_NOCTURNE},         // SD2F
-    {_S("Prayer"), MU_PRAYER},                                 // SD15
-    {_S("Dracula's Castle"), MU_DRACULAS_CASTLE},              // SD0A
-    {_S("Dance of Gold"), MU_DANCE_OF_GOLD},                   // SD04
-    {_S("Marble Gallery"), MU_MARBLE_GALLERY},                 // SD09
-    {_S("Tower of Mist"), MU_TOWER_OF_MIST},                   // SD0C
-    {_S("Nocturne"), MU_NOCTURNE},                             // SD20 (PSP)
-    {_S("Nocturne (JP)"), MOD_SOUND_NOCTURNE_JP},              // SD20
-    {_S("Wood Carving Partita"), MU_WOOD_CARVING_PARTITA},     // SD06
-    {_S("Door of Holy Spirits"), MU_DOOR_OF_HOLY_SPIRITS},     // SD11
-    {_S("Festival of Servants"), MU_FESTIVAL_OF_SERVANTS},     // SD0F
-    {_S("Land of Benediction"), MU_LAND_OF_BENEDICTION},       // SD1F
-    {_S("Requiem for the Gods"), MU_REQUIEM_FOR_THE_GODS},     // SD01
-    {_S("Crystal Teardrops"), MU_CRYSTAL_TEARDROPS},           // SD07
-    {_S("Abandoned Pit"), MU_ABANDONED_PIT},                   // SD03
-    {_S("Rainbow Cemetery"), MU_RAINBOW_CEMETERY},             // SD05
-    {_S("Silence"), MU_SILENCE},                               // SD1E
-    {_S("Lost Painting"), MU_LOST_PAINTING},                   // SD10
-    {_S("Dance of Pales"), MU_DANCE_OF_PALES},                 // SD02
-    {_S("Curse Zone"), MU_CURSE_ZONE},                         // SD12
-    {_S("Enchanted Banquet"), MU_ENCHANTED_BANQUET},           // SD1A
-    {_S("Wandering Ghosts"), MU_WANDERING_GHOSTS},             // SD0D
-    {_S("The Tragic Prince"), MU_THE_TRAGIC_PRINCE},           // SD0B
-    {_S("The Door to the Abyss"), MU_THE_DOOR_TO_THE_ABYSS},   // SD0E
-    {_S("Heavenly Doorway"), MU_HEAVENLY_DOORWAY},             // SD08
-    {_S("Death Ballad"), MU_DEATH_BALLAD},                     // SD14
-    {_S("Blood Relations"), MU_BLOOD_RELATIONS},               // SD16
-    {_S("Metamorphosis II"), MU_METAMORPHOSIS_II},             // SD30
-    {_S("Final Toccata"), MU_FINAL_TOCATTA},                   // SD17
-    {_S("Black Banquet"), MU_BLACK_BANQUET},                   // SD13
-    {_S("Metamorphosis III"), MU_METAMORPHOSIS_III},           // SD31
-    {_S("The Old Librarian"), MU_MOD_OLD_LIBRARIAN},           // SD24
-    {_S("Chaconne C Moll"), MU_MOD_SOUND_2D},                  // SD2D
-    {_S("Vampire Killer Remix 1"), MU_MOD_UNDERGROUND_GARDEN}, // SD25
-    {_S("Vampire Killer Remix 2"), MU_MOD_SOUL_PRISON},        // SD2C
-    {_S("Beginning Remix 1"), MU_MOD_HELL_GARDEN},             // SD29
-    {_S("Beginning Remix 2"), MU_MOD_SOUND_28},                // SD28
-    {_S("Bloody Tears Remix 1"), MU_MOD_RICHTER_ENTRANCE},     // SD2A
-    {_S("Bloody Tears Remix 2"), MU_MOD_SKELETON_LEADER},      // SD2B
-    {_S("Guardian"), MU_MOD_MARIA_BOSS},                       // SD23
-    {_S("I Am the Wind"), MU_STAFF_CREDITS},                   // SD1D
-};
+// id sets the JP dub bit while it plays
+// the list itself: the resident module (mods/sotn-ultimate/src/resident/
+// sound_tracks.c; SEL has no room)
+#define g_ModSoundTracks (MOD_RES->soundTracks)
 const char g_ModSoundText[] MOD_RO = _S("Now playing");
 const char g_ModSoundHint[] MOD_RO = _S("Play/Stop");
 const char g_ModSoundBack[] MOD_RO = _S("Back");
-#define MOD_SOUND_N LEN(g_ModSoundTracks)
+#define MOD_SOUND_N MOD_SOUND_TRACKS
 #define MOD_SOUND_ROWS 11
 #define MOD_SOUND_JUMP 10 // L1 / R1: 10 tracks back / forward
 // the list in the Player Select's framed panel (ModPanelFrame), screen wide
-#define MOD_SOUND_PANEL_X 24
+#define MOD_SOUND_PANEL_X (MOD_CHARSEL_CENTRE_X - MOD_SOUND_PANEL_HALF)
 #define MOD_SOUND_PANEL_Y 8
 #define MOD_SOUND_PANEL_HALF 168
 #define MOD_SOUND_PANEL_H 202
@@ -1028,7 +1031,7 @@ static void ModSoundStart(s32 k) {
 
     MOD_STATUS_FLAGS &= ~(MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB);
     if (id == MOD_SOUND_NOCTURNE_JP) {
-        MOD_STATUS_FLAGS |= MOD_FLAG_PS1_DUB;
+        MOD_STATUS_FLAGS |= MOD_FLAG_JP_DUB;
     }
     // sound.c fades out the one playing first
     g_api.PlaySfx(id & 0x7FFF);
@@ -1202,4 +1205,15 @@ static void ModSoundUpdate(void) {
         return;
     }
     ModSoundDraw();
+}
+
+// SEL's movies' controller read (stream.c's PlayMovie calls this for
+// PadRead): the BIOS's value with the module's own read of controller 1
+// (pad.c ModMoviePad), so Start / Cross skip the Konami logo in analog mode
+// too (player report 2026-12-21: auto-analog made that the default)
+u_long ModSelMoviePad(int id) {
+    u_long bios = PadRead(id);
+    return MOD_RES->magic == MOD_RES_MAGIC && MOD_RES->moviePad
+               ? MOD_RES->moviePad(bios)
+               : bios;
 }

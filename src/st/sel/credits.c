@@ -181,6 +181,11 @@ s32 EntityCutsceneCredits(Entity* entity) {
         }
         nextChar = 0;
         glyphIndex = 0;
+#if defined(MOD_ULTIMATE)
+        // the staff roll's additions (src/credits/credits.c)
+        MOD_RES_CREDITS(
+            MOD_CREDITS_OP_CHAIN, &g_Dialogue.scriptCur, cutscene_credits);
+#endif
         nextChar = *g_Dialogue.scriptCur++;
         bitDepth = 0;
 

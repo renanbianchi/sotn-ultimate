@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "game.h"
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: SEL links its own copy of DRA's config tables (equipment,
 // relics, spells, enemies...), but no SEL code or data refers to them. The
 // mod keeps their data bytes (the retail ones, so SEL's data section and

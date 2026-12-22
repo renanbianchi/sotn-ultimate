@@ -2,11 +2,16 @@
 // Saturn port mod: the pause menu System screen's "Extra settings" row
 // (Alucard games). X opens a popup to its right, in the retail Sound box's
 // window (MENU_DG_CFG_SOUND, resized while it is ours), with the Player
-// Select's four Alucard options (Boss Richter, Boss Maria, Balance, Dub):
-// Up / Down pick one, Left / Right (or X) change it (the flags byte,
-// include/game.h MOD_STATUS_FLAGS), Triangle / Circle close it. A boss
-// option is greyed and locked while that boss is alive. While the box is up
-// (opening, open, closing) it owns the pad: the System list sees no input.
+// Select's four Alucard options (Boss Richter, Boss Maria, Balance, Dub),
+// Rumble (when the resident module reads the pad: MOD_RES_HAS_PAD) and the
+// Ultimate balance's Minimap: Up / Down pick one, Left / Right (or
+// X) change it (the flags byte, game_mod.h MOD_STATUS_FLAGS, and the
+// Ultimate options, MOD_ULT_FLAGS), Triangle / Circle close it. A boss
+// option is greyed and locked while that boss is alive. With the Ultimate
+// balance a second row follows, Minimap: its own popup (On / Off, Position,
+// Border colours; game_mod.h MOD_ULT_MAP_*), in the same window. While the
+// box is up (opening, open, closing) it owns the pad: the System list sees
+// no input.
 //
 // DRA has no room for this: it follows Alucard's sprites in BIN/ARC_F2.BIN
 // (retail ARC_F.BIN + this code at file offset 0x31BF0 = MOD_SYSOPT_ADDR
@@ -61,6 +66,7 @@ extern MenuContextInit g_MenuInit[];
 extern CdFile g_LbaSdAlkVh;
 extern CdFile g_LbaSdAlkVb;
 extern s32 D_8013784C; // menu.c: 1 = grey text
+extern s32 D_801375C8; // 5087C.c: the familiar's song (func_800F2860)
 void func_800F5E68(MenuContext* ctx, s32 cursorIdx, s32 x, s32 y, s32 w, s32 h,
                    s32 yGap, s32 bColorMode);
 void MenuDrawStr(const char* str, s32 x, s32 y, MenuContext* ctx);
@@ -82,118 +88,108 @@ __asm__(".text\n"
         ".word ModSysOptBox\n"
         ".word ModSysOptInput\n"
         ".word ModSysOptSound\n"
-        ".asciz \"Boss versions\\201\\103 game balance and voices\"\n"
-        ".align 2\n");
+        ".asciz \"Game balance and boss versions\"\n"
+        // (room for the longest of SysOptBarText's four, the Minimap's 38
+        // bytes and its 0: this one's 31 and 9 more)
+        ".space 9\n"
+        ".align 2\n"
+        // MOD_SYSOPT_EXIT: the Exit row's question (exit_ask.h)
+        ".word ModExitAskDraw\n"
+        ".word ModExitAskPad\n");
 
-#define ROW 6  // the row, after the retail six (16 px apart: y 0x90)
-#define ROWS 4 // the popup's options
-#if defined(MOD_PTBR)
-#define LANG ROWS
-#define POP_ROWS (ROWS + 1)
+// (after the header: it must stay first in the file)
+#include "exit_ask.h" // (the Exit row's question)
+
+#define ROW 6             // the row, after the retail six (16 px apart: y 0x90)
+#define VOI_ROW (ROW + 1) // Voices (Dub, Missing lines, Subtitles)
+#define MAP_ROW (ROW + 2) // the Minimap's, with the Ultimate balance
+#define MUS_ROW (ROW + 3) // the Music's, with the Ultimate balance
+// (the list starts at MOD_SYS_Y, a row above retail's 0x30: DRA's
+// MenuSystemDraw draws the retail six there)
+// the ones shown, and the popup's row r's option (SysRows, below: as
+// functions, the checks inline at every use ran the file out of room)
+static s32 PopRows(void);
+#define MAP_ROWS 5 // the Minimap popup's
+#define MUS_ROWS 2 // the Music popup's
+// the popup's window, either popup (the Sound box's is 172, 112, 57, 32;
+// the info bar starts at 193)
 #define POP_X 156
-#define POP_Y 108
-#define POP_W 200
-#define POP_H 80
+#define POP_W 200 // (room for "Bot. right" after the labels)
+// (the rows: the resident's table, src/pause_menu/options.c; PT-BR's
+// Language row after the Extra settings ones)
+#if defined(MOD_PTBR)
+#define LANG MOD_RES->optRows(0)
+#define POP_ROWS_OF(kind) (MOD_RES->optRows(kind) + !(kind))
 #else
-#define POP_ROWS ROWS
-#define POP_X 172 // the popup's window (the Sound box's is 172, 112, 57, 32)
-#define POP_Y 124 // (ends at 188: the info bar starts at 193)
-#define POP_W 168 // (the right margin as wide as the left one)
-#define POP_H 64
+#define POP_ROWS_OF(kind) MOD_RES->optRows(kind)
 #endif
+#define POP_ROWS PopRows()
+#define KIND_ROWS (g_PopKind == 2 ? MUS_ROWS : MAP_ROWS)
+#define POP_H (POP_ROWS * 16)
+#define POP_Y (188 - POP_H) // (both end at 188)
 #define VALUE_DX 112
 
-static const char g_SysOptName[4][8] = {
-    _S("PS1"), _S("Saturn"), _S("PSP"), _S("JP")};
-static const char* const g_SysOptLabel[ROWS] = {
-    _S("Boss Richter"), _S("Boss Maria"), _S("Balance"), _S("Dub")};
 #if defined(MOD_PTBR)
 #include "mod_ptbr_sysopt.h"
 #define SYSOPT_NAME()                                                          \
     (MOD_PTBR_TEXT_PT() ? g_ModPtbrSysOptName : _S("Extra settings"))
-#define SYSOPT_LABEL(r)                                                        \
-    (MOD_PTBR_TEXT_PT() ? g_ModPtbrSysOptLabel[r] : g_SysOptLabel[r])
 #else
 #define SYSOPT_NAME() _S("Extra settings")
-#define SYSOPT_LABEL(r) g_SysOptLabel[r]
 #endif
-// each option: the flag bits it owns, and per choice (the Player Select's
-// order, src/st/sel/2C048.c) their value and its name
-typedef struct {
-    u8 mask;
-    u8 n;
-    u8 val[3];
-    u8 name[3];
-} SysOptRow;
-static const SysOptRow g_SysOptRows[ROWS] = {
-    {MOD_FLAG_BOSS_RIC_SATURN, 2, {0, MOD_FLAG_BOSS_RIC_SATURN}, {0, 1}},
-    {MOD_FLAG_MARIA_BOSS_PSP, 2, {0, MOD_FLAG_MARIA_BOSS_PSP}, {1, 2}},
-    {MOD_FLAG_PS1_BALANCE, 2, {MOD_FLAG_PS1_BALANCE, 0}, {0, 1}},
-    {MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB,
-     3,
-     {0, MOD_FLAG_PS1_DUB, MOD_FLAG_JP_DUB},
-     {2, 0, 3}},
-};
-#define DUB 3
+// which popup is up: 0 Extra settings, OPT_VOICES, 1 Minimap, 2 Music
+static s32 g_PopKind = 0;
+// the kind each of our rows opens
+static const s16 g_RowKind[] = {0, OPT_VOICES, 1, 2};
+
+// the Minimap and Music rows are on the System screen with Alucard's
+// Ultimate balance
+#define MAP_ROW_SHOWN() (!MOD_PS1_BALANCE() && (MOD_ULT_FLAGS & MOD_ULT_ON))
+
+static s32 PopRows(void) { return POP_ROWS_OF(g_PopKind); }
+
+// the info bar's text for our rows: written over the header's (menu.c's
+// D_800A2D48[7] and [8] both point at it), as the cursor moves (full-width
+// comma 81 43 and slash 81 5E: the info bar reads ASCII ones as Shift-JIS)
+static const char g_SysOptBar[4][40] = {
+    "Game balance and boss versions", "Dub\201\103 missing lines and subtitles",
+    "Minimap on\201\136off\201\103 position and border",
+    "Reverse castle and save room music"};
+void func_800F99B8(const char* str, u32 y, bool arg2); // the bar's text
+void func_800F9808(u32 y);                             // its clear
+// the bar while the Extra settings box is up: the Screen row's hint
+// (resident optScreen) or the box's own text, rendered only on a change
+// (-1: rendered by the System list)
+static s32 g_SysOptHint = -1;
+static void SysOptHint(void) {
+    s32 on = !g_PopKind && MOD_RES->optScreen;
+
+    if (on != g_SysOptHint) {
+        g_SysOptHint = on;
+        func_800F9808(2);
+        func_800F99B8(on ? MOD_SCREEN_HINT : g_SysOptBar[0], 2, false);
+    }
+}
+static void SysOptBarText(s32 i) {
+    char* d = (char*)MOD_SYSOPT_BAR_TEXT;
+    const char* s = g_SysOptBar[i];
+
+    while ((*d++ = *s++)) {
+    }
+}
 
 // the popup's cursor (loaded with the file: 0 after each game load)
 static s32 g_PopRow = 0;
+// the System list's row: the menu's cursorSettings stops at the Voices
+// row, because MENU_STEP_SYSTEM shows the info bar's text from
+// D_800A2D48[cursorSettings + 1] (src/dra/menu.c), whose last entry is the
+// Voices row's (both of our entries point at the text SysOptBarText
+// writes); on the Minimap and Music rows it is kept here
+static s32 g_SysRow = 0;
+#define SYS_ROW(cur) ((cur) == VOI_ROW && g_SysRow > VOI_ROW ? g_SysRow : (cur))
 // a Dub change made since the current stage's bank was loaded: 1 + the dub
 // bits it was loaded with (0: none). Kept until the bank is reloaded
 static s32 g_StageDubOld = 0;
 #define DUB_BITS (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB)
-
-// the choice shown: the one whose bits match (else the first)
-static s32 SysOptCur(const SysOptRow* row) {
-    s32 i;
-
-    for (i = row->n - 1; i > 0; i--) {
-        if ((MOD_STATUS_FLAGS & row->mask) == row->val[i]) {
-            break;
-        }
-    }
-    return i;
-}
-
-// the locked options (bit per option): a boss option waits while that boss
-// is alive (boss Richter in BO6 / BO6RIC2: enemy 0x133 ENEMY_RICHTER; boss
-// Maria in CEN / CENP: the mod's record 0x198 on both fights' body): the
-// overlay loaded is the other version's. They change again after the fight
-// (a new choice takes effect the next time that boss's area loads)
-static s32 SysOptLocks(void) {
-    Entity* e;
-    s32 locks = 0;
-
-    for (e = &g_Entities[STAGE_ENTITY_START];
-         e < &g_Entities[TOTAL_ENTITY_COUNT]; e++) {
-        if (e->pfnUpdate && e->hitPoints > 0) {
-            if (e->enemyId == 0x133) {
-                locks |= 1;
-            }
-            if (e->enemyId == MOD_PSP_MARIA_ENEMY) {
-                locks |= 2;
-            }
-        }
-    }
-    // Dub: locked in Castle Center (CEN): its bank goes with the CEN / CENP
-    // overlay loaded and Boss Maria's choice (cd.c's StageSfx pre-hook, for
-    // STAGE_CEN only: RCEN has no such bank), so the stage bank is not
-    // reloaded there; the Dub changes after the next area load
-    if (g_StageId == STAGE_CEN) {
-        locks |= 1 << DUB;
-    }
-    // Boss Maria / Boss Richter: the version goes with the overlay loaded
-    // (cd.c: CEN or CENP.BIN for her, BO6 or BO6RIC2.BIN for him), so a
-    // change inside that area would only show after the next load: locked
-    // there, not only during the fight
-    if (g_StageId == STAGE_CEN) {
-        locks |= 2;
-    }
-    if (g_StageId == STAGE_BO6) {
-        locks |= 1;
-    }
-    return locks;
-}
 
 // The popup is the Sound box's window with our size (MenuContext.unk1C:
 // 2 hidden, 3 opening, 0 open, 1 closing) while the menu is in
@@ -279,43 +275,61 @@ static void SysOptLang(void) {
 // The box's input, while g_MenuStep is MOD_STEP_BOX: only when it is fully
 // open (Up / Down pick, Left / Right / X change, Triangle / Circle close)
 static void PopInput(MenuContext* pop) {
-    const SysOptRow* row;
-    s32 v;
+    s32 i;
+    s32 old = MOD_STATUS_FLAGS & DUB_BITS;
 
+    // (the rows shown follow the Balance: Item pause with Ultimate only)
+    if (g_PopRow >= POP_ROWS) {
+        g_PopRow = POP_ROWS - 1;
+    }
+    pop->cursorY = POP_Y;
+    pop->cursorH = POP_H;
     MenuHandleCursorInput(&g_PopRow, POP_ROWS, 0); // Up / Down, wraps
-    row = &g_SysOptRows[g_PopRow];
     // X steps on as Right does
     if (g_pads[0].tapped & PAD_CROSS) {
         g_pads[0].repeat |= PAD_RIGHT;
     }
-    if (g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) {
 #if defined(MOD_PTBR)
-        if (g_PopRow == LANG) {
+    if (!g_PopKind && g_PopRow == LANG) {
+        if (g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) {
             SysOptLang();
-        } else
+        }
+    } else
 #endif
-            if ((SysOptLocks() >> g_PopRow) & 1) {
-            g_api.PlaySfx(SFX_UI_ERROR);
-        } else {
-            v = SysOptCur(row);
-            MenuHandleCursorInput(&v, row->n, 5); // wraps, SFX_UI_MOVE
-            if (g_PopRow == DUB && !g_StageDubOld) {
-                // the stage's bank was loaded with these
-                g_StageDubOld = 1 + (MOD_STATUS_FLAGS & DUB_BITS);
+    {
+        // the rows: the resident's table, shared with Richter's / the
+        // Marias' menu (src/pause_menu/options.c); its locks (the bosses,
+        // Castle Center) are its own
+        i = MOD_RES->optInput(g_PopKind, g_PopRow, 0);
+        if (i == OPT_X_DUB && !g_StageDubOld) {
+            // the stage's bank was loaded with these
+            g_StageDubOld = 1 + old;
+        }
+        if (i == OPT_X_DUB || i == OPT_X_FILL) {
+            // the familiar's bank has the dub's voices too (Missing
+            // lines: the Pixie's and the Nose Demon's): the menu's
+            // exit reloads it as when another one is chosen
+            // (CdFile_ServantChr; it is summoned again)
+            g_ServantLoaded = 0;
+            // ...and if she is singing, her song is cut: left running,
+            // its end restarts the stage music while the new summon's
+            // greeting waits for silence with the pause off (forever),
+            // and the menu's exit would resume the song (the XA it
+            // saved). Instead the exit resumes nothing (stopMusicFlag)
+            // and the engine's first frame starts the stage music
+            // (5087C.c: D_8006BB00 back to 0 with stopMusicFlag set),
+            // before the greeting saves it and plays
+            if (D_801375C8) {
+                D_801375C8 = 0;
+                stopMusicFlag = 1;
+                D_8006BB00 = 1;
             }
-            MOD_STATUS_FLAGS = (MOD_STATUS_FLAGS & ~row->mask) | row->val[v];
-            if (g_PopRow == DUB) {
-                // the familiar's bank has the dub's voices too: the menu's
-                // exit reloads it as when another one is chosen
-                // (CdFile_ServantChr; it is summoned again)
-                g_ServantLoaded = 0;
-            }
-            // the PS1 balance has no third hand: its item back to the
-            // inventory
-            if (MOD_PS1_BALANCE() && MOD_HOLDER_ITEM) {
-                g_api.AddToInventory(MOD_HOLDER_ITEM, EQUIP_HAND);
-                MOD_HOLDER_ITEM = 0;
-            }
+        }
+        // the PS1 balance has no third hand: its item back to the
+        // inventory
+        if (i >= 0 && MOD_PS1_BALANCE() && MOD_HOLDER_ITEM) {
+            g_api.AddToInventory(MOD_HOLDER_ITEM, EQUIP_HAND);
+            MOD_HOLDER_ITEM = 0;
         }
     }
     // Triangle / Circle close it as the Sound box closes (MenuHide)
@@ -344,8 +358,11 @@ void ModSysOptBox(MenuContext* ctx, s32 cursorIdx, s32 x, s32 y, s32 w, s32 h,
             g_MenuStep = MENU_STEP_SYSTEM;
         } else if (pop->unk1C == 0) {
             PopInput(pop);
+            SysOptHint();
         }
     } else {
+        g_SysOptHint = -1;
+        MOD_RES->optScreen = 0; // (as it opens: not the last box's)
         if (pop->cursorW == POP_W) {
             PopReset(pop); // the menu left the box some other way (Start)
         }
@@ -353,13 +370,19 @@ void ModSysOptBox(MenuContext* ctx, s32 cursorIdx, s32 x, s32 y, s32 w, s32 h,
         // menu is closing, Start included): the banks follow
         SysOptBanks();
     }
-    func_800F5E68(ctx, cursorIdx, x, y, w, h, yGap, bColorMode);
-    MenuDrawStr(SYSOPT_NAME(), 0x20, 0x30 + ROW * 0x10, ctx);
+    // (the box 2 px above the first row)
+    func_800F5E68(
+        ctx, SYS_ROW(cursorIdx), x, MOD_SYS_Y - 2, w, h, yGap, bColorMode);
+    y = MOD_SYS_Y + ROW * 0x10;
+    MenuDrawStr(SYSOPT_NAME(), 0x20, y, ctx);
+    MenuDrawStr(_S("Voices"), 0x20, y + 0x10, ctx);
+    if (MAP_ROW_SHOWN()) {
+        MenuDrawStr(_S("Minimap"), 0x20, y + 0x20, ctx);
+        MenuDrawStr(_S("Music"), 0x20, y + 0x30, ctx);
+    }
 }
 
 void ModSysOptSound(MenuContext* ctx) {
-    const SysOptRow* row;
-    s32 r, locks;
     s32 x = ctx->cursorX + 4;
     s32 y = ctx->cursorY + 4;
 
@@ -372,34 +395,40 @@ void ModSysOptSound(MenuContext* ctx) {
         PopReset(ctx);
         return;
     }
-    locks = SysOptLocks();
-    for (r = 0, row = g_SysOptRows; r < ROWS; r++, row++, y += 16) {
-        D_8013784C = (locks >> r) & 1;
-        MenuDrawStr(SYSOPT_LABEL(r), x, y, ctx);
-        MenuDrawStr(
-            g_SysOptName[row->name[SysOptCur(row)]], x + VALUE_DX, y, ctx);
-    }
-    D_8013784C = 0;
+    // the rows: the resident's table (src/pause_menu/options.c)
+    MOD_RES->optDraw(ctx, g_PopKind, g_PopRow, POP_W, 0);
 #if defined(MOD_PTBR)
-    MenuDrawStr(
-        MOD_PTBR_TEXT_PT() ? g_ModPtbrLangLabel : _S("Language"), x, y, ctx);
-    MenuDrawStr(g_ModPtbrLangName[MOD_PTBR_BLOB[2] != 0], x + VALUE_DX, y, ctx);
+    if (!g_PopKind) {
+        y += LANG * 16;
+        MenuDrawStr(MOD_PTBR_TEXT_PT() ? g_ModPtbrLangLabel : _S("Language"), x,
+                    y, ctx);
+        MenuDrawStr(
+            g_ModPtbrLangName[MOD_PTBR_BLOB[2] != 0], x + VALUE_DX, y, ctx);
+    }
 #endif
-    func_800F5E68(
-        ctx, g_PopRow, ctx->cursorX + 2, ctx->cursorY + 2, POP_W - 4, 12, 4, 1);
 }
 
-// MENU_STEP_SYSTEM's cursor input: the list's 7 rows; X on "Extra
-// settings" opens the box (as MenuShow does for Sound) and enters
-// MOD_STEP_BOX. Its tap is consumed (MENU_STEP_SYSTEM would buzz)
+// MENU_STEP_SYSTEM's cursor input: the list's 8 rows (10 with the Minimap
+// and Music rows); X on "Extra settings", "Voices", "Minimap" or "Music"
+// opens its box
+// (as MenuShow does
+// for Sound) and enters MOD_STEP_BOX. Its tap is consumed (MENU_STEP_SYSTEM
+// would buzz). The info bar text follows our rows (it is shown after this)
 void ModSysOptInput(s32* nav, u8 nOptions, u32 type) {
     MenuContext* pop = &g_Menus[MENU_DG_CFG_SOUND];
+    s32 last = MAP_ROW_SHOWN() ? MUS_ROW : VOI_ROW;
+    s32 row = SYS_ROW(*nav);
 
-    if (*nav > ROW) {
-        *nav = ROW; // (a save from the build with four rows here)
+    if (row > last) {
+        row = last; // (an older save's row, or the Minimap row gone)
     }
-    MenuHandleCursorInput(nav, ROW + 1, type);
-    if (*nav == ROW && (g_pads[0].tapped & PAD_CROSS)) {
+    MenuHandleCursorInput(&row, last + 1, type);
+    g_SysRow = row;
+    *nav = row > VOI_ROW ? VOI_ROW : row;
+    SysOptBarText(row >= ROW ? row - ROW : 0);
+    if (row >= ROW && (g_pads[0].tapped & PAD_CROSS)) {
+        g_PopKind = g_RowKind[row - ROW];
+        g_PopRow = 0;
         pop->cursorX = POP_X;
         pop->cursorY = POP_Y;
         pop->cursorW = POP_W;

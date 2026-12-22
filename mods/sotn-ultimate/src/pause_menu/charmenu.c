@@ -3,7 +3,7 @@
 // (include/game_mod.h MOD_CHAR_MENU):
 // the drawing that DRA has no room for.
 //
-// DRA (src/dra/menu.c, mods/sotn-ultimate/src/menu/menu_mod_charmenu.h)
+// DRA (src/dra/menu.c, mods/sotn-ultimate/src/pause_menu/menu_mod_charmenu.h)
 // runs Alucard's menu, trimmed, and calls in here through the header below.
 // This code (12 sectors after ARC_F2.BIN's loaded part, at most 24 KB) is read
 // each time the menu opens, once the music has stopped (MENU_STEP_OPENING),
@@ -27,6 +27,7 @@
 //              and STR..LCK (from his equipment).
 #include <game.h>
 #include <disk.h>
+#include <sfx.h> // SFX_RAIN_LOOP
 
 #if defined(MOD_PTBR)
 #include "mod_ptbr_charmenu.h"
@@ -57,18 +58,27 @@ void CmCmdStep(void);
 
 // the header DRA reads (first in .text, at g_Pix[1]): the magic, then the
 // entries (include/game_mod.h ModCharMenuBlob)
-__asm__(".text\n"
-        ".word " MOD_CHARMENU_MAGIC_STR "\n"
-        ".word CmMain\n"
-        ".word CmStats\n"
-        ".word CmSysDraw\n"
-        ".word CmSysStep\n"
-        ".word CmBtnDraw\n"
-        ".word CmBtnStep\n"
-        ".word CmPopDraw\n"
-        ".word CmCmdDraw\n"
-        ".word CmCmdStep\n"
-        ".align 2\n");
+__asm__(
+    ".text\n"
+    ".word " MOD_CHARMENU_MAGIC_STR "\n"
+    ".word CmMain\n"
+    ".word CmStats\n"
+    ".word CmSysDraw\n"
+    ".word CmSysStep\n"
+    ".word CmBtnDraw\n"
+    ".word CmBtnStep\n"
+    ".word CmPopDraw\n"
+    ".word CmCmdDraw\n"
+    ".word CmCmdStep\n"
+    ".word ModExitAskDraw\n" // (the Exit row's question: exit_ask.h)
+    ".word ModExitAskPad\n"
+    ".align 2\n");
+
+// (after the header: it must stay first in the file)
+#include "exit_ask.h" // (the Exit row's question)
+// (after the header: the module's code starts with it; the costume / version
+// switch applies the character sound banks)
+#include "../characters/shared/char_banks.h"
 
 // (separate strings: the encoded names need more than their letters)
 static const char g_NameRic[] = _S("RICHTER");
@@ -85,9 +95,13 @@ extern s16 g_CurSfxId22_23;
 // on with a sound the pause cut) while these ids are set; their overlays
 // never clear them (Alucard's do), so their last voice sound played again
 // at every unpause, standing still too. Nothing of theirs is left to go on
-// with there (the pause released it)
+// with there (the pause released it). The Outer Wall's rain loop (20-21)
+// is kept: cleared, its sound stayed off after the menu while the rain
+// went on falling
 void CmMain(MenuContext* ctx, s32 x, s32 y) {
-    g_CurSfxId20_21 = 0;
+    if (g_CurSfxId20_21 != SFX_RAIN_LOOP - 0x600) { // (ids from SFX_START)
+        g_CurSfxId20_21 = 0;
+    }
     g_CurSfxId22_23 = 0;
     MenuDrawStr(PT(g_Commands, g_Pt_commands), x + 6, y + 4, ctx);
     MenuDrawStr(g_MenuStr[95], x + 14, y + 20, ctx);
@@ -98,12 +112,6 @@ void CmMain(MenuContext* ctx, s32 x, s32 y) {
 // ALU_T_POISON. The Marias: their basic attack (the Saturn Maria's shot,
 // mar_attacks.h mar_def_shot: 15; the PSP Maria's owl, src/maria
 // pl_blueprints.c EntityMariaOwl: 12).
-static s32 Attack(void) {
-    if (g_PlayableCharacter == PLAYER_RICHTER) {
-        return g_Player.timers[ALU_T_POISON] ? 64 : 32;
-    }
-    return MOD_MARIA_PSP() ? 12 : 15;
-}
 
 static void Pair(const char* label, s32 a, s32 b, s32 y, MenuContext* ctx) {
     MenuDrawStr(label, 96, y, ctx);
@@ -204,6 +212,9 @@ void CmStats(MenuContext* ctx) {
 
     MenuDrawStr(g_PlayableCharacter == PLAYER_MARIA ? g_NameMar : g_NameRic,
                 128, 40, ctx);
+    // the ATT value and, on Ultimate, LEVEL / EXP / NEXT: the resident
+    // module's (src/progression/vessel.c ModResStats)
+    MOD_RES_STATS(ctx);
     y = 56;
     Pair(g_MenuStr[12], g_Status.hp, g_Status.hpMax, y, ctx);
     if (SAT_MARIA()) {
@@ -227,7 +238,6 @@ void CmStats(MenuContext* ctx) {
 
     // ATT / DEF where Alucard's are, one ATT value (no hands)
     func_800F66BC(D_800A2D68[0], 248, 88, ctx, 1);
-    MenuDrawInt(Attack(), 248 + 76, 93, ctx);
     func_800F66BC(D_800A2D68[1], 248, 108, ctx, 1);
     MenuDrawInt(g_Status.defenseEquip, 248 + 76, 114, ctx);
 
@@ -265,7 +275,8 @@ void CmStats(MenuContext* ctx) {
 #define MENU_STEP_SYSTEM_WINDOW_COLOR 0x105
 #define MENU_STEP_SYSTEM_SOUND 0x106
 #define PAD_MENU_SELECT (PAD_CROSS)
-#define PAD_MENU_BACK (PAD_TRIANGLE)
+// (Circle too, as in the pause menu: src/dra/menu.c)
+#define PAD_MENU_BACK (PAD_TRIANGLE | PAD_CIRCLE)
 #define PAD_MENU_BACK_ALT (PAD_MENU_BACK | PAD_MENU_SELECT)
 #define SFX_UI_CONFIRM 0x633
 #define SFX_UI_ERROR 0x686
@@ -301,6 +312,7 @@ static const char g_LDashL[] = _S("Dash left");
 static const char g_LShot[] = _S("Shot");
 static const char g_LKick[] = _S("Kick");
 static const char g_LBackdash[] = _S("Backdash");
+static const char g_LSoulFly[] = _S("Soul fly");
 
 // MOD_PAD_CHAR order: Richter, the PSP Maria, the Saturn Maria
 static const PadRows g_PadRows[3] = {
@@ -321,7 +333,18 @@ static const char g_AssignAll[] = "Assign the function to each button．";
 // the buttons being edited (initialised: no .bss)
 static s32 g_Perm[8] = {-1};
 
-static const PadRows* Rows(void) { return &g_PadRows[MOD_PAD_CHAR()]; }
+// Richter with the Ultimate balance: his cut moves' buttons too
+// (src/characters/richter/ric_moves.c: Circle Spin Kick, L1 Soul Fly)
+static const PadRows g_PadRowsRicUlt = {
+    5,
+    {0, 2, 3, 1, 5},
+    {g_LAttack, g_LJump, g_LItemCrash, g_LKick, g_LSoulFly}};
+static const PadRows* Rows(void) {
+    if (MOD_PAD_CHAR() == 0 && !MOD_PS1_BALANCE()) {
+        return &g_PadRowsRicUlt;
+    }
+    return &g_PadRows[MOD_PAD_CHAR()];
+}
 
 static void PermLoad(void) {
     u32 v = MOD_PAD_WORD(MOD_PAD_CHAR());
@@ -412,7 +435,7 @@ void CmBtnStep(void) {
 // ---------------------------------------------------------------------------
 // Extra settings: the Dub (Richter PSP / PS1 / JP, the Marias PSP / JP, as
 // on their Player Select panel), in a popup like Alucard's
-// (src/menu/sysopt.c, which is loaded in Alucard games only): the Sound
+// (src/pause_menu/sysopt.c, which is loaded in Alucard games only): the Sound
 // box's window with our size while the menu is in MOD_STEP_BOX (a step
 // MenuHandle has no case for). Once it closes, their voice banks (vab 1 / 2,
 // src/dra/cd.c ModCharSdLocs) and the stage's (vab 3) reload for the new
@@ -420,13 +443,25 @@ void CmBtnStep(void) {
 // (locked there, as Alucard's).
 // ---------------------------------------------------------------------------
 #define MOD_STEP_BOX 0x10F
-#define SYS_ROWS 4 // Button set-up, Window color, Sound, Extra settings
+// Button set-up, Window color, Sound, Extra settings, Voices (the Dub,
+// as Alucard's: src/pause_menu/sysopt.c); with their Ultimate balance the
+// Minimap and the Music (their own popups, as Alucard's System rows)
+#define SYS_ROWS (MOD_MINIMAP_GAME() ? 7 : 5)
 #define SYS_EXTRA 3
+#define SYS_VOICES 4
+#define SYS_MAP 5
+#define SYS_MUSIC 6
 // (16 px left of Alucard's popup and 16 wider: the Balance row's
-// "Ultimate" ends 64 px after VALUE_DX; user report 2026-11-17)
+// "Ultimate" ends 64 px after VALUE_DX; player report 2026-11-17)
 #define POP_X 156
-#define POP_Y 92 // its row level with "Extra settings" (y 0x60)
-#define POP_W 184
+// its first row level with its System row (from MOD_SYS_Y: Extra settings
+// +0x30, Voices +0x40, Minimap +0x50, Music +0x60), moved up when it would
+// reach the info bar (at
+// 193: the Minimap popup's six rows, player report 2026-12-02); the Minimap
+// and Music popups as wide as Alucard's (room for "Bot. right")
+#define POP_Y_AT(y) ((y) + POP_H > 188 ? 188 - POP_H : (y))
+#define POP_Y POP_Y_AT(MOD_SYS_Y + 44 + g_PopAt * 16)
+#define POP_W (g_PopKind & 3 ? 200 : 184) // (the Minimap / Music wider)
 #define POP_H (4 + PopRows() * 16)
 #define VALUE_DX 112
 #define DUB_BITS (MOD_FLAG_PS1_DUB | MOD_FLAG_JP_DUB)
@@ -456,34 +491,34 @@ void ModCharSdLocs(void);
 void SsUtAllKeyOff(short mode);
 
 static const char g_LExtra[] = _S("Extra settings");
-static const char g_LDub[] = _S("Dub");
-static const char g_NPsp[] = _S("PSP");
-static const char g_NPs1[] = _S("PS1");
-static const char g_NJp[] = _S("JP");
-static const char* const g_DubName[3] = {g_NPsp, g_NPs1, g_NJp};
-static const u8 g_DubVal[3] = {0, MOD_FLAG_PS1_DUB, MOD_FLAG_JP_DUB};
-static const char g_ExtraInfo[] = "Character voices";
+static const char g_ExtraInfo[] = "Game balance and versions";
+// the bar while the Extra settings popup is up: the Screen row's hint
+// (resident optScreen) or the popup's own text, rendered only on a change
+// (-1: the System list renders it)
+static s32 g_CmHint = -1;
+static const char g_VoiInfo[] = "Character voices";
+// (full-width slash 81 5E and comma 81 43: the info bar reads ASCII ones as
+// Shift-JIS)
+static const char g_MapInfo[] =
+    "Minimap on\201\136off\201\103 position and border";
+static const char g_MusInfo[] = "Reverse castle and save room music";
 
 // the dub bits their banks were loaded with (-1: not asked this menu)
 static s32 g_DubLoaded = -1;
 // the popup's cursor; Richter's costume when it opened (-1: not yet)
 static s32 g_PopRow = -1;
+// which popup is up: 0 Extra settings, OPT_VOICES, 1 Minimap, 2 Music;
+// its System row (from Extra settings's) and the kind each row opens
+static s32 g_PopKind = 0;
+static s32 g_PopAt = 0;
+static const s16 g_RowKind[] = {0, OPT_VOICES, 1, 2};
 static s32 g_CostumeLoaded = -1;
-static const char g_LCostume[] = _S("Costume");
-static const char g_LVersion[] = _S("Version");
-static const char g_NSaturn[] = _S("Saturn");
-static const char g_LBalance[] = _S("Balance");
-static const char g_NClassic[] = _S("Classic");
-static const char g_NUltimate[] = _S("Ultimate");
 
-// the popup's rows: Richter Costume (PS1 / Saturn), the Marias Version
-// (Saturn / PSP), as on their Player Select panels; the Balance (Classic /
-// Ultimate); then the Dub
-#define POP_BAL 1
-#define POP_DUB 2
+// the popup's rows: the resident's table (src/pause_menu/options.c),
+// PT-BR's Language row after them
 #if defined(MOD_PTBR)
-#define POP_LANG 3
-static s32 PopRows(void) { return 4; }
+#define POP_LANG MOD_RES->optRows(0) // (after the table's rows)
+static s32 PopRows(void) { return MOD_RES->optRows(g_PopKind) + !g_PopKind; }
 static void PopLang(void) {
     if (MOD_PTBR_BLOB[1] != MOD_PTBR_MAGIC) {
         PlaySfx(SFX_UI_ERROR);
@@ -494,38 +529,65 @@ static void PopLang(void) {
     (*(void (**)(s32))MOD_PTBR_CODE)(1);
 }
 #else
-static s32 PopRows(void) { return 3; }
+static s32 PopRows(void) { return MOD_RES->optRows(g_PopKind); }
 #endif
-static s32 PopIsDub(void) { return g_PopRow == POP_DUB; }
 
-// the Balance switched (user, 2026-11-17; anywhere: a grate that comes back
+static const char g_LMinimap[] = _S("Minimap"); // (the System list's row)
+
+// the Balance switched (2026-11-17; anywhere: a grate that comes back
 // may shut the player in, switching back opens it): the game converted.
 // Classic = retail Richter mode (game_mod.h MOD_RIC_ULTIMATE): 50 HP less
 // (the max-ups kept) and the Succubus, Minotaur & Werewolf and Death marked
 // done (1, as ModCastleAccess does in a Classic game) unless beaten;
 // Ultimate: 50 HP more, those marks cleared, and the room's grates taken out
 // now (ModCastleAccess re-scans a room it has not seen)
-// the rooms a switch to Classic could shut the player in (user,
-// 2026-11-17): past the Outer Wall's grate, the Library's grate room, the
+// the rooms a switch to Classic could shut the player in
+// (2026-11-17): past the Outer Wall's grate, the Library's grate room, the
 // Royal Chapel's spike corridor and Maria's room past it, past the Abandoned
 // Mine's demon wall, under the clock room down to the Castle Center (all of
 // it), the Caverns' east lake (its ferryman needs the Merman Statue) and
 // past it; the reverse castle's mirrors. {stage, left, top}; left 0xFF =
 // the whole stage. (The Colosseum's grate: both sides reachable, no lock)
 static const u8 g_ClassicLock[][3] = {
-    {STAGE_NO1, 59, 27},  {STAGE_LIB, 44, 18},  {STAGE_DAI, 10, 15},
-    {STAGE_DAI, 8, 15},   {STAGE_CHI, 33, 40},  {STAGE_CHI, 37, 40},
-    {STAGE_CHI, 36, 41},  {STAGE_NO0, 31, 27},  {STAGE_NO0, 32, 27},
-    {STAGE_NO0, 33, 27},  {STAGE_NO0, 32, 28},  {STAGE_CEN, 0xFF, 0},
-    {STAGE_NO4, 40, 41},  {STAGE_NO4, 53, 41},  {STAGE_NO4, 55, 41},
-    {STAGE_RNO1, 4, 36},  {STAGE_RLIB, 15, 42}, {STAGE_RDAI, 49, 48},
-    {STAGE_RDAI, 54, 48}, {STAGE_RCHI, 27, 23}, {STAGE_RCHI, 26, 22},
-    {STAGE_RCHI, 27, 22}, {STAGE_RNO0, 32, 36}, {STAGE_RNO0, 31, 36},
-    {STAGE_RNO0, 30, 36}, {STAGE_RNO0, 31, 35}, {STAGE_RCEN, 0xFF, 0},
-    {STAGE_RNO4, 11, 21}, {STAGE_RNO4, 9, 22},  {STAGE_RNO4, 8, 22},
+    {STAGE_NO1, 59, 27},
+    {STAGE_LIB, 44, 18},
+    {STAGE_DAI, 10, 15},
+    {STAGE_DAI, 8, 15},
+    {STAGE_CHI, 33, 40},
+    {STAGE_CHI, 37, 40},
+    {STAGE_CHI, 36, 41},
+    {STAGE_NO0, 31, 27},
+    {STAGE_NO0, 32, 27},
+    {STAGE_NO0, 33, 27},
+    {STAGE_NO0, 32, 28},
+    {STAGE_CEN, 0xFF, 0},
+    {STAGE_NO4, 40, 41},
+    {STAGE_NO4, 53, 41},
+    {STAGE_NO4, 55, 41},
+    {STAGE_RNO1, 4, 36},
+    {STAGE_RLIB, 15, 42},
+    {STAGE_RDAI, 49, 48},
+    {STAGE_RDAI, 54, 48},
+    {STAGE_RCHI, 27, 23},
+    {STAGE_RCHI, 26, 22},
+    {STAGE_RCHI, 27, 22},
+    {STAGE_RNO0, 32, 36},
+    {STAGE_RNO0, 31, 36},
+    {STAGE_RNO0, 30, 36},
+    {STAGE_RNO0, 31, 35},
+    {STAGE_RCEN, 0xFF, 0},
+    {STAGE_RNO4, 11, 21},
+    {STAGE_RNO4, 9, 22},
+    {STAGE_RNO4, 8, 22},
+    // the Entrance's Jewel Sword room, both castles (its wall shuts on a
+    // switch to Classic: src/balance/jewel.c; standing in the wall itself
+    // is OnGrate's, its tiles are kept with the grates')
+    {STAGE_NP3, 10, 41},
+    {STAGE_NO3, 10, 41},
+    {STAGE_RNO3, 53, 22},
 };
 // the player stands where a grate the castle access took out would come
-// back (user, 2026-11-19: no Classic there, its collision drops them
+// back (2026-11-19: no Classic there, its collision drops them
 // through). The list's tiles: fg + row * hSize * 16 + col, 16 px each
 static s32 OnGrate(void) {
     s32 w = g_Tilemap.hSize * 16;
@@ -576,6 +638,7 @@ static const u8 g_ClassicBoss[3] = {
 static void PopBalance(void) {
     s32* r;
     s32 i;
+    s32 d;
 
     if (ClassicLocked()) {
         PlaySfx(SFX_UI_ERROR);
@@ -597,7 +660,7 @@ static void PopBalance(void) {
         g_ModDub.accessRoom = 0;
     } else {
         // what the castle access set goes (the castle as retail Richter
-        // mode's: none of it is his to set there; user, 2026-11-17)
+        // mode's: none of it is his to set there; 2026-11-17)
         g_Status.relics[RELIC_MERMAN_STATUE] = 0;
         g_CastleFlags[CEN_OPEN] = 0;
         g_CastleFlags[CHI_DEMON_SWITCH] = 0;
@@ -605,6 +668,13 @@ static void PopBalance(void) {
         g_CastleFlags[CAT_SPIKE_ROOM_LIT] = 0;
         g_CastleFlags[MET_FERRYMAN_1] = 0;
         g_CastleFlags[MET_FERRYMAN_2] = 0;
+        // the Jewel Sword room closed again (the wolf / bat passes
+        // src/balance/jewel.c marked done; its wall's tiles come back
+        // with the grates' below)
+        g_CastleFlags[JEWEL_SWORD_ROOM_STEPS] &= ~(4 | 8);
+        g_CastleFlags[JEWEL_ROOM_STEPS] &= ~(4 | 8);
+        g_CastleFlags[JEWEL_SWORD_ROOM_OPEN] = 0;
+        g_CastleFlags[JEWEL_ROOM_OPEN] = 0;
         // the grates the stage's room data lost come back (only this
         // stage's: another stage reloads whole)
         if (g_ModDub.grateStage == (MOD_GRATE_MAGIC | g_StageId)) {
@@ -615,24 +685,46 @@ static void PopBalance(void) {
         g_ModDub.grateCount = 0;
         g_ModDub.grateStage = 0;
     }
+    // the heart limit: 99 on Classic, Ultimate's from the Heart Max Ups
+    // taken (src/progression/vessel.c)
+    // (the module: the heart limit, the level's stats and DEF; the HP their
+    // levels gave goes / comes back too: game_mod.h MOD_LEVEL_*)
+    i = MOD_RES_BALANCE();
     if (IS_MARIA() && !MOD_MARIA_PSP()) {
-        return; // (the Saturn Maria's HP is the Saturn's in both)
+        d = i; // (the Saturn Maria's base HP is the Saturn's in both)
+        goto hp;
     }
+    // (both ways 50 max and 50 current HP, the current never below 1: a
+    // round trip ends where it started; capping alone made Ultimate then
+    // Classic a free heal of up to 50, player report 2026-11-23). The PSP
+    // Maria: 150 (her Ultimate base is 200, src/characters/maria_psp/mar2.c
+    // Mar2Ultimate) and the Dragon Helm off / on (Classic as before)
+    d = (IS_MARIA() ? 150 : 50) + i;
+    if (IS_MARIA()) {
+        g_Status.equipment[HEAD_SLOT] =
+            MOD_PS1_BALANCE() ? ITEM_EMPTY_HEAD : ITEM_DRAGON_HELM;
+        g_api.MakeAll();
+    }
+hp:
     if (MOD_PS1_BALANCE()) {
-        if (g_Status.hpMax > 50) {
-            g_Status.hpMax -= 50;
+        if (g_Status.hpMax > d) {
+            g_Status.hpMax -= d;
+        }
+        g_Status.hp -= d;
+        if (g_Status.hp < 1) {
+            g_Status.hp = 1;
         }
         if (g_Status.hp > g_Status.hpMax) {
             g_Status.hp = g_Status.hpMax;
         }
     } else {
-        g_Status.hpMax += 50;
-        g_Status.hp += 50;
+        g_Status.hpMax += d;
+        g_Status.hp += d;
     }
 }
 // a costume / version change: any time but while a scene has control or
 // the prologue's boss bar is up (D_8003C744, only Richter's prologue shows
-// one). Boss fights allow it (user, 2026-11-14: the swap only rebuilds the
+// one). Boss fights allow it (2026-11-14: the swap only rebuilds the
 // player's entities 1..63; tested mid-Doppelganger)
 static s32 SwapLocked(void) { return D_8003C744 || g_CutsceneHasControl; }
 // the first row's choice: Richter 1 = the Saturn costume, Maria 1 = PSP
@@ -651,18 +743,11 @@ static void PopReset(MenuContext* pop) {
     pop->cursorH = init->cursorH;
 }
 
-// the choice shown (the Marias: 0 PSP, 1 JP; a PS1 flag shows as PSP, as
-// on their panel)
-static s32 DubCur(void) {
-    s32 b = MOD_STATUS_FLAGS & DUB_BITS;
-
-    if (b & MOD_FLAG_JP_DUB) {
-        return IS_MARIA() ? 1 : 2;
-    }
-    if (b & MOD_FLAG_PS1_DUB) {
-        return IS_MARIA() ? 0 : 1;
-    }
-    return 0;
+// the rows their menu locks (bit per OPT_X_* row: the resident's table
+// greys them; their Balance and costume / version checks stay their own)
+static u32 CmLocks(void) {
+    return (ClassicLocked() ? 1 << OPT_X_BAL_CHAR : 0) |
+           (SwapLocked() ? 1 << OPT_X_COSTUME | 1 << OPT_X_VERSION : 0);
 }
 
 // fully open: Up / Down pick, Left / Right / X change, Triangle / Circle
@@ -670,40 +755,55 @@ static s32 DubCur(void) {
 static void PopInput(MenuContext* pop) {
     s32 v;
 
+    // (the rows shown follow the Balance: Levels with Ultimate only)
+    if (g_PopRow >= PopRows()) {
+        g_PopRow = PopRows() - 1;
+    }
     MenuHandleCursorInput(&g_PopRow, PopRows(), 0);
     if (g_pads[0].tapped & PAD_CROSS) {
         g_pads[0].repeat |= PAD_RIGHT;
     }
 #if defined(MOD_PTBR)
-    if ((g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) && g_PopRow == POP_LANG) {
-        PopLang();
+    if (!g_PopKind && g_PopRow == POP_LANG) {
+        if (g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) {
+            PopLang();
+        }
     } else
 #endif
-        if ((g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) &&
-            g_PopRow == POP_BAL) {
-        PopBalance();
-    } else if ((g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) && !PopIsDub()) {
-        // the costume / version: the files load on the menu's exit
-        // (src/menu/menu_mod_charmenu.h ModCharSwap converts Maria's state)
-        if (SwapLocked()) {
-            PlaySfx(SFX_UI_ERROR);
-        } else {
-            PlaySfx(SFX_UI_MOVE);
-            if (IS_MARIA()) {
-                MOD_STATUS_FLAGS ^= MOD_FLAG_MARIA_PSP;
+    {
+        // the rows: the resident's table, shared with Alucard's menu
+        // (src/pause_menu/options.c); the Balance and the costume /
+        // version are theirs
+        v = MOD_RES->optInput(g_PopKind, g_PopRow, CmLocks());
+        if (v == (OPT_MENU | OPT_X_BAL_CHAR)) {
+            PopBalance();
+        } else if (v == (OPT_MENU | OPT_X_COSTUME) ||
+                   v == (OPT_MENU | OPT_X_VERSION)) {
+            // the costume / version: the files load on the menu's exit
+            // (src/pause_menu/menu_mod_charmenu.h ModCharSwap converts
+            // Maria's state)
+            if (SwapLocked()) {
+                PlaySfx(SFX_UI_ERROR);
             } else {
-                g_Status.D_80097C40 = CostumeCur() ? 0 : MOD_RIC_COSTUME2_MAGIC;
+                PlaySfx(SFX_UI_MOVE);
+                if (IS_MARIA()) {
+                    MOD_STATUS_FLAGS ^= MOD_FLAG_MARIA_PSP;
+                } else {
+                    g_Status.D_80097C40 =
+                        CostumeCur() ? 0 : MOD_RIC_COSTUME2_MAGIC;
+                }
+                g_ModDub.charSwap = CostumeCur() != g_CostumeLoaded;
+                // the Entrance's song follows, once the menu has closed
+                // (char_banks.c ModCharSwapMusic): only when it changes.
+                // Set first: the apply below runs that step too (a swap
+                // undone has charSwap 0)
+                g_ModDub.swapMusic =
+                    (g_StageId == STAGE_NO3 || g_StageId == STAGE_NP3) &&
+                    ModStageMusic() != currentMusicId;
+                // (the stage banks follow the costume / version:
+                // char_banks.h)
+                ModCharBanksApply();
             }
-            g_ModDub.charSwap = CostumeCur() != g_CostumeLoaded;
-        }
-    } else if (g_pads[0].repeat & (PAD_LEFT | PAD_RIGHT)) {
-        if (g_StageId == STAGE_CEN) {
-            PlaySfx(SFX_UI_ERROR);
-        } else {
-            v = DubCur();
-            MenuHandleCursorInput(&v, IS_MARIA() ? 2 : 3, 5); // wraps
-            MOD_STATUS_FLAGS = (MOD_STATUS_FLAGS & ~DUB_BITS) |
-                               g_DubVal[IS_MARIA() && v ? 2 : v];
         }
     }
     if (g_pads[0].tapped & (PAD_TRIANGLE | PAD_CIRCLE)) {
@@ -746,19 +846,32 @@ void CmSysDraw(MenuContext* ctx) {
             g_MenuStep = MENU_STEP_SYSTEM;
         } else if (pop->unk1C == 0) {
             PopInput(pop);
+            if (!g_PopKind && MOD_RES->optScreen != g_CmHint) {
+                g_CmHint = MOD_RES->optScreen;
+                func_800F9808(2);
+                ShowText(g_CmHint ? MOD_SCREEN_HINT : g_ExtraInfo);
+            }
         }
     } else {
+        g_CmHint = -1;
+        MOD_RES->optScreen = 0; // (as it opens: not the last popup's)
         if (pop->cursorW == POP_W) {
             PopReset(pop); // the menu left the popup some other way (Start)
         }
         CharBanks(); // the choice is final: the banks follow
     }
-    func_800F5E68(ctx, g_MenuNavigation.cursorSettings, 30, 46, 128, 12, 4,
-                  g_MenuStep == MENU_STEP_SYSTEM);
-    MenuDrawStr(g_MenuStr[16], 0x20, 0x30, ctx); // Button settings
-    MenuDrawStr(g_MenuStr[35], 0x20, 0x40, ctx); // Window color
-    MenuDrawStr(g_MenuStr[32], 0x20, 0x50, ctx); // Sound
-    MenuDrawStr(PT(g_LExtra, g_ModPtbrSysOptName), 0x20, 0x60, ctx);
+    // (from MOD_SYS_Y, as Alucard's list: DRA's MenuSystemDraw)
+    func_800F5E68(ctx, g_MenuNavigation.cursorSettings, 30, MOD_SYS_Y - 2, 128,
+                  12, 4, g_MenuStep == MENU_STEP_SYSTEM);
+    MenuDrawStr(g_MenuStr[16], 0x20, MOD_SYS_Y, ctx);        // Button settings
+    MenuDrawStr(g_MenuStr[35], 0x20, MOD_SYS_Y + 0x10, ctx); // Window color
+    MenuDrawStr(g_MenuStr[32], 0x20, MOD_SYS_Y + 0x20, ctx); // Sound
+    MenuDrawStr(PT(g_LExtra, g_ModPtbrSysOptName), 0x20, MOD_SYS_Y + 0x30, ctx);
+    MenuDrawStr(_S("Voices"), 0x20, MOD_SYS_Y + 0x40, ctx);
+    if (MOD_MINIMAP_GAME()) {
+        MenuDrawStr(g_LMinimap, 0x20, MOD_SYS_Y + 0x50, ctx);
+        MenuDrawStr(_S("Music"), 0x20, MOD_SYS_Y + 0x60, ctx);
+    }
 }
 
 // MENU_STEP_SYSTEM
@@ -772,8 +885,11 @@ void CmSysStep(void) {
     }
     MenuHandleCursorInput(nav, SYS_ROWS, 0);
     func_800F9808(2);
-    ShowText(*nav == SYS_EXTRA ? PT(g_ExtraInfo, g_Pt_voices)
-                               : D_800A2D48[g_SysInfo[*nav]]);
+    ShowText(*nav == SYS_EXTRA    ? g_ExtraInfo
+             : *nav == SYS_VOICES ? PT(g_VoiInfo, g_Pt_voices)
+             : *nav == SYS_MAP    ? g_MapInfo
+             : *nav == SYS_MUSIC  ? g_MusInfo
+                                  : D_800A2D48[g_SysInfo[*nav]]);
     if (g_pads[0].tapped & PAD_MENU_BACK) {
         MenuShow(MENU_DG_MAIN);
         MenuShow(MENU_DG_BG);
@@ -806,8 +922,14 @@ void CmSysStep(void) {
         g_MenuStep = MENU_STEP_SYSTEM_SOUND;
         break;
     default:
-        // Extra settings: the popup, in the Sound box's window with our
-        // size (as Alucard's, src/menu/sysopt.c ModSysOptInput)
+        // Extra settings / Voices / Minimap / Music: the popup, in the
+        // Sound box's window with our size (as Alucard's,
+        // src/pause_menu/sysopt.c ModSysOptInput)
+        g_PopAt = *nav - SYS_EXTRA;
+        g_PopKind = g_RowKind[g_PopAt];
+        if (g_PopAt) {
+            g_PopRow = 0;
+        }
         if (g_DubLoaded < 0) {
             g_DubLoaded = MOD_STATUS_FLAGS & DUB_BITS; // (the banks loaded)
         }
@@ -845,32 +967,17 @@ s32 CmPopDraw(MenuContext* ctx) {
         PopReset(ctx);
         return 1;
     }
-    D_8013784C = SwapLocked(); // (grey: locked)
-    if (IS_MARIA()) {
-        MenuDrawStr(PT(g_LVersion, g_Pt_version), x, y, ctx);
-        MenuDrawStr(CostumeCur() ? g_NPsp : g_NSaturn, x + VALUE_DX, y, ctx);
-    } else {
-        MenuDrawStr(PT(g_LCostume, g_Pt_costume), x, y, ctx);
-        MenuDrawStr(CostumeCur() ? g_NSaturn : g_NPs1, x + VALUE_DX, y, ctx);
-    }
-    y += 16;
-    D_8013784C = ClassicLocked(); // (grey: no Classic in this room)
-    MenuDrawStr(PT(g_LBalance, g_ModPtbrSysOptLabel[2]), x, y, ctx);
-    MenuDrawStr(MOD_PS1_BALANCE() ? PT(g_NClassic, g_Pt_classic) : g_NUltimate,
-                x + VALUE_DX, y, ctx);
-    y += 16;
-    D_8013784C = g_StageId == STAGE_CEN;
-    MenuDrawStr(PT(g_LDub, g_ModPtbrSysOptLabel[3]), x, y, ctx);
-    v = DubCur();
-    MenuDrawStr(g_DubName[IS_MARIA() && v ? 2 : v], x + VALUE_DX, y, ctx);
-    D_8013784C = 0;
+    // the rows: the resident's table, shared with Alucard's menu
+    // (src/pause_menu/options.c), greyed where theirs lock
+    MOD_RES->optDraw(ctx, g_PopKind, g_PopRow, POP_W, CmLocks());
 #if defined(MOD_PTBR)
-    y += 16;
-    MenuDrawStr(PT(_S("Language"), g_ModPtbrLangLabel), x, y, ctx);
-    MenuDrawStr(g_ModPtbrLangName[MOD_PTBR_BLOB[2] & 1], x + VALUE_DX, y, ctx);
+    if (!g_PopKind) {
+        y += POP_LANG * 16;
+        MenuDrawStr(PT(_S("Language"), g_ModPtbrLangLabel), x, y, ctx);
+        MenuDrawStr(
+            g_ModPtbrLangName[MOD_PTBR_BLOB[2] & 1], x + VALUE_DX, y, ctx);
+    }
 #endif
-    func_800F5E68(
-        ctx, g_PopRow, ctx->cursorX + 2, ctx->cursorY + 2, POP_W - 4, 12, 4, 1);
     return 1;
 }
 
@@ -915,12 +1022,16 @@ typedef struct {
 } CmdRow;
 
 static const char g_CNone[] = _S("");
-static const char g_CBlade[] = _S("↑↓↘");
+// (the forward arrow shown too, as the spells list it: the input itself
+// ends at down-forward, CheckBladeDashInput; 2026-12-09)
+static const char g_CBlade[] = _S("↑↓↘→");
 static const char g_CHigh[] = _S("↓↑");
 static const char g_CDown[] = _S("↓");
 static const char g_CSlide[] = _S("(slide)");
 static const char g_CHold[] = _S("(hold)");
 static const char g_CRun[] = _S("(run)");
+static const char g_CAir[] = _S("(air)");
+static const char g_CAirDown[] = _S("(air)↓");
 static const char g_NBlade[] = "Blade dash";
 static const char g_NHigh[] = "High jump";
 static const char g_NSlide[] = "Slide";
@@ -932,31 +1043,49 @@ static const char g_ICrash[] = "Item crash with its subweapon";
 // src/ric: pl_main.c CheckBladeDashInput / CheckHighJumpInput,
 // pl_collision.c (Down + Cross), pl_steps.c (Cross early in the slide);
 // crash costs: assets/ric/subweapons.yaml (each subweapon's crashid)
+#define RIC_CRASH_ROWS                                                         \
+    {g_CNone, "Dagger crash", NULL, 3, NB, K_HEART, 10},                       \
+        {g_CNone, "Axe crash", NULL, 3, NB, K_HEART, 10},                      \
+        {g_CNone, "Hydro storm", NULL, 3, NB, K_HEART, 15},                    \
+        {g_CNone, "Cross crash", NULL, 3, NB, K_HEART, 20},                    \
+        {g_CNone, "Bible crash", NULL, 3, NB, K_HEART, 15},                    \
+        {g_CNone, "Stopwatch crash", NULL, 3, NB, K_HEART, 20},                \
+        {g_CNone, "Rebound crash", NULL, 3, NB, K_HEART, 10},                  \
+        {g_CNone, "Vibhuti crash", NULL, 3, NB, K_HEART, 10},                  \
+        {g_CNone, "Agunea crash", NULL, 3, NB, K_HEART, 20},
+// (crashes last; 2026-11-24)
 static const CmdRow g_CmdRic[] = {
     {g_CBlade, g_NBlade, "Dash forward with the whip", 0, NB, 0},
     {g_CHigh, g_NHigh, g_IHigh, 2, NB, 0},
     {g_CDown, g_NSlide, g_ISlide, 2, NB, 0},
     {g_CSlide, g_NSlideKick, "Jump early in a slide to kick", 2, NB, 0, 0},
-    {g_CNone, "Dagger crash", NULL, 3, NB, K_HEART, 10},
-    {g_CNone, "Axe crash", NULL, 3, NB, K_HEART, 10},
-    {g_CNone, "Hydro storm", NULL, 3, NB, K_HEART, 15},
-    {g_CNone, "Cross crash", NULL, 3, NB, K_HEART, 20},
-    {g_CNone, "Bible crash", NULL, 3, NB, K_HEART, 15},
-    {g_CNone, "Stopwatch crash", NULL, 3, NB, K_HEART, 20},
-    {g_CNone, "Rebound crash", NULL, 3, NB, K_HEART, 10},
-    {g_CNone, "Vibhuti crash", NULL, 3, NB, K_HEART, 10},
-    {g_CNone, "Agunea crash", NULL, 3, NB, K_HEART, 20},
-};
+    RIC_CRASH_ROWS};
+// with the Ultimate balance: his cut moves by gledson999 too
+// (src/characters/richter/ric_moves.c), above the crashes
+static const CmdRow g_CmdRicUlt[] = {
+    {g_CBlade, g_NBlade, "Dash forward with the whip", 0, NB, 0},
+    {g_CHigh, g_NHigh, g_IHigh, 2, NB, 0},
+    {g_CDown, g_NSlide, g_ISlide, 2, NB, 0},
+    {g_CSlide, g_NSlideKick, "Jump early in a slide to kick", 2, NB, 0, 0},
+    {g_CNone, "Spin kick", "Spinning kick (ground or air)", 1, NB, 0},
+    {g_CAir, "Double jump", "Jump again in the air", 2, NB, 0},
+    {g_CAirDown, "Backflip", "Flip backward in the air", 2, NB, 0},
+    {g_CAir, "Soul fly", "Fly forward in the air", 5, NB, 0},
+    RIC_CRASH_ROWS};
 
 // src/maria (pl_main.c, pl_collision.c); crash costs:
 // assets/maria/subweapons.yaml. Her thrown subweapon is kept as Richter's
-// id outside her code (src/maria_psp/mar2.c Mar2MariaToRic)
+// id outside her code (src/characters/maria_psp/mar2.c Mar2MariaToRic)
 static const CmdRow g_CmdMarPsp[] = {
     {g_CNone, "Dash right", "Dash to the right", 6, NB, 0},
     {g_CNone, "Dash left", "Dash to the left", 5, NB, 0},
-    {g_CBlade, g_NBlade, "A dashing attack", 0, NB, 0},
+    // (player reports 2026-11-23: the Blade dash input, up down
+    // down-forward then Attack, is her Rolling attack; her Dive kick, Down +
+    // Jump in the air after a jump, pl_steps.c step_s 0x70, was missing)
+    {g_CBlade, "Rolling attack", "Roll forward attacking", 0, NB, 0},
     {g_CHigh, g_NHigh, g_IHigh, 2, NB, 0},
     {g_CDown, g_NSlide, g_ISlide, 2, NB, 0},
+    {g_CAirDown, "Dive kick", "Down and Jump after a jump", 2, NB, 0},
     {g_CNone, "Cardinal crash", NULL, 3, NB, K_HEART, 25},
     {g_CNone, "Cat crash", NULL, 3, NB, K_HEART, 15},
     {g_CNone, "Turtle crash", NULL, 3, NB, K_HEART, 20},
@@ -1002,7 +1131,13 @@ static s32 g_CmdTop = 0;
 static s32 g_CmdInfo = -1;
 static s32 g_CmdSlot[CMD_ROWS] = {-1, -1, -1, -1, -1, -1, -1, -1};
 
-static const CmdList* Cmds(void) { return &g_CmdLists[MOD_PAD_CHAR()]; }
+static const CmdList g_CmdListRicUlt = {g_CmdRicUlt, LEN(g_CmdRicUlt), 176};
+static const CmdList* Cmds(void) {
+    if (MOD_PAD_CHAR() == 0 && !MOD_PS1_BALANCE()) {
+        return &g_CmdListRicUlt;
+    }
+    return &g_CmdLists[MOD_PAD_CHAR()];
+}
 
 // action f's button as they set it up; the x after it
 static s32 CmdBtn(s32 f, s32 x, s32 y, MenuContext* ctx) {

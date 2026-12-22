@@ -454,7 +454,7 @@ static void ActorRichterSolo(void) {
 
     switch (self->step) {
     case 0:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn port: as the PSP, a Maria game (both versions) ends with
         // her standing sprite from the good ending on the cliff
         if (g_PlayableCharacter == PLAYER_MARIA) {
@@ -872,9 +872,16 @@ void HandleEndingSequence(void) {
             !(MOD_PTBR_TEXT_PT() ? ModPtbrLoad(3)
                                  : MOD_JP_DUB_ON() && ModPtbrLoad(4))) {
 #else
+#if defined(MOD_ULTIMATE)
+        // the staff roll's additions, read now (the CD is free: no movie,
+        // no music yet; mods/sotn-ultimate/src/credits/credits.c)
+        if (MOD_RES_CREDITS(MOD_CREDITS_OP_LOAD, 0, 0)) {
+            break;
+        }
+#endif
         if (!g_IsUsingCd) {
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // Saturn "STAFF" name code: no movie, no cutscene, credits only
             // (STEP_CLEAR_SCREEN on; the music starts there, after DRA's CD
             // loads).
@@ -954,8 +961,13 @@ void HandleEndingSequence(void) {
         }
         break;
     case STEP_CLEAR_SCREEN:
-#if defined(MOD_SATURN)
-        if (g_EndingVariant == MOD_ENDING_STAFF) {
+#if defined(MOD_ULTIMATE)
+        // the roll's songs by dub, the second after the first
+        // (src/credits/credits.c); the STAFF name code starts the first
+        if (!MOD_RES_CREDITS(
+                MOD_CREDITS_OP_START, g_EndingVariant == MOD_ENDING_STAFF, 0) &&
+            MOD_RES->magic != MOD_RES_MAGIC &&
+            g_EndingVariant == MOD_ENDING_STAFF) {
             g_api.PlaySfx(MU_STAFF_CREDITS);
         }
 #endif
@@ -975,8 +987,24 @@ void HandleEndingSequence(void) {
         g_GameEngineStep++;
         break;
     case STEP_CREDITS_RUN:
+#if defined(MOD_ULTIMATE)
+        // our part's pace, then the hold until the second song ends
+        i = MOD_RES_CREDITS(MOD_CREDITS_OP_FRAME, 0, 0);
+        if (i == 1) {
+            break;
+        }
+        if (i == 2) {
+            goto credits_over;
+        }
+#endif
         ent = &g_Entities[ENT_CREDITS_ROLL];
         if (EntityCutsceneCredits(ent)) {
+#if defined(MOD_ULTIMATE)
+            if (MOD_RES_CREDITS(MOD_CREDITS_OP_DONE, 0, 0)) {
+                break;
+            }
+        credits_over:
+#endif
             ent = &g_Entities[ENT_WATER_RIPPLES];
             ent->step = 0;
             D_801BC3E4 = 1;

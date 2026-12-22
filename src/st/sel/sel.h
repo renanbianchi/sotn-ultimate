@@ -24,7 +24,13 @@ typedef enum {
 #define PAD_MENU_BACK (PAD_CROSS)
 #else
 #define PAD_MENU_CONFIRM (PAD_CROSS)
+#if defined(MOD_ULTIMATE)
+// SOTN Ultimate: Circle backs out too, as Triangle (2026-11-23;
+// Circle has no other use in these menus)
+#define PAD_MENU_BACK (PAD_TRIANGLE | PAD_CIRCLE)
+#else
 #define PAD_MENU_BACK (PAD_TRIANGLE)
+#endif
 #endif
 
 typedef enum {

@@ -81,12 +81,12 @@ static StageName stage_names[80] = {
     {_S(""), _S("")},
     {_S(""), _S("")},
     {_S(""), _S("")},
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     {_S("Cursed"), _S("Prison")}, // Saturn port: MOD_STAGE_PRS
 #else
     {_S(""), _S("")},
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     {_S("Underground"), _S("Garden")}, // Saturn port: MOD_STAGE_GDN
 #else
     {_S(""), _S("")},
@@ -110,11 +110,16 @@ static StageName stage_names[80] = {
     {_S("Forbidden"), _S("Library")},
     {_S("Floating"), _S("Catacombs")},
     {_S("Death Wing's"), _S("Lair")},
+#if defined(MOD_ULTIMATE)
+    // the inverted Abandoned Mine: "Reverse Mine" (retail: "Cave")
+    {_S("Reverse"), _S("Mine")},
+#else
     {_S("Cave"), _S("")},
+#endif
     {_S("Anti-Chapel"), _S("")},
     {_S("Reverse"), _S("Entrance")},
     {_S(""), _S("")},
-#if VERSION >= VER_EU || defined(MOD_SATURN)
+#if VERSION >= VER_EU || defined(MOD_ULTIMATE)
     // bugfix: typo in the US build (the mod takes the fix)
     {_S("Reverse"), _S("Caverns")},
     {_S("Reverse"), _S("Colosseum")},
@@ -128,7 +133,7 @@ static StageName stage_names[80] = {
     {_S(""), _S("")},
     {_S(""), _S("")},
     {_S(""), _S("")},
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     {_S("Soul"), _S("Prison")}, // Saturn port: MOD_STAGE_RPRS
     {_S("Hell"), _S("Garden")}, // Saturn port: MOD_STAGE_RGDN
 #else
@@ -197,7 +202,7 @@ static void func_801AC084(s32 arg0, s32 ypos) {
 }
 
 #if defined(MOD_ULTIMATE_MENU)
-#include "../../../mods/sotn-ultimate/src/menu/2C048_mod_sound_button.h"
+#include "../../../mods/sotn-ultimate/src/main_menu/2C048_mod_sound_button.h"
 #else
 #define MOD_MENU_BTN_X(i) ((i) * 0x40 - 0x20)
 #define MOD_MENU_BTN_Y(i) ((i) * 0x28)
@@ -208,7 +213,7 @@ void InitMainMenuUI(void) {
     Primitive* prim;
     s32 i;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     ModSoundBtnUpload();
 #endif
 
@@ -646,13 +651,13 @@ void func_801ACFBC(s32 port, s32 slot, s32 textId) {
     }
 #else
     func_801B25D4("　", textId + 1);
-#if defined(MOD_SATURN)
-    // mod: Maria saves (Saturn or PSP) are labelled "Maria", not "Richter"
-    if (g_SaveSummary[port].character[slot] == PLAYER_MARIA) {
-        func_801B2608("Maria", textId + 2);
-    } else
-#endif
-        if (g_SaveSummary[port].character[slot]) {
+#if defined(MOD_ULTIMATE)
+    // mod: the character's version (the resident's ModResFileTag, which
+    // tints it by the balance)
+    func_801B2608(
+        MOD_RES_FILE_LABEL(&g_SaveSummary[port], slot, textId), textId + 2);
+#else
+    if (g_SaveSummary[port].character[slot]) {
         func_801B2608("Richter", textId + 2);
     } else if (g_SaveSummary[port].kind[slot] & SAVE_FLAG_CLEAR) {
         func_801B2608("Clear", textId + 2);
@@ -661,6 +666,7 @@ void func_801ACFBC(s32 port, s32 slot, s32 textId) {
     } else {
         func_801B2608("　", textId + 2);
     }
+#endif
 #endif
 }
 
@@ -789,7 +795,7 @@ void DrawNavigationTips(NavigationTips mode) {
 }
 
 #if defined(MOD_ULTIMATE_MENU)
-#include "../../../mods/sotn-ultimate/src/menu/2C048_mod_sound_menu.h"
+#include "../../../mods/sotn-ultimate/src/main_menu/2C048_mod_sound_menu.h"
 #endif
 
 void func_801AD490(void) {
@@ -807,12 +813,11 @@ void func_801AD490(void) {
     DrawString16x16("select", 0xF0, 0x20, 1);
     DrawString16x16("your", 0x100, 0x30, 1);
     DrawString16x16("destiny", 0xE8, 0x40, 1);
-#if defined(MOD_SATURN)
-    DrawGlyph(
-        MOD_MENU_BTN_X(MOD_MENU_SOUND), MOD_MENU_BTN_Y(MOD_MENU_SOUND),
-        MOD_SOUND_BTN_W, MOD_SOUND_BTN_H, 0, MOD_SOUND_BTN_V,
-        g_MainMenuCursor == MOD_MENU_SOUND ? 0x203 : 0x200, MOD_SOUND_BTN_TPAGE,
-        1, 0x80);
+#if defined(MOD_ULTIMATE)
+    DrawGlyph(MOD_MENU_BTN_X(MOD_MENU_SOUND), MOD_MENU_BTN_Y(MOD_MENU_SOUND),
+              MOD_SOUND_BTN_W, MOD_SOUND_BTN_H, 0, MOD_SOUND_BTN_V,
+              g_MainMenuCursor == MOD_MENU_SOUND ? 0x203 : 0x200,
+              MOD_SOUND_BTN_TPAGE, 1, 0x80);
 #endif
 
     for (i = 0; i < NUM_MENU_OPTIONS; i++) {
@@ -834,12 +839,12 @@ const char* D_80180454[] = {
     "− Copy File −", "− Erase File −",
 #endif
 };
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // (not in D_80180454: SEL's .data must not move, psp_script.py patches it)
 static const char* const g_ModMenuSoundHelp MOD_RO = "− Sound Mode −";
 #endif
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 #define MOD_MENU_LAST MOD_MENU_SOUND
 #else
 #define MOD_MENU_LAST 4
@@ -859,7 +864,7 @@ void func_801AD590(void) {
             g_MainMenuCursor = MOD_MENU_LAST;
         }
     }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (g_MainMenuCursor == MOD_MENU_SOUND) {
         func_801B2608((char*)g_ModMenuSoundHelp, 9);
         return;
@@ -896,6 +901,7 @@ void func_801AD66C(void) {
     g_Status.saveName[8] = 0;
     g_Status.saveName[9] = 0;
 
+#if !defined(MOD_ULTIMATE)
     // check if the name is Richter
     strPtr = D_80180468;
     for (i = 0; i < 8; i++) {
@@ -903,21 +909,28 @@ void func_801AD66C(void) {
             break;
         }
     }
+#endif
 
     if (g_GameClearFlag != SAVE_FLAG_NORMAL) {
         g_GameClearFlag = SAVE_FLAG_REPLAY;
     }
 
+#if defined(MOD_ULTIMATE)
+    // the mod: the name no longer picks Richter, the Player Select does
+    //
+    g_PlayableCharacter = PLAYER_ALUCARD;
+#else
     // play as Richter only if the game was previously cleared
     if (i == 8 && g_GameClearFlag != SAVE_FLAG_NORMAL) {
         g_PlayableCharacter = PLAYER_RICHTER;
     } else {
         g_PlayableCharacter = PLAYER_ALUCARD;
     }
+#endif
 }
 
 #if defined(MOD_ULTIMATE_MENU)
-#include "../../../mods/sotn-ultimate/src/menu/2C048_mod_player_select.h"
+#include "../../../mods/sotn-ultimate/src/main_menu/2C048_mod_player_select.h"
 #endif
 
 void func_801AD78C(void) {
@@ -1372,7 +1385,7 @@ static void func_801AEE74(void) {
 #if defined(MOD_PTBR)
 #include "disk.h"
 #include "lba.h"
-#include "../../../mods/sotn-ultimate/src/menu/2C048_mod_ptbr.h"
+#include "../../../mods/sotn-ultimate/src/main_menu/2C048_mod_ptbr.h"
 #endif
 
 void Update(void) {
@@ -1387,8 +1400,9 @@ void Update(void) {
         MOD_PTBR_FRAME(0);
     }
 #endif
-#if defined(MOD_SATURN) && VERSION == VER_US
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
     ModJpDubCopy();
+    ModCharBanksApply();
 #endif
 #if defined(MOD_PTBR)
     if (MOD_PTBR_BLOB[1] == MOD_PTBR_MAGIC) {
@@ -1472,7 +1486,7 @@ void Update(void) {
                 g_api.PlaySfx(SFX_UI_CONFIRM);
                 g_GameEngineStep = Upd_Eng_FileDelete;
                 break;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             case MOD_MENU_SOUND:
                 g_api.PlaySfx(SFX_UI_CONFIRM);
                 ModSoundInit();
@@ -1513,7 +1527,7 @@ void Update(void) {
             if (g_pads[0].tapped & PAD_START) {
                 g_api.PlaySfx(SFX_UI_CONFIRM);
                 func_801AD66C();
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 g_ModCharselShown = false;
                 MOD_STATUS_FLAGS = 0;
                 // Saturn name code "STAFF" (TITLE.PRG, no clear needed):
@@ -1556,7 +1570,7 @@ void Update(void) {
             }
         }
         break;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     case Upd_Eng_ModCharSelect:
         ModCharselUpdate();
         break;
@@ -1565,22 +1579,29 @@ void Update(void) {
         break;
 #endif
     case Upd_Eng_18:
-#if defined(MOD_SATURN)
-        if (g_ModCharselShown) {
-            ModCharselDraw();
-        } else {
-            func_801AD78C();
+#if defined(MOD_ULTIMATE)
+        // the fade first, then the screen only while it isn't done: the
+        // player select is drawn straight into the frame and showed bright
+        // for the frame its mask is freed in
+        i = func_801ACEC0();
+        if (!i) {
+            if (g_ModCharselShown) {
+                ModCharselDraw();
+            } else {
+                func_801AD78C();
+            }
         }
+        if (i) {
 #else
         func_801AD78C();
-#endif
         if (func_801ACEC0()) {
+#endif
             func_801B18F4();
             func_801B19F4();
             func_801B1DA8();
             func_801B2D1C();
             g_api.func_800EA538(0);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             if (g_ModStaffRoll) {
                 SetGameState(Game_Ending);
             } else
@@ -1726,12 +1747,15 @@ void Update(void) {
                 }
             }
             if (D_801BAF0C == 0x300) {
+                // (the mod: no RICHTER-name hint, the Player Select offers him)
+#if !defined(MOD_ULTIMATE)
 #if REGION == REGION_JP
                 func_801B25D4("名前をＲＩＣＨＴＥＲにすると", 4);
                 func_801B25D4("リヒターでプレイできます。", 5);
 #else
                 func_801B2608("Input ””RICHTER”” to play", 4);
                 func_801B2608("as Richter Belmont．", 5);
+#endif
 #endif
                 D_801BAF0C = 0;
             }

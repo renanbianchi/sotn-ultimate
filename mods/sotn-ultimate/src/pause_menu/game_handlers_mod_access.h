@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SOTN Ultimate: included by src/dra/game_handlers.c (at file scope, in place)
-// Every room of both castles for Richter and both Marias (user, 2026-11-14),
-// Ultimate balance only (Classic: the retail castle; user, 2026-11-17).
+// Every room of both castles for Richter and both Marias,
+// Ultimate balance only (Classic: the retail castle; 2026-11-17).
 // Each frame of play (not the prologue, where Richter plays before an Alucard
 // game), for any character but Alucard, what Alucard opens with relics,
 // familiars or forms is open:
@@ -18,13 +18,23 @@
 //   block sprite, removed in src/st/no1 and rno1 e_room_bg.c)
 // - the Caverns ferryman silent (his scene skips its talk once
 //   MET_FERRYMAN_1/2 are set, and still starts the ferry)
+// - (the Entrance's Jewel Sword room: the resident module,
+//   mods/sotn-ultimate/src/balance/jewel.c, which keeps its wall's tiles
+//   with the grates' first)
 // The spikes break for them as with the Spike Breaker (src/st/e_spikes.h).
 // where a grate tile is filled from, by stage (checked in the rooms, live):
 // the Outer Walls' dark doorway beside it, the Library's and the Arena's
 // corridor wall (its tiles repeat every 2); 0 = emptied (the Royal Chapels,
-// whose bars sit between spikes and empty tiles)
+// whose bars sit between spikes and empty tiles); MOD_GRATE_NONE: a stage
+// without grates, not scanned (other stages have tiles with that collision
+// too: emptied, they left black holes, e.g. the reverse Entrance's Jewel
+// Sword room; player report 2026-11-23)
+#define MOD_GRATE_NONE 0x7F
 static s32 ModGrateFill(void) {
     switch (g_StageId) {
+    case STAGE_DAI:
+    case STAGE_RDAI:
+        return 0;
     case STAGE_NO1:
         return -1;
     case STAGE_RNO1:
@@ -36,7 +46,7 @@ static s32 ModGrateFill(void) {
     case STAGE_RARE:
         return -2;
     }
-    return 0;
+    return MOD_GRATE_NONE;
 }
 
 static const u8 g_ModClassicBoss[] = {
@@ -86,11 +96,15 @@ static void ModCastleAccess(void) {
     }
     g_ModDub.accessScan--;
     fg = g_Tilemap.fg;
+    side = ModGrateFill();
+    if (side == MOD_GRATE_NONE) {
+        return;
+    }
     coll = g_Tilemap.tileDef->collision;
     n = g_Tilemap.hSize * g_Tilemap.vSize * 256;
     for (i = 3; i < n - 3; i++) {
         if (coll[fg[i]] == 0xF8) {
-            // (kept for a switch to Classic: src/menu/charmenu.c)
+            // (kept for a switch to Classic: src/pause_menu/charmenu.c)
             if (g_ModDub.grateStage != (MOD_GRATE_MAGIC | g_StageId)) {
                 g_ModDub.grateStage = MOD_GRATE_MAGIC | g_StageId;
                 g_ModDub.grateCount = 0;
@@ -99,7 +113,6 @@ static void ModCastleAccess(void) {
                 g_ModDub.grate[g_ModDub.grateCount].p = &fg[i];
                 g_ModDub.grate[g_ModDub.grateCount++].v = fg[i];
             }
-            side = ModGrateFill();
             fg[i] = side ? fg[i + side] : 0;
         }
     }

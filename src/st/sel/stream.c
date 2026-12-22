@@ -182,4 +182,11 @@ void func_801B9C18(s32 unused, void (*callback)()) {
     StSetStream(*g_StreamIsRGB24, START_FRAME, -1, NULL, NULL);
 }
 
+#if defined(MOD_ULTIMATE)
+// its skip check (Start / Cross) through the mod's controller read
+// (mods/sotn-ultimate/src/main_menu/2C048_mod_player_select.h
+// ModSelMoviePad): the BIOS's PadRead gives nothing for a DualShock in
+// analog mode
+__asm__(".set PadRead, ModSelMoviePad");
+#endif
 INCLUDE_ASM("st/sel/nonmatchings/stream", PlayMovie);

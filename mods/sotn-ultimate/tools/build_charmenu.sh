@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Saturn port mod: the Ultimate balance's pause menu for Richter and the
-# Marias, its drawing code (mods/sotn-ultimate/src/menu/charmenu.c) ->
+# Marias, its drawing code (mods/sotn-ultimate/src/pause_menu/charmenu.c) ->
 # 12 sectors after build/us/ARC_F2.BIN's MOD_ARC_F_LEN bytes (Alucard's
 # sprites + the Extra settings code, all g_LbaBinAlucard reads; a new file
 # in BIN/ would move the retail ones). Run after build_sysopt.sh, which
@@ -18,7 +18,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 OUT=build/us/mod/charmenu
 mkdir -p "$OUT"
-MAGIC=$(grep -hoE "#define MOD_CHARMENU_MAGIC 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
+MAGIC=$(grep -hoE "#define MOD_CHARMENU_MAGIC 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h mods/sotn-ultimate/include/mod/*.h | awk '{print $3}')
 PIX=$(mipsel-linux-gnu-nm build/us/dra.elf | awk '$3=="g_Pix"{print $1}')
 if [ -z "$PIX" ]; then
     echo "FAIL charmenu: g_Pix not in dra.elf"; exit 1
@@ -30,7 +30,7 @@ VERSION=us mipsel-linux-gnu-cpp -Iinclude -Iinclude/psxsdk -Isrc/dra -lang-c \
     -undef -Wall -fno-builtin -Dmips -D__GNUC__=2 -D__OPTIMIZE__ -D__mips__ -D__mips \
     -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__ -D_MIPSEL -D_LANGUAGE_C \
     -DLANGUAGE_C -DNO_LOGS -DHACKS -DUSE_INCLUDE_ASM -D_internal_version_us -DSOTN_STR \
-    mods/sotn-ultimate/src/menu/charmenu.c | tools/sotn_str/target/release/sotn_str process --sjis |
+    mods/sotn-ultimate/src/pause_menu/charmenu.c | tools/sotn_str/target/release/sotn_str process --sjis |
     bin/cc1-psx-26 -G0 -w -funsigned-char -fpeephole -ffunction-cse \
         -fpcc-struct-return -fcommon -fverbose-asm -msoft-float -g -quiet \
         -mcpu=3000 -fgnu-linker -mgas -gcoff -O2 |
@@ -81,7 +81,7 @@ fi
 if [ "$size" -gt 24576 ]; then
     echo "FAIL charmenu: $size bytes, $((size - 24576)) over g_Pix[1..3]"; exit 1
 fi
-LEN=$(grep -hoE "#define MOD_ARC_F_LEN 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h | awk '{print $3}')
+LEN=$(grep -hoE "#define MOD_ARC_F_LEN 0x[0-9A-Fa-f]+" mods/sotn-ultimate/include/game_mod.h mods/sotn-ultimate/include/mod/*.h | awk '{print $3}')
 if [ "$(stat -c %s build/us/ARC_F2.BIN)" -ne $((LEN)) ]; then
     echo "FAIL charmenu: build/us/ARC_F2.BIN is not MOD_ARC_F_LEN long (run build_sysopt.sh first)"; exit 1
 fi

@@ -79,7 +79,7 @@ void HydrateSaveSummaryEntry(s32 port, s32 slot, s32 slotValue) {
     save = (SaveData*)g_Pix;
     g_SaveSummary[port].icon[slot] = save->info.cardIcon;
     g_SaveSummary[port].stage[slot] = save->info.stage;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // a "SAT4" save made in a mod-only area tells the US game the
     // Entrance's save room (src/save_mgr.h StoreSaveData): the mod's file
     // list names the real place, kept in ModSaveExtra.stage (byte 17 of the
@@ -109,6 +109,10 @@ void HydrateSaveSummaryEntry(s32 port, s32 slot, s32 slotValue) {
     }
     g_SaveSummary[port].kind[slot] = save->info.endGameFlags;
     g_SaveSummary[port].character[slot] = save->info.character;
+#if defined(MOD_ULTIMATE)
+    // the version / balance tag, the rooms at most 211.2% (the resident's)
+    MOD_RES_FILE_TAG(0, save, &g_SaveSummary[port], slot);
+#endif
     strcpy(g_SaveSummary[port].name[slot], save->info.name);
     g_GameClearFlag |= save->info.endGameFlags;
 }
@@ -416,12 +420,12 @@ s32 func_801B3A94(s32 arg0) {
                         save->info.endGameFlags |= 1;
                     } else {
                         strcpy(save->info.name, (const char*)arg0);
-#if !defined(MOD_SATURN)
+#if !defined(MOD_ULTIMATE)
                         strcpy(save->status.saveName, (const char*)arg0);
 #endif
                     }
                 }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 {
                     // Saturn port: an ending marks the game's last save
                     // cleared by loading it back (arg0 1, func_801B17C8),
