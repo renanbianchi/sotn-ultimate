@@ -2,7 +2,8 @@
 // SOTN Ultimate: included by src/st/collision.h (at file scope, in place)
 // Saturn enemies (ids 0x190+) are past the end of the 400-entry US table
 #if defined(STAGE_IS_GDN) || defined(STAGE_IS_RGDN) ||                         \
-    defined(STAGE_IS_PRS) || defined(STAGE_IS_RPRS) || defined(STAGE_IS_CEN)
+    defined(STAGE_IS_PRS) || defined(STAGE_IS_RPRS) ||                         \
+    defined(STAGE_IS_CEN) || defined(STAGE_IS_SLB)
 // Saturn bestiary (mods/sotn-ultimate/tools/gen_saturn_bestiary.py, LIB
 // mod_bestiary.h): the Saturn enemies with a Librarian entry are the set bits
 // of this mask (bit n = enemy id 400 + n). They get bestiary bits 146.. in id
