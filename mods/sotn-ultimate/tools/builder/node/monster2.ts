@@ -15,6 +15,9 @@ const disk = (p: string): Uint8Array => fs.readFileSync(path.join(ROOT, "disks",
 async function main(): Promise<void> {
     const args = process.argv.slice(2);
     const bits = bestiaryBits();
+    // (the Ghost Skull's record when game_mod.h turns it on, as build_monster2.py)
+    const ghost = /^#define MOD_OUTER_WALL_GHOST *$/m.test(
+        fs.readFileSync(path.join(ROOT, "mods/sotn-ultimate/include/game_mod.h"), "utf8"));
     let out: string;
     let inputs;
     if (args[0] === "--discs") {
@@ -26,6 +29,7 @@ async function main(): Promise<void> {
             monster: await ps1.readFile("BIN/MONSTER.BIN"),
             pspMaria: await psp.readFile("PSP_GAME/USRDIR/res/ps/hdbin/mo_139.bin"),
             bits,
+            no1: ghost ? await ps1.readFile("ST/NO1/NO1.BIN") : undefined,
         };
     } else {
         out = path.join(ROOT, "build/us");
@@ -35,6 +39,7 @@ async function main(): Promise<void> {
             monster: disk("us/BIN/MONSTER.BIN"),
             pspMaria: disk("psp/hdbin/mo_139.bin"),
             bits,
+            no1: ghost ? disk("us/ST/NO1/NO1.BIN") : undefined,
         };
     }
     const r = buildMonster2(inputs);

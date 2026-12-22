@@ -18,7 +18,7 @@
 // (3D, which parseCArrays skips). Not here: pointer tables (richter_sprites,
 // mar_lz, spritebank0, mar_fxbank_*, D_8015538C), mar_sp_chunks (a struct
 // of pointers and VRAM layout numbers) and the #defines.
-import { mbLzss } from "./cen_maria.ts";
+import { marLzss } from "./cen_maria.ts";
 import { roundHalfEven } from "./dsp.ts";
 import { decompressLzss } from "./saturn_lzss.ts";
 
@@ -170,6 +170,9 @@ const SP_GROUPS: [string, number, number[]][] = [
     ["mar_fxbank_seiryu", 12, [10, 11]],
 ];
 const SP_TRANSPOSE = new Set(["12,3"]);
+// banks drawn with rotated quads: a transparent 1-px border round their
+// images (gen_mar_assets.SP_PAD)
+const SP_PAD = new Set(["mar_fxbank_seiryu"]);
 const SP_CHUNK = 4816;
 
 // 0.BIN (loaded at 0x06004080): the shared sprite banks' resources
@@ -306,6 +309,103 @@ function narrow(im: Img, left: number, phase: number): Img {
         }
     }
     return out;
+}
+
+// gen_mar_assets.knarrow (her body frames, user 2026-12-13): the same
+// columns as narrow() (the 1-in-5 phase: PHASE_BIAS keeps every block's),
+// but a dropped pixel with no neighbour in its row, and a hand pixel (skin
+// 2-4, gloves 10) or the skirt's grey line (13-15 beside green 5-7) its row
+// would lose (unlike both neighbours), goes into the kept column beside it
+// that is see-through or another colour (a lone pixel: always), the outer
+// side first
+const HAND_COLOURS = new Set([2, 3, 4, 10]);
+const SKIRT_GREY = new Set([13, 14, 15]);
+const SKIRT_GREEN = new Set([5, 6, 7]);
+
+function knarrow(im: Img, left: number): Img {
+    const w = im.w;
+    const keep = range(0, w).filter((c) => pyMod(left + c, 5) !== PHASE);
+    const out = cols(im, keep);
+    const pos = new Map(keep.map((c, k) => [c, k] as const));
+    for (let c = 0; c < w; c++) {
+        if (pos.has(c)) {
+            continue;
+        }
+        let kl: number | null = null;
+        for (let cc = 0; cc < c; cc++) {
+            if (pos.has(cc)) {
+                kl = kl === null ? pos.get(cc)! : Math.max(kl, pos.get(cc)!);
+            }
+        }
+        let kr: number | null = null;
+        for (let cc = c + 1; cc < w; cc++) {
+            if (pos.has(cc)) {
+                kr = kr === null ? pos.get(cc)! : Math.min(kr, pos.get(cc)!);
+            }
+        }
+        const order = c < fdiv(w, 2) ? [kl, kr] : [kr, kl];
+        for (let y = 0; y < im.h; y++) {
+            const v = im.px[y * w + c];
+            const nl = c > 0 ? im.px[y * w + c - 1] : 0;
+            const nr = c + 1 < w ? im.px[y * w + c + 1] : 0;
+            const lost = v !== 0 && nl === 0 && nr === 0;
+            const hand = (HAND_COLOURS.has(v) || (SKIRT_GREY.has(v) && (SKIRT_GREEN.has(nl) || SKIRT_GREEN.has(nr))))
+                && v !== nl && v !== nr;
+            if (!lost && !hand) {
+                continue;
+            }
+            for (const dst of order) {
+                if (dst === null) {
+                    continue;
+                }
+                const cur = out.px[y * out.w + dst];
+                if (lost || (cur !== 0 && !HAND_COLOURS.has(cur) && !SKIRT_GREY.has(cur) && cur !== v)) {
+                    out.px[y * out.w + dst] = v;
+                    break;
+                }
+            }
+        }
+    }
+    return out;
+}
+
+// gen_mar_assets.skirt_step: her idle (frames 47-61) keeps the skirt's
+// lower-right step (two greens over its grey hem, one column past the
+// skirt's edge), which sits on a dropped column in most of them: in rows y
+// -4..9 of her frame, a row whose last skirt pixel (x 2..13) is on a dropped
+// column gets it just past the narrowed row's last skirt pixel (user
+// 2026-12-21)
+const SKIRT_STEP_FIRST = 47;
+const SKIRT_STEP_LAST = 61;
+const SKIRT_STEP_COLOURS = new Set([5, 6, 0xC, 0xD, 0xE]);
+
+function skirtStep(im: Img, nar: Img, left: number, top: number): Img {
+    const w = im.w;
+    const keep = range(0, w).filter((c) => pyMod(left + c, 5) !== PHASE);
+    for (let yy = 0; yy < im.h; yy++) {
+        if (top + yy < -4 || top + yy >= 10) {
+            continue;
+        }
+        let e = -1;
+        for (let c = 0; c < w; c++) {
+            if (left + c >= 2 && left + c < 14 && SKIRT_STEP_COLOURS.has(im.px[yy * w + c])) {
+                e = c;
+            }
+        }
+        if (e < 0 || pyMod(left + e, 5) !== PHASE) {
+            continue;
+        }
+        let k = -1;
+        keep.forEach((c, kk) => {
+            if (left + c >= 2 && left + c < 14 && SKIRT_STEP_COLOURS.has(nar.px[yy * nar.w + kk])) {
+                k = kk;
+            }
+        });
+        if (k >= 0 && k + 1 < nar.w && nar.px[yy * nar.w + k + 1] === 0) {
+            nar.px[yy * nar.w + k + 1] = im.px[yy * w + e];
+        }
+    }
+    return nar;
 }
 
 // build_ric2.crop -> (image cropped to its pixels, width padded to 4, x0, y0)
@@ -599,7 +699,7 @@ function genFx(H: Headers, prg: Uint8Array, pk: Map<PkKey, Package>): void {
         }
     }
     const px = packPsx(sub(atlas, 0, shelfY + shelfH, 0, W));
-    H.put("mar_fx.h", "mar_fx_lz", 1, [...mbLzss(px)]);
+    H.put("mar_fx.h", "mar_fx_lz", 1, [...marLzss(px)]);
     H.put("mar_fx.h", "mar_fx_pal_ids", 2, [...FX_PALS.map((p) => p[2]), FLAME_PAL[0]]);
     const rows: number[] = [];
     for (const [r, k] of FX_PALS) {
@@ -615,7 +715,168 @@ function genFx(H: Headers, prg: Uint8Array, pk: Map<PkKey, Package>): void {
     H.put("mar_fx.h", "mar_charge_pal", 2, charge);
 }
 
-const spNarrow = (im: Img): Img => cols(im, range(0, im.w).filter((c) => c % 5 !== 4));
+// Python's round(): halves to even
+const pyRound = (v: number): number => {
+    const f = Math.floor(v);
+    const d = v - f;
+    return d > 0.5 ? f + 1 : d < 0.5 ? f : f % 2 === 0 ? f : f + 1;
+};
+
+// one column from each block, least total loss, none side by side (gen_mar_assets._sp_pick)
+function spPick(blocks: number[][], loss: (c: number) => number): number[] {
+    const best: Map<number, [number, number | null]>[] = [new Map(blocks[0].map((c) => [c, [loss(c), null]]))];
+    for (const b of blocks.slice(1)) {
+        const cur = new Map<number, [number, number | null]>();
+        for (const c of b) {
+            let o: [number, number | null] | null = null;
+            for (const [q, [v]] of best[best.length - 1]) {
+                if (Math.abs(q - c) <= 1) {
+                    continue;
+                }
+                const t: [number, number] = [v + loss(c), q];
+                if (o === null || t[0] < o[0] || (t[0] === o[0] && t[1] < (o[1] as number))) {
+                    o = t;
+                }
+            }
+            cur.set(c, o ?? [Infinity, null]);
+        }
+        best.push(cur);
+    }
+    let c: number | null = null;
+    let cv = Infinity;
+    for (const [k, [v]] of best[best.length - 1]) {
+        if (c === null || v < cv) {
+            c = k;
+            cv = v;
+        }
+    }
+    const out: number[] = [];
+    for (let k = best.length - 1; k >= 0; k--) {
+        out.push(c as number);
+        c = best[k].get(c as number)![1];
+    }
+    return out.sort((a, b) => a - b);
+}
+
+// a2 (column c mirrors a2 - c) of a mirror-symmetric image (gen_mar_assets._sp_axis)
+function spAxis(im: Img): number | null {
+    const { w: W, h: H, px } = im;
+    let best = 0;
+    let at: number | null = null;
+    for (let a2 = Math.floor(W / 2); a2 < Math.floor((3 * W) / 2); a2++) {
+        let n = 0;
+        let m = 0;
+        for (let c = 0; c < W; c++) {
+            const d = a2 - c;
+            for (let y = 0; y < H; y++) {
+                const v = px[y * W + c];
+                if (v) {
+                    n++;
+                    if (d >= 0 && d < W && px[y * W + d] === v) {
+                        m++;
+                    }
+                }
+            }
+        }
+        if (n && m / n > best) {
+            best = m / n;
+            at = a2;
+        }
+    }
+    return best >= 0.85 ? at : null;
+}
+
+// a special move's image narrowed to 4/5 (gen_mar_assets.sp_narrow): least-loss
+// columns (reds count 8), mirrored pairs for a symmetric image, lone pixels kept
+function spNarrow(im: Img, pal?: number[]): Img {
+    const { w: W, h: H, px } = im;
+    const wt = new Array<boolean>(16).fill(false);
+    if (pal) {
+        pal.slice(0, 16).forEach((c, i) => {
+            const R = (c & 31) << 3;
+            const G = ((c >> 5) & 31) << 3;
+            const B = ((c >> 10) & 31) << 3;
+            wt[i] = i !== 0 && R > 120 && R > 2 * B && R > G;
+        });
+    }
+    const at = (y: number, c: number): number => (c >= 0 && c < W ? px[y * W + c] : 0);
+    const loss: number[] = [];
+    for (let c = 0; c < W; c++) {
+        let dl = 0;
+        let dr = 0;
+        for (let y = 0; y < H; y++) {
+            const m = at(y, c);
+            if (!m) {
+                continue;
+            }
+            const l = at(y, c - 1);
+            const r = at(y, c + 1);
+            const w = wt[m] || wt[l] || wt[r] ? 8 : 1;
+            dl += m !== l ? w : 0;
+            dr += m !== r ? w : 0;
+        }
+        loss.push(Math.min(dl, dr));
+    }
+    const filled: number[] = [];
+    for (let c = 0; c < W; c++) {
+        for (let y = 0; y < H; y++) {
+            if (px[y * W + c]) {
+                filled.push(c);
+                break;
+            }
+        }
+    }
+    let axis = filled.length ? spAxis(im) : null;
+    if (axis !== null && Math.abs(axis - (filled[0] + filled[filled.length - 1])) > 1) {
+        axis = null;
+    }
+    let drop: number[];
+    if (axis === null) {
+        const n = range(0, W).filter((c) => c % 5 === 4).length;
+        const blocks: number[][] = [];
+        for (let k = 0; k < Math.ceil(W / 5); k++) {
+            const b = range(5 * k, Math.min(W, 5 * k + 5));
+            if (b.some((c) => c % 5 === 4)) {
+                blocks.push(b);
+            }
+        }
+        drop = blocks.length ? spPick(blocks, (c) => loss[c]).slice(0, n) : [];
+    } else {
+        const c0 = filled[0];
+        const c1 = filled[filled.length - 1];
+        const a2 = c0 + c1;
+        const right = range(c0, c1 + 1).filter((c) => 2 * c > a2 + 1);
+        const npair = Math.min(pyRound(((c1 - c0 + 1) * 0.2) / 2), Math.floor(right.length / 2));
+        const k = right.length;
+        const half = npair
+            ? spPick(range(0, npair).map((i) => right.slice(Math.floor((i * k) / npair), Math.floor(((i + 1) * k) / npair))),
+                     (c) => loss[c] + loss[a2 - c])
+            : [];
+        drop = [...half, ...half.map((c) => a2 - c)];
+        drop.push(...range(0, c0 - pyRound(c0 * 0.8)));
+        const rm = W - 1 - c1;
+        drop.push(...range(W - (rm - pyRound(rm * 0.8)), W));
+    }
+    const dset = new Set(drop);
+    const keep = range(0, W).filter((c) => !dset.has(c));
+    const out = cols(im, keep);
+    const pos = new Map(keep.map((c, k) => [c, k]));
+    for (const c of [...dset].sort((a, b) => a - b)) {
+        for (let y = 0; y < H; y++) {
+            if (!px[y * W + c] || at(y, c - 1) || at(y, c + 1)) {
+                continue;
+            }
+            for (const dst of [c - 1, c + 1]) {
+                const k = pos.get(dst);
+                if (k !== undefined && out.px[y * out.w + k] === 0) {
+                    out.px[y * out.w + k] = px[y * W + c];
+                    break;
+                }
+            }
+        }
+    }
+    return out;
+}
 
 // gen_mar_assets.gen_sp
 function genSp(H: Headers, pk: Map<PkKey, Package>, zero: Uint8Array, stage: Uint8Array): void {
@@ -636,15 +897,17 @@ function genSp(H: Headers, pk: Map<PkKey, Package>, zero: Uint8Array, stage: Uin
             throw new Error("v 0");
         }
         const used = new Map<string, Img>();
-        for (const [, r, frames] of banks) {
-            const [imgs, , sframes] = pk.get(r)!;
+        const pad = new Map<string, number>();
+        for (const [name, r, frames] of banks) {
+            const [imgs, pals, sframes] = pk.get(r)!;
             for (const f of frames) {
-                for (const [, , , j] of sframes[f]) {
-                    let im = spNarrow(imgs[j]);
+                for (const [attr, , , j] of sframes[f]) {
+                    let im = spNarrow(imgs[j], pals.length ? pals[Math.min(attr >> 8, pals.length - 1)] : undefined);
                     if (SP_TRANSPOSE.has(r + "," + j)) {
                         im = transpose(im);
                     }
                     used.set(r + "," + j, im);
+                    pad.set(r + "," + j, SP_PAD.has(name) ? 1 : 0);
                 }
             }
         }
@@ -658,9 +921,12 @@ function genSp(H: Headers, pk: Map<PkKey, Package>, zero: Uint8Array, stage: Uin
         const sky = new Array<number>(W - 1).fill(1);
         for (const k of order) {
             const im = used.get(k)!;
+            const b = pad.get(k)!;
+            const w = im.w + 2 * b;
+            const h = im.h + 2 * b;
             let best: [number, number] | null = null;
-            for (let x = U_FIRST; x < W - im.w; x++) {
-                const top = Math.max(...sky.slice(x, x + im.w));
+            for (let x = U_FIRST; x < W - w; x++) {
+                const top = Math.max(...sky.slice(x, x + w));
                 if (best === null || top < best[0]) {
                     best = [top, x];
                 }
@@ -669,10 +935,10 @@ function genSp(H: Headers, pk: Map<PkKey, Package>, zero: Uint8Array, stage: Uin
                 throw new Error("sp image too wide");
             }
             const [top, x] = best;
-            blit(atlas, im, top, x);
-            where.set(k, [x, top]);
-            for (let c = x; c < x + im.w; c++) {
-                sky[c] = top + im.h;
+            blit(atlas, im, top + b, x + b);
+            where.set(k, [x + b, top + b]);
+            for (let c = x; c < x + w; c++) {
+                sky[c] = top + h;
             }
         }
         const Hh = Math.max(...sky);
@@ -710,7 +976,7 @@ function genSp(H: Headers, pk: Map<PkKey, Package>, zero: Uint8Array, stage: Uin
             const part = sub(atlas, r0, Math.min(r0 + rows, atlas.h), 0, W);
             const px = packPsx(part);
             const cname = "mar_sp_lz_" + tag + "_" + k;
-            H.put(HDR, cname, 1, [...mbLzss(px)]);
+            H.put(HDR, cname, 1, [...marLzss(px)]);
             res.push([cname, block[0], block[1] + r0, part.h, px.length]);
         }
         return res;
@@ -865,6 +1131,13 @@ async function generate(readSaturn: Reader, readPs1?: Reader): Promise<Headers> 
             first.set(fr[3], fr);
         }
     }
+    const stepImages = new Set<number>();
+    for (let f = SKIRT_STEP_FIRST; f <= SKIRT_STEP_LAST; f++) {
+        const fr = frames[f];
+        if (fr) {
+            stepImages.add(fr[3]);
+        }
+    }
     // sprites: (header + packed bytes, raw size, x0, y0)
     const sprites: [number[], number, number, number][] = [];
     let maxpix = 0;
@@ -872,9 +1145,13 @@ async function generate(readSaturn: Reader, readPs1?: Reader): Promise<Headers> 
         const img = s.image(j);
         const fr = first.get(j);
         const left = fr ? fr[1] - fdiv(img.w, 2) : 0;
-        const [c, x0, y0] = crop(narrow(img, left, PHASE));
+        let nar = knarrow(img, left);
+        if (fr && stepImages.has(j)) {
+            nar = skirtStep(img, nar, left, fr[2] - fdiv(img.h, 2));
+        }
+        const [c, x0, y0] = crop(nar);
         const px = packPsx(c);
-        sprites.push([[c.w, c.h, 0, 0, ...mbLzss(px)], px.length, x0, y0]);
+        sprites.push([[c.w, c.h, 0, 0, ...marLzss(px)], px.length, x0, y0]);
         maxpix = Math.max(maxpix, px.length);
         if (c.w > 252 || c.h > 255) {
             throw new Error("sprite size");

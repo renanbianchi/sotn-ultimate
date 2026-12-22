@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Saturn's Maria boss fight in the Castle Center: a byte-exact port of
-// mods/sotn-ultimate/tools/gen_cen_maria.py's numeric arrays (mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h;
+// mods/sotn-ultimate/tools/gen_cen_maria.py's numeric arrays (mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h;
 // see the Python for the formats). Her body frames are composited from the
 // Saturn STAGE_14 bank 0x060E9448, narrowed to PS1 proportions and
 // LZSS-packed; her effects go to an fx sprite sheet; the tables (animations,
@@ -48,6 +48,87 @@ const bes8 = (d: Uint8Array, o: number): number => (d[o] << 24) >> 24;
 
 // int(round(v * 4 / 5)) (Python: round half to even)
 const sx = (v: number): number => roundHalfEven((v * 4) / 5);
+
+// gen_mar_assets.lzss (user 2026-12-13): the same format, optimal parse: the
+// longest match (3-byte chains, 4 KB window, up to 18) at every position,
+// then the cheapest mix of literals (9 bits) and matches (17 bits) from the
+// end (her images, effects and summons, the horse ride's art); the overlays'
+// unpacker is unchanged
+export function marLzss(data: Uint8Array): Uint8Array {
+    const n = data.length;
+    const heads = new Map<number, number[]>();
+    const M = new Int32Array(n);
+    const O = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+        if (i + 3 <= n) {
+            const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+            let best = 0;
+            let boff = 0;
+            const chain = heads.get(key);
+            if (chain) {
+                for (let c = chain.length - 1; c >= 0; c--) {
+                    const j = chain[c];
+                    if (i - j > 4096) {
+                        break;
+                    }
+                    let k = 3;
+                    while (k < 18 && i + k < n && data[j + k] === data[i + k]) {
+                        k++;
+                    }
+                    if (k > best) {
+                        best = k;
+                        boff = i - j;
+                        if (k === 18) {
+                            break;
+                        }
+                    }
+                }
+                chain.push(i);
+            } else {
+                heads.set(key, [i]);
+            }
+            M[i] = best;
+            O[i] = boff;
+        }
+    }
+    const cost = new Float64Array(n + 1);
+    const choice = new Int32Array(n + 1);
+    for (let i = n - 1; i >= 0; i--) {
+        cost[i] = 9 + cost[i + 1];
+        choice[i] = 1;
+        for (let L = 3; L <= M[i]; L++) {
+            const c = 17 + cost[i + L];
+            if (c < cost[i]) {
+                cost[i] = c;
+                choice[i] = L;
+            }
+        }
+    }
+    const out: number[] = [];
+    let i = 0;
+    while (i < n) {
+        const fp = out.length;
+        out.push(0);
+        let flags = 0;
+        for (let bit = 0; bit < 8; bit++) {
+            if (i >= n) {
+                break;
+            }
+            const L = choice[i];
+            if (L >= 3) {
+                const v = (O[i] - 1) | ((L - 3) << 12);
+                out.push(v & 0xff, v >> 8);
+                i += L;
+            } else {
+                flags |= 1 << bit;
+                out.push(data[i]);
+                i++;
+            }
+        }
+        out[fp] = flags;
+    }
+    return Uint8Array.from(out);
+}
 
 // gen_cen_maria.lzss: flag byte (LSB first): 1 = literal, 0 = match
 // u16 (off-1) | (len-3)<<12, hash chains of 3-byte keys, newest first
@@ -131,6 +212,58 @@ function narrow(rows: Uint8Array[], w: number): Uint8Array[] {
                 v = r[s];
             }
             out[y][x] = v;
+        });
+    }
+    return out;
+}
+
+// gen_cen_maria.mnarrow: as the playable Saturn Maria (a fixed 1-in-5 grid
+// from her origin; hand / skirt-line / lone pixels moved beside)
+const MB_HAND = [2, 3, 4, 10];
+const MB_GREY = [13, 14, 15];
+const MB_GREEN = [5, 6, 7];
+function mnarrow(rows: Uint8Array[], w: number, x0: number, body: boolean): Uint8Array[] {
+    const keep: number[] = [];
+    for (let c = 0; c < w; c++) {
+        if ((((x0 + c) % 5) + 5) % 5 !== 4) {
+            keep.push(c);
+        }
+    }
+    const out = rows.map((r) => Uint8Array.from(keep.map((c) => r[c])));
+    const pos = new Map(keep.map((c, k) => [c, k]));
+    for (let c = 0; c < w; c++) {
+        if (pos.has(c)) {
+            continue;
+        }
+        let kl: number | undefined;
+        let kr: number | undefined;
+        for (let cc = c - 1; cc >= 0 && kl === undefined; cc--) {
+            kl = pos.get(cc);
+        }
+        for (let cc = c + 1; cc < w && kr === undefined; cc++) {
+            kr = pos.get(cc);
+        }
+        const order = c < Math.floor(w / 2) ? [kl, kr] : [kr, kl];
+        rows.forEach((r, y) => {
+            const v = r[c];
+            const nl = c > 0 ? r[c - 1] : 0;
+            const nr = c + 1 < w ? r[c + 1] : 0;
+            const lost = v !== 0 && nl === 0 && nr === 0;
+            const hand = body && (MB_HAND.includes(v) || (MB_GREY.includes(v) &&
+                (MB_GREEN.includes(nl) || MB_GREEN.includes(nr)))) && v !== nl && v !== nr;
+            if (!lost && !hand) {
+                return;
+            }
+            for (const dst of order) {
+                if (dst === undefined) {
+                    continue;
+                }
+                const cur = out[y][dst];
+                if (lost || (cur !== 0 && !MB_HAND.includes(cur) && !MB_GREY.includes(cur) && cur !== v)) {
+                    out[y][dst] = v;
+                    break;
+                }
+            }
         });
     }
     return out;
@@ -234,7 +367,7 @@ function composite(st: SaturnStage, parts: SaturnPart[], npals: number, cluts: n
         }
         idx.push(r);
     }
-    const nar = narrow(idx, cw);
+    const nar = mnarrow(idx, cw, x0, clut === 0);
     let cy0 = Infinity;
     let cy1 = -1;
     let cx0 = Infinity;
@@ -268,7 +401,7 @@ function composite(st: SaturnStage, parts: SaturnPart[], npals: number, cluts: n
         }
     }
     const packed = mbLzss(raw);
-    const px0 = roundHalfEven((x0 * 4) / 5) + cx0;
+    const px0 = x0 - Math.floor(x0 / 5) + cx0;
     return [packed, raw.length, px0, y0 + cy0, clut];
 }
 
@@ -332,6 +465,7 @@ function recolour(pal: number[], mode: number): number[] {
 
 function fx(st: SaturnStage): [PsxSpriteSheet, PsxPart[][]] {
     const state = new SpriteState(); // the Python's module globals, shared
+    state.columnPickBanks.add(FX_BANK); // her effects by least-loss columns (gen_cen_maria.fx)
     const fill = (sheet: PsxSpriteSheet): PsxPart[][] => {
         const frames: PsxPart[][] = [];
         sheet.paletteBlock(st, FX_BANK);

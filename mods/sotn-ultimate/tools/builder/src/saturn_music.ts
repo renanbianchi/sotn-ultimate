@@ -23,13 +23,19 @@ export interface MusicTrack {
     // the seek back at the loop's quietest stretch, after this fade-out
     // (gen_saturn_music.py jump_fade_ms; 0: at the loop end)
     fadeMs: number;
+    // its own repeat length when not the manifest's minSeconds
+    // (gen_saturn_music.py min_seconds: 0 for a cached or one-body track)
+    minSeconds?: number;
+    // satxa enc's jump: [jump from, jump to, crossfade] (gen_saturn_music.py JUMP)
+    jump?: number[];
 }
 
 export async function encodeSaturnTrack(saturn: IsoFs, satxa: SatxaModule, t: MusicTrack,
                                         minSeconds: number): Promise<Uint8Array> {
     satxa.FS.writeFile("/in.pcm", await saturn.readFile("SD/" + t.pcm));
     // file 100 / channel 0: the disc keeps its own subheaders, only the audio is used
-    const rc = satxa.callMain(["enc", "/in.pcm", "/out.xa", "100", "0", String(t.gain), String(minSeconds), String(t.fadeMs)]);
+    const rc = satxa.callMain(["enc", "/in.pcm", "/out.xa", "100", "0", String(t.gain),
+                               String(t.minSeconds ?? minSeconds), String(t.fadeMs), ...(t.jump ?? []).map(String)]);
     if (rc) {
         throw new Error("satxa enc " + t.pcm + " failed (" + rc + ")");
     }

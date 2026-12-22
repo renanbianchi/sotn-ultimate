@@ -21,6 +21,7 @@
 //
 // Output: the files sprites() writes (and the asset tool generates from
 // them), by repo path, and the compiled numeric arrays by symbol.
+import { PRS_DECO_COLUMNS } from "./column_tables.ts";
 import { roundHalfEven } from "./dsp.ts";
 import { pyJsonDumps } from "./pyjson.ts";
 import type { PyJson } from "./pyjson.ts";
@@ -457,8 +458,8 @@ async function prsStageName(ps1: Ps1): Promise<Uint8Array> {
 // --------------------------------------------------------------------------
 // the stages' sprite configurations (the modules' globals sprites() reads)
 
-// (group, Saturn bank, frame table, frame[, dy[, palette shift]]) or null
-type SetEntry = [string, number, number, number, number?, number?] | null;
+// (group, Saturn bank, frame table, frame[, dy[, palette shift[, squeeze]]]) or null
+type SetEntry = [string, number, number, number, number?, number?, [number, number]?] | null;
 
 interface GdnSprites {
     kind: "gdn";
@@ -515,9 +516,10 @@ const DECORATION_GROUPS = ["candles", "candles", "scene", "scene", "scene", "sce
 
 const GDN_SPRITES: GdnSprites = {
     kind: "gdn", stage: "gdn", base: STAGES.gdn as GdnConfig,
+    // (the boss's sprites are the boss stage's, SLB_SPRITES)
     spriteGroups: [["candles", ["0W", "0E", "1", "3"]], ["scene", ["2"]], ["drips", ["1", "3"]],
         ["gargoyles", ["0W", "0E"]], ["skbreeder", ["0W"]], ["leaper", ["0W", "0E"]], ["gardener", ["1"]],
-        ["tree", ["0E"]], ["maneater", ["3"]], ["boss", ["2"]]],
+        ["tree", ["0E"]], ["maneater", ["3"]]],
     paletteBlocks: [["GARGOYLE", "gargoyles", 0x060F2ED8], ["TREE", "tree", 0x060F6DC4]],
     spriteSets: [
         [2, [0x26, 0x27, 0x28, 0x29, 0x2A].map((f): SetEntry => ["candles", ...GDN_BANK16, f])],
@@ -531,8 +533,6 @@ const GDN_SPRITES: GdnSprites = {
         [11, range(1, 89).map((f): SetEntry => (TREE_FRAMES.has(f)
             ? ["tree", 0x060F6DC4, 0x060F7EFC, f, 0, f >= 54 && f <= 66 ? -3 : 0] : null))],
         [12, range(1, 56).map((f): SetEntry => ["maneater", 0x060F8BFC, 0x060F9470, f])],
-        [13, range(1, 87).map((f): SetEntry => ["boss", 0x060F43C4, 0x060F6A90, f])],
-        [14, [["boss", ...GDN_BANK16, 46]]],
     ],
     decorations: [0x060F1F90, 6],
     decorationGroups: DECORATION_GROUPS,
@@ -546,9 +546,26 @@ const GDN_SPRITES: GdnSprites = {
     bleedBanks: [0x060F82C8, 0x060F6DC4],
     stpBanks: [],
     trimBanks: [],
-    puffPalette: true,
+    puffPalette: false,
     psxSpriteSymbols: false,
     stageNameContexts: ["0W", "0E"],
+};
+
+// slb_assets.py: the boss stage (the Garden's room 2): its scene, the
+// Skeleton Leader (bank 25, frames 1-86) and his door pillar (bank 16 frame 46)
+const SLB_SPRITES: GdnSprites = {
+    ...GDN_SPRITES,
+    stage: "slb", base: STAGES.slb as GdnConfig,
+    spriteGroups: [["scene", ["2"]], ["boss", ["2"]]],
+    paletteBlocks: [],
+    spriteSets: [
+        [3, "decorations"],
+        [13, range(1, 87).map((f): SetEntry => ["boss", 0x060F43C4, 0x060F6A90, f])],
+        [14, [["boss", ...GDN_BANK16, 46]]],
+    ],
+    psxSprites: [],
+    puffPalette: true,
+    stageNameContexts: [],
 };
 
 const RBANK16: [number, number] = [0x060ECC88, 0x060ECBCC];
@@ -614,6 +631,80 @@ const PRS_SPRITES: PrsSprites = {
     wightPal: null,
 };
 
+// prs_assets.py's sprite columns (since v1.5):
+// - both Prisons (sprites()): bank 16's learned columns and touch-ups
+//   (prs_deco_columns.txt, deco_columns() / deco_pixels()), the flames
+//   least-loss, the sconce's glow layer (8) on the sconce's (7) columns, the
+//   broken stand (6) one pixel right
+// - the Cursed Prison's own (its __main__): the Specter padded and
+//   least-loss, the sinking block's and plate's columns, one pixel left
+export const PRS_FLAME_IMAGES = [0, 2, 4, 5];
+export const PRS_STAND: [number, number] = [6, 1];
+const PRS_SWITCH_BANK = 0x060E900C;
+const PRS_SWITCH_KEEP: [number, number[]][] = [
+    [0, [0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 12, 14, 15, 16]],
+    [1, [0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16]]];
+
+export function decoColumns(text: string): Map<number, number[]> {
+    const out = new Map<number, number[]>();
+    for (const line of text.split("\n")) {
+        const q = line.split("#")[0].split(":");
+        if (q.length !== 2 || q[0].startsWith("px") || q[0].startsWith("nudge")) {
+            continue;
+        }
+        out.set(parseInt(q[0], 10), q[1].trim().split(/\s+/).map((v) => parseInt(v, 10)));
+    }
+    return out;
+}
+
+function decoPixels(text: string): Map<number, [number, number, [number, number] | null][]> {
+    const out = new Map<number, [number, number, [number, number] | null][]>();
+    for (const line of text.split("\n")) {
+        const q = line.split("#")[0].split(":");
+        if (q.length !== 2 || !q[0].startsWith("px")) {
+            continue;
+        }
+        const [, img, y, x] = q[0].trim().split(/\s+/).map((v) => parseInt(v, 10));
+        const v = q[1].trim().split(/\s+/);
+        const fix: [number, number, [number, number] | null] =
+            [y, x, v.length === 1 && v[0] === "-" ? null : [parseInt(v[0], 10), parseInt(v[1], 10)]];
+        if (!out.has(img)) {
+            out.set(img, []);
+        }
+        out.get(img)!.push(fix);
+    }
+    return out;
+}
+
+function prsColumns(state: SpriteState, cfg: PrsSprites, bank: number): void {
+    const key = (b: number, i: number): string => b + "," + i;
+    for (const [img, keep] of decoColumns(PRS_DECO_COLUMNS)) {
+        state.columnKeep.set(key(bank, img), keep);
+    }
+    for (const [img, fix] of decoPixels(PRS_DECO_COLUMNS)) {
+        state.pixelFix.set(key(bank, img), fix);
+    }
+    for (const i of PRS_FLAME_IMAGES) {
+        state.columnPickImages.add(key(bank, i));
+    }
+    state.columnSame.set(key(bank, 8), [7, 0]);
+    state.partDx.set(key(bank, PRS_STAND[0]), PRS_STAND[1]);
+    if (cfg.stage === "rprs") {
+        // the Wraith's last wisp spins (rprs_assets.py)
+        for (const i of [60]) {
+            state.padImages.add(key(RPRS_WRAITH[0], i));
+        }
+    }
+    if (cfg.stage === "prs") {
+        state.padBanks.add(PRS_SPECTER[0]);
+        state.columnPickBanks.add(PRS_SPECTER[0]);
+        for (const [img, keep] of PRS_SWITCH_KEEP) {
+            state.columnKeep.set(key(PRS_SWITCH_BANK, img), [...keep, 17, 18, 19, 20, 21]);
+            state.partDx.set(key(PRS_SWITCH_BANK, img), -1);
+        }
+    }
+}
+
 const RPRS_WIGHT: [number, number, number] = [0x060EA3BC, 0x060ECA7C, 100];
 const RPRS_WRAITH: [number, number, number] = [0x060ECFA0, 0x060ED788, 45];
 const RPRS_SPRITES: PrsSprites = {
@@ -641,7 +732,7 @@ const RPRS_SPRITES: PrsSprites = {
 };
 
 export const SPRITE_STAGES: Record<string, GdnSprites | PrsSprites> = {
-    gdn: GDN_SPRITES, rgdn: RGDN_SPRITES, prs: PRS_SPRITES, rprs: RPRS_SPRITES,
+    gdn: GDN_SPRITES, rgdn: RGDN_SPRITES, prs: PRS_SPRITES, rprs: RPRS_SPRITES, slb: SLB_SPRITES,
 };
 
 const SPRITE_CLUT_BASE = 0x210;
@@ -689,6 +780,82 @@ function pack<K extends string>(st: SaturnStage, state: SpriteState, groups: K[]
     }
 }
 
+// the narrowing reviewed frame by frame with the user, 2026-12-18/19 (the
+// Python's stage settings: gdn_assets.narrowing(), slb_assets.py,
+// rgdn_assets.py; a bank number is an address in one stage's PRG)
+function gdnNarrowing(state: SpriteState, stage: string): void {
+    const key = (b: number, i: number): string => b + "," + i;
+    if (stage === "gdn") {
+        const LEAPER = 0x060F82C8;
+        const BREEDER = 0x060FA7B8;
+        const TREE = 0x060F6DC4;
+        state.columnPickBanks.add(LEAPER);
+        state.rarePickBanks.add(LEAPER);
+        state.shapeBanks.add(BREEDER);
+        state.shapeBanks.add(TREE);
+        // the Skeleton Breeder's head and jaw: the user's hand edits
+        state.columnKeep.set(key(BREEDER, 1), [0, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15]);
+        state.pixelFix.set(key(BREEDER, 1), [[5, 1, [4, 3]]]);
+        state.columnKeep.set(key(BREEDER, 2), [0, 1, 3, 4, 5, 6, 7]);
+        state.pixelFix.set(key(BREEDER, 2), [[3, 1, [3, 2]], [3, 2, [3, 2]], [4, 3, [3, 4]]]);
+        state.frameDx.set(BREEDER + ",2,2", 1);
+        state.frameDx.set(BREEDER + ",11,2", 1);
+        // spinning art: transparent borders (gdn_assets.py narrowing())
+        for (const i of [1, 2, 3, 12, 13, 20, 47, 48, 49, 50, 51]) {
+            state.padImages.add(key(BREEDER, i));
+        }
+        state.guardBanks.add(LEAPER);
+        for (const i of [...range(27, 42), ...range(64, 77)]) {
+            state.guardImages.add(key(TREE, i));
+        }
+        // the Tree's face (frames 3-4) and faces 18-20 with its mouth
+        const face = [0, 1, 3, 4, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+            21, 23, 24, 25, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38,
+            40, 41, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54];
+        for (const f of [7, 18, 19, 20]) {
+            state.columnKeep.set(key(TREE, f), face.slice());
+        }
+        // its fruits and caps sway: a transparent border round each
+        for (let i = 27; i <= 41; i++) {
+            state.padImages.add(key(TREE, i));
+        }
+        // frame 8's right eye centred in its narrowed socket
+        state.frameDx.set(TREE + ",8,16", 2);
+    } else if (stage === "slb") {
+        const LEADER = 0x060F43C4;
+        state.columnPickBanks.add(LEADER);
+        state.rarePickBanks.add(LEADER);
+        // its spinning thrown pieces (slb_assets.py)
+        for (const i of [46, 49, 50]) {
+            state.padImages.add(key(LEADER, i));
+        }
+    } else if (stage === "rgdn") {
+        // the Skeleton Guardian's spinning debris (rgdn_assets.py)
+        for (const i of [2, 3, 8, 38, 39, 40, 41, 42]) {
+            state.padImages.add(key(0x060F2E08, i));
+        }
+        const COPPER = 0x060EF3F4;
+        state.columnPickBanks.add(IFRIT_BANK);
+        state.rarePickBanks.add(IFRIT_BANK);
+        state.shapeBanks.add(COPPER);
+        state.joinBanks.add(COPPER);
+        // its blade 2 px (its frames narrow it to 6 or 7 columns) and the
+        // crossguard 4 px, centred under it (rgdn_assets.py)
+        state.columnKeepW.set(key(COPPER, 8), new Map([[6, [0, 1, 3, 4, 5, 6]], [7, [0, 1, 3, 4, 5, 6, 7]]]));
+        state.pixelFix.set(key(COPPER, 7), [
+            ...range(0, 7).map((y): [number, number, null] => [y, 3, null]),
+            [7, 4, null],
+            [7, 5, null],
+        ]);
+        // its death pieces (frames 53-60), drawn from one point: the moves
+        // rgdn_assets.py has (leg, back arm, blade, sword arm)
+        state.frameDx.set(COPPER + ",53,15", 2);
+        state.frameDx.set(COPPER + ",56,22", -1);
+        state.frameDx.set(COPPER + ",57,8", -2);
+        state.frameDx.set(COPPER + ",58,7", -1);
+    }
+}
+
 function newState(bleed: number[], stp: number[], trim: [number, number[]][]): SpriteState {
     const s = new SpriteState();
     bleed.forEach((b) => s.bleedBanks.add(b));
@@ -713,7 +880,8 @@ function glowHeader(gen: string, what: string, glow: PsxPart[]): [string, number
     return [s + "};\n// clang-format on\n", vals];
 }
 
-function bgBlocks(gen: string, zs: number[], arrays: Map<string, NumArray>): string {
+function bgBlocks(gen: string, zs: number[], arrays: Map<string, NumArray>,
+                  sceneDx: Map<number, number> = new Map()): string {
     let s = gen + "// clang-format off\n// the Saturn's decorations (entity 0x11): ANIMSET_OVL(3) frame n + 1\n";
     zs.forEach((_, v) => {
         s += `static u8 g_ModBgBlockAnim${v}[] = {0x40, ${v + 1}, 0xFF, 0x00};\n`;
@@ -725,7 +893,15 @@ function bgBlocks(gen: string, zs: number[], arrays: Map<string, NumArray>): str
             "     .drawFlags = ENTITY_DEFAULT, .blendMode = BLEND_NO, .flags = 0,\n" +
             `     .animFrames = g_ModBgBlockAnim${v}},\n`;
     });
-    return s + "};\n// clang-format on\n";
+    s += "};\n";
+    if (sceneDx.size) {
+        const dx = zs.map((_, v) => sceneDx.get(v) ?? 0x7FFF);
+        s += "// the Ultimate look: [0] the frames to add (the variants), then\n" +
+            "// variant n's shift to its place (0x7FFF: one look only)\n" +
+            `s16 g_ModSceneDx[] = {${zs.length}, ${dx.join(", ")}};\n`;
+        arrays.set("g_ModSceneDx", { size: 2, values: [zs.length, ...dx] });
+    }
+    return s + "// clang-format on\n";
 }
 
 function palsHeader(gen: string, what: string, sym: string, pals: number[][], arrays: Map<string, NumArray>): string {
@@ -855,16 +1031,50 @@ async function gdnSprites(cfg: GdnSprites, src: SpriteSources, mainFiles: Map<st
         const o = pb(cfg.decorations[0]) + v * 28;
         const anim = be32(prg, o + 24);
         const z = be16(prg, o + 10);
-        decos.push([[cfg.decorationGroups[v], be32(prg, o), be32(prg, o + 4), prg[pb(anim) + 1]],
+        // (a variant of a group the stage hasn't: an empty frame)
+        decos.push([cfg.spriteGroups.some((g) => g[0] === cfg.decorationGroups[v])
+            ? [cfg.decorationGroups[v], be32(prg, o), be32(prg, o + 4), prg[pb(anim) + 1]] : null,
                     z === 0x20 ? 0x67 + prg[o + 12] : z]);
     }
-    const sets = cfg.spriteSets.map(([n, f]): [number, SetEntry[]] => [n, f === "decorations" ? decos.map((d) => d[0]) : f]);
+    // the Ultimate look (gdn_assets.py SCENE_SQUEEZE): the scene's frames
+    // narrowed after the Classic ones, and each variant's shift to its place
+    const sq = base.sceneSqueeze;
+    const scene = range(0, cfg.decorations[1]).filter((v) => sq && cfg.decorationGroups[v] === "scene");
+    const narrow: SetEntry[] = decos.map(([e], v): SetEntry => (scene.includes(v) && e
+        ? [e[0], e[1], e[2], e[3], 0, 0, [sq![0], sq![1]]] : null));
+    const sets = cfg.spriteSets.map(([n, f]): [number, SetEntry[]] =>
+        [n, f === "decorations" ? [...decos.map((d) => d[0]), ...(scene.length ? narrow : [])] : f]);
+    const sceneDx = new Map<number, number>();
+    if (scene.length) {
+        const [num, den, c] = sq!;
+        const lists = be32(prg, 8) - st.base;
+        for (let room = 0; room < 4; room++) {
+            let p = be32(prg, lists + 4 * (room + 1)) - st.base;
+            for (;;) {
+                const x = be16(prg, p);
+                const eid = be16(prg, p + 4);
+                const params = be16(prg, p + 8);
+                p += 10;
+                if (x === 0xFFFF) {
+                    break;
+                }
+                if (x !== 0xFFFE && (eid & 0x1FFF) === 0x11 && scene.includes(params)) {
+                    const dx = Math.floor((c + Math.floor(((x - c) * num) / den)) * 4 / 5) - Math.floor(x * 4 / 5);
+                    if ((sceneDx.get(params) ?? dx) !== dx) {
+                        throw new Error("scene variant placed twice");
+                    }
+                    sceneDx.set(params, dx);
+                }
+            }
+        }
+    }
     const [glowBank, glowRecs, glowN] = cfg.candleGlow;
     const glowImgs = range(0, glowN).map((f) => {
         const o = pb(glowRecs) + f * 10;
         return [bes16(prg, o), bes16(prg, o + 2), bes16(prg, o + 4)];
     });
     const state = newState(cfg.bleedBanks, cfg.stpBanks, cfg.trimBanks);
+    gdnNarrowing(state, cfg.stage);
 
     let banks: [number, (PsxPart[] | null)[]][] = [];
     let glow: PsxPart[] = [];
@@ -873,8 +1083,10 @@ async function gdnSprites(cfg: GdnSprites, src: SpriteSources, mainFiles: Map<st
             sheets.get(g)!.paletteBlock(st, bank);
         }
         banks = sets.map(([n, frames]) => [n, frames.map((e) => (e === null ? null
-            : shifted(sheets.get(e[0])!.frame(st, e[1], e[2], e[3], e[5] ?? 0), e[4] ?? 0)))]);
-        glow = glowImgs.map(([dx, dy, img]) => sheets.get("candles")!.imagePart(st, glowBank, img, dx, dy, GLOW_COLOURS, cfg.glowFlip));
+            : shifted(sheets.get(e[0])!.frame(st, e[1], e[2], e[3], e[5] ?? 0, e[6] ?? [1, 1]), e[4] ?? 0)))]);
+        glow = sheets.has("candles")
+            ? glowImgs.map(([dx, dy, img]) => sheets.get("candles")!.imagePart(st, glowBank, img, dx, dy, GLOW_COLOURS, cfg.glowFlip))
+            : [];
     };
     const groups = cfg.spriteGroups.map((g) => g[0]);
     const contexts = new Map(cfg.spriteGroups);
@@ -934,7 +1146,7 @@ async function gdnSprites(cfg: GdnSprites, src: SpriteSources, mainFiles: Map<st
                    bank: sb.banks.length - 1, blocks, palettes: await ps1.palettes(stage, pal) });
     }
     files.set(out + "us/sprite_banks.json", dumps(sb));
-    files.set(srcDir + "mod_bg_blocks.h", text(bgBlocks(GEN_GDN, decos.map((d) => d[1]), arrays)));
+    files.set(srcDir + "mod_bg_blocks.h", text(bgBlocks(GEN_GDN, decos.map((d) => d[1]), arrays, sceneDx)));
 
     // the art blocks, then one graphics bank per context
     const blocks: [Quad | null, string, Uint8Array, string[]][] = [];
@@ -1128,6 +1340,7 @@ async function prsSprites(cfg: PrsSprites, src: SpriteSources, mainFiles: Map<st
         return [bes16(prg, o), bes16(prg, o + 2), bes16(prg, o + 4)];
     });
     const state = newState([], cfg.stpBanks, []);
+    prsColumns(state, cfg, bank);
     const groups = cfg.spriteGroups.map((g) => g[0]);
     const rooms = new Map(cfg.spriteGroups);
 

@@ -97,7 +97,7 @@ type Anim = [number, number, number, number, number, number, number];
 
 // One Saturn weapon slot, with SaturnStage's image / palettes / frame (what
 // PsxSpriteSheet calls)
-class SaturnWeapon {
+export class SaturnWeapon {
     base: number;
     prg: Uint8Array;
     chr: Uint8Array;
@@ -242,7 +242,7 @@ class SaturnWeapon {
 // C-style (toward zero)
 const trunc45 = (v: number): number => Math.trunc((v * 4) / 5);
 
-function psxColour(c: number, semi: boolean): number {
+export function psxColour(c: number, semi: boolean): number {
     c &= 0x7fff;
     if (semi) {
         return c ? c | 0x8000 : 0;

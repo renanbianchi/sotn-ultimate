@@ -15,6 +15,20 @@ import { centre, Vab, type Tone } from "./vab.ts";
 
 type Files = Pick<IsoFs, "readFile">;
 
+// The Saturn Maria fight's loop cache (src/stage_sounds.ts cenPadded, on
+// buildCen's bank): gen_saturn_music.py CACHE's key for SD23, the highest
+// rate it may take, and its tones' release when not the default (stage_sounds.ts
+// CACHE_ADSR2): the Cursed Prison's ~10 ms 0x5FE8 (the hand-back's level rise
+// was the 40 ms fade summed with the XA in step, recordings 2026-11-28)
+// The retail CEN bank's program 1 tones 2-3 sample (14992 bytes) is dead
+// data in CEN: only the sound ids 0x7A7 / 0x7A8 (unused), 0x7B0 (TE5) and 0x7CB
+// (the Doppelganger's door, BO4) play it, none in CEN or the Maria fights;
+// the stage has no SEQ. It goes (its tones on the blank), so the cache plays
+// at the XA's rate (37800): at 33000 it was heard duller than the XA at both
+// ends (recording 2026-11-28: a third of the XA's energy above 10 kHz)
+export const CEN_CACHE: { key: string; maxRate: number; adsr2?: number;
+                          dead?: [number, number][] } = {
+    key: "cen", maxRate: Infinity, adsr2: 0x5FE8, dead: [[1, 2], [1, 3]] };
 const FREE_PROGS = [3, 5, 6];
 const STAGE = "SD_TMARI.CRT";
 const RATE_CAPS = [32000, 22050, ...Array.from({ length: 13 }, (_, i) => 20000 - 1000 * i)];

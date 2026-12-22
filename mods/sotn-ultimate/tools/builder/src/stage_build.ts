@@ -6,6 +6,7 @@
 // (src/stage_sprites.ts). The result is what the release located in the
 // compiled overlay (every generated array by name, as compiled) and the
 // stage's F_TE*.BIN.
+import { COLUMN_TABLES } from "./column_tables.ts";
 import { applyTileSwap, atlasInputs, rebuildAtlas, STAGE_PLANS, type Art } from "./gdn_tile_swap.ts";
 import { ps1AssetReader } from "./ps1_assets.ts";
 import { buildStage } from "./stage_assets.ts";
@@ -28,16 +29,25 @@ export interface SatConvModule {
     callMain(args: string[]): number;
 }
 export type SatConvFactory = () => Promise<SatConvModule>;
+// The narrowing tables (SOTN_MOD_COLUMN_TABLE, src/column_tables.ts): the
+// converter reads its environment at startup, so every factory sets this
+// path in preRun and convertArea writes the area's table there first
+export const COLUMN_TABLE_PATH = "/in/columns.txt";
 
 // the converter's area -> its Saturn stage files
 const AREA_STAGE: Record<string, string> = { gdn: "STAGE_15", prs: "STAGE_16", rgdn: "RSTAGE15", rprs: "RSTAGE16" };
+// the boss stage (slb_assets.py) is the Garden's conversion
+const STAGE_AREA: Record<string, string> = { slb: "gdn" };
 // read next to the PRG / MAP (tools/saturn/assets/src/psx_stage.rs)
 const CONV_EXTRA = ["STAGE_15.CHR", "0.BIN", "GAME.PRG", "LOAD.MAP"];
 
-export const STAGE_DISC: Record<string, string> = { gdn: "TE1", prs: "TE2", rgdn: "TE3", rprs: "TE4" };
+export const STAGE_DISC: Record<string, string> = { gdn: "TE1", prs: "TE2", rgdn: "TE3", rprs: "TE4", slb: "TE5" };
 
 // `map convert-psx` on an area: its output files by name
-export async function convertArea(factory: SatConvFactory, saturn: Reader, area: string): Promise<Map<string, Bytes>> {
+// (table false: without the narrowing table, as node/tile_atlases.ts converts
+// for gdn_tile_swap.py's atlases: the recipe's converter sources are those)
+export async function convertArea(factory: SatConvFactory, saturn: Reader, area: string,
+                                  table = true): Promise<Map<string, Bytes>> {
     const st = AREA_STAGE[area];
     const m = await factory();
     m.FS.mkdir("/in");
@@ -49,6 +59,9 @@ export async function convertArea(factory: SatConvFactory, saturn: Reader, area:
             // a stage without its own CHR next to it: the converter reads what it needs
         }
     }
+    // (as gdn_assets.py / prs_assets.py run it: their tables, turned around
+    // for the inverted stages)
+    m.FS.writeFile(COLUMN_TABLE_PATH, new TextEncoder().encode(table ? COLUMN_TABLES[area] ?? "" : ""));
     const rc = m.callMain(["map", "convert-psx", "/in/" + st + ".PRG", "/in/" + st + ".MAP", "/out"]);
     if (rc !== 0) {
         throw new Error("the Saturn map converter failed on " + st + " (" + rc + ")");
@@ -132,11 +145,18 @@ export async function buildStageAll(stage: string, factory: SatConvFactory, satu
                                     works = new Map<string, Map<string, Bytes>>()): Promise<StageBuild> {
     const plan = STAGE_PLANS[stage];
     const sets = plan.jobs.map(([set]) => set);
-    const areas = new Set<string>([stage, ...sets.flatMap((s) => atlasInputs(s).areas)]);
-    for (const a of areas) {
-        if (!works.has(a)) {
-            works.set(a, await convertArea(factory, saturn, a));
+    const area = STAGE_AREA[stage] ?? stage;
+    if (!works.has(area)) {
+        works.set(area, await convertArea(factory, saturn, area));
+    }
+    // the atlases from the areas converted without the narrowing tables
+    // ("plain:" keys), as gdn_tile_swap.py gets them (node/tile_atlases.ts)
+    const plain: Record<string, Map<string, Bytes>> = {};
+    for (const a of new Set(sets.flatMap((s) => atlasInputs(s).areas))) {
+        if (!works.has("plain:" + a)) {
+            works.set("plain:" + a, await convertArea(factory, saturn, a, false));
         }
+        plain[a] = works.get("plain:" + a)!;
     }
     const atlases: Record<string, Art[]> = {};
     for (const set of sets) {
@@ -144,9 +164,9 @@ export async function buildStageAll(stage: string, factory: SatConvFactory, satu
         for (const s of atlasInputs(set).stages) {
             fbins[s] = await ps1("ST/" + s + "/F_" + s + ".BIN");
         }
-        atlases[set] = rebuildAtlas(set, Object.fromEntries(works), fbins);
+        atlases[set] = rebuildAtlas(set, plain, fbins);
     }
-    const work = new Map([...works.get(stage)!].map(([k, v]) => [k, v.slice()]));
+    const work = new Map([...works.get(area)!].map(([k, v]) => [k, v.slice()]));
     applyTileSwap(stage, work, atlases);
     const main = await buildStage(stage, {
         work: (n) => {

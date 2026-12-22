@@ -27,6 +27,9 @@ function varied(d: Uint8Array, o: number): boolean {
 // covered: bytes of data already taken by other spans (left alone)
 export function findPspCopies(data: Uint8Array, corpus: Uint8Array[], covered?: Uint8Array): TextRun[] {
     const table = new Map<number, number[]>(); // K-gram hash -> positions in data
+    // the hashes' top 24 bits seen: nearly every corpus position misses, and
+    // this says so far faster than the map (the results are the same)
+    const maybe = new Uint8Array(1 << 21);
     let h = 0;
     for (let i = 0; i < data.length; i++) {
         h = (Math.imul(h, B) + data[i]) | 0;
@@ -34,6 +37,7 @@ export function findPspCopies(data: Uint8Array, corpus: Uint8Array[], covered?: 
             h = (h - Math.imul(data[i - K], BK)) | 0;
         }
         if (i >= K - 1 && varied(data, i - K + 1)) {
+            maybe[h >>> 11] |= 1 << ((h >>> 8) & 7);
             const l = table.get(h);
             if (l) {
                 l.push(i - K + 1);
@@ -52,6 +56,9 @@ export function findPspCopies(data: Uint8Array, corpus: Uint8Array[], covered?: 
                 g = (g - Math.imul(s[i - K], BK)) | 0;
             }
             if (i < K - 1) {
+                continue;
+            }
+            if (!(maybe[g >>> 11] & (1 << ((g >>> 8) & 7)))) {
                 continue;
             }
             const hits = table.get(g);

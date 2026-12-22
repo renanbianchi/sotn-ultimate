@@ -10,7 +10,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseCArrays } from "./c_arrays.ts";
 import type { CArray } from "./c_arrays.ts";
-import { ROOT } from "./util.ts";
+import { fileSource, ROOT } from "./util.ts";
+import { IsoFs } from "../src/disc.ts";
 import { buildTitlePortraits } from "../src/title_portraits.ts";
 import { buildSelSoundMode } from "../src/sel_soundmode.ts";
 import { buildMarHud } from "../src/mar_hud.ts";
@@ -83,7 +84,13 @@ const sm = await buildSelSoundMode(ps1);
 cmpText("mod_sel_soundmode_gfx.h", sm.header, fs.readFileSync(soundH, "utf8"));
 cmpArrays("soundmode", soundH, [sm]);
 
-cmpBytes("F_GAME2.BIN", await buildMarHud(saturn, ps1), new Uint8Array(fs.readFileSync(path.join(ROOT, "build/us/F_GAME2.BIN"))));
+// the PSP Maria's HUD sheet from the US UMD (argv[2], or the extracted disks/psp)
+const pspIso = process.argv[2];
+const pspFs = pspIso ? await IsoFs.open(fileSource(pspIso)) : null;
+const psp = async (p: string): Promise<Uint8Array> => (pspFs
+    ? new Uint8Array(await pspFs.readFile("PSP_GAME/USRDIR/res/ps/" + p))
+    : new Uint8Array(fs.readFileSync(path.join(ROOT, "disks/psp", p))));
+cmpBytes("F_GAME2.BIN", await buildMarHud(saturn, ps1, psp), new Uint8Array(fs.readFileSync(path.join(ROOT, "build/us/F_GAME2.BIN"))));
 cmpBytes("F_MAP.BIN", await buildFmap(saturn, ps1), new Uint8Array(fs.readFileSync(path.join(ROOT, "build/us/F_MAP.BIN"))));
 
 const dra = new Uint8Array(fs.readFileSync(path.join(ROOT, "build/us/DRA.BIN")));

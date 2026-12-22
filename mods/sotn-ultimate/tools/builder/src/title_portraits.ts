@@ -8,7 +8,7 @@
 // the 1-D ones (g_ModCharselPix_* / g_ModCharselClut_* / g_ModCharselMap_*),
 // but not g_ModCharselTiles (its Maria-only tail sits inside an #if) nor the
 // 2-D g_ModCharselClut4[3][16]: those two are listed with `guarded` (the
-// count of trailing MOD_SATURN_MARIA-only elements) / flattened.
+// count of trailing MOD_ULTIMATE_MARIA-only elements) / flattened.
 import { decompressLzss } from "./saturn_lzss.ts";
 
 export type SaturnRead = (path: string) => Promise<Uint8Array>;
@@ -17,8 +17,8 @@ export interface GfxArray {
     name: string;
     size: number; // bytes per element
     values: number[];
-    maria: boolean; // the whole array is under #if defined(MOD_SATURN_MARIA)
-    guarded?: number; // trailing elements under #if defined(MOD_SATURN_MARIA)
+    maria: boolean; // the whole array is under #if defined(MOD_ULTIMATE_MARIA)
+    guarded?: number; // trailing elements under #if defined(MOD_ULTIMATE_MARIA)
 }
 
 export interface CharselGfx {
@@ -41,7 +41,7 @@ const MAP_DELTA = 0x4000;
 const LAYER_CHARS: [number, number] = [0x664cc, 0x4d46];
 const LAYER_PAL: [number, number] = [0x6b212, 0x112];
 const LAYER_MAP = 0x40fc0;
-const MARIA = "MOD_SATURN_MARIA";
+const MARIA = "MOD_ULTIMATE_MARIA";
 // name, col, row, w, h (cells), guard
 const LAYER_ELEMS: [string, number, number, number, number, string | null][] = [
     ["header", 2, 4, 18, 4, null],
@@ -267,7 +267,7 @@ export async function buildTitlePortraits(saturn: SaturnRead): Promise<CharselGf
         }
         const maria = name === "maria";
         if (maria) {
-            lines.push("#if defined(MOD_SATURN_MARIA)");
+            lines.push("#if defined(MOD_ULTIMATE_MARIA)");
         }
         lines.push("const u16 g_ModCharselPix_" + name + "[" + words.length + "] MOD_RO = {");
         rows(words.map((v) => hex(v, 4)), 12);

@@ -17,13 +17,14 @@
 // CPython iterates in slot order: ascending here as long as every tile id is
 // below the set's table size (checked, see setOrder()); max() returns the
 // first maximal element; sorts are stable; // on non-negative ints.
+import { rgb } from "./gdn_tile_swap.ts";
 import { inflateZlib } from "./inflate.ts";
 import { pyJsonDumps } from "./pyjson.ts";
 import type { PyJson } from "./pyjson.ts";
 
 // the Saturn-only stages' sources (with "/"): the mod's garden/ and prison/
 export const modStageDir = (stage: string): string =>
-    `mods/sotn-ultimate/src/${stage.endsWith("gdn") ? "garden" : "prison"}/${stage}/`;
+    `mods/sotn-ultimate/src/${stage.endsWith("gdn") || stage === "slb" ? "garden" : "prison"}/${stage}/`;
 
 export type Bytes = Uint8Array;
 // a file reader: the name / path -> its bytes (sync or async)
@@ -119,6 +120,20 @@ export interface GdnConfig {
     water: Ent[];
     candleRooms: number[];
     saturnIds: [number, string][];
+    // room -> teleport: that room's record a transition cell (ROOM_TRANSITIONS)
+    roomTransitions: [number, number][];
+    // the rooms written, renumbered from 0 (KEEP_ROOMS; null: all)
+    keepRooms: number[] | null;
+    // gdn_assets.py SCENE_SQUEEZE: [num, den, Saturn x centre], the decoration
+    // variants it takes (DECORATION_GROUPS "scene")
+    sceneSqueeze: [number, number, number] | null;
+    sceneVariants: number[];
+    // gdn_assets.py PILLAR_FIX: [room, map layer, the ceiling below] or null
+    pillarFix: [number, number, boolean] | null;
+    // gdn_assets.py PILLAR_V5 (Soldjermon's outline, in place of the edge
+    // extension) and PILLAR_ROTATE (the Hell Garden: on the room turned back)
+    pillarV5: boolean;
+    pillarRotate: boolean;
 }
 
 export interface PrsConfig {
@@ -143,6 +158,7 @@ const ent = (x: number, y: number, id: string, slot: number, params: number): En
 
 const TP_GDN_TO_NP3 = 0x84;
 const TP_GDN_TO_WRP = 0x85;
+const TP_BOSS_STAGE = 0x7E; // the boss stage's door, both ways (gdn_assets.py)
 const GDN_RESERVED = [...range(163, 200), ...range(250, 256)];
 const LOADING_FOREGROUND = ent(0, 56, "E_ROOM_FOREGROUND", 0x80, 0);
 const SAVE_FOREGROUND = [ent(128, 48, "E_ROOM_FOREGROUND", 0x80, 1), ent(128, 192, "E_ROOM_FOREGROUND", 0x88, 2)];
@@ -170,7 +186,7 @@ export const GDN: GdnConfig = {
         [5, "wrp_tilemap_5", "wrp_tiledef_load", "wrp"],
         [6, "np3_tilemap_37", "np3_tiledef_save", "np3"]],
     redDoors: [[0, 8, 97, 0x9D], [0, 8, 353, 0x9E]],
-    bossDoor: true,
+    bossDoor: false,
     contextBanks: [["0W", 8], ["1", 1], ["2", 2], ["3", 3], ["0E", 6]],
     reloadBanks: [["0W", 0], ["1", 9], ["2", 10], ["3", 11], ["0E", 12]],
     roomContext: [[0, "0W"], [1, "1"], [2, "2"], [3, "3"]],
@@ -188,7 +204,31 @@ export const GDN: GdnConfig = {
     saturnIds: [[0x09, "E_STAGE_NAME_POPUP"], [0x11, "E_ID_11"], [0x1E, "E_MOD_DRIP_SPAWNER"],
         [0x20, "E_SLINGER"], [0x23, "E_MOD_GARGOYLE"], [0x2E, "E_MOD_TREE"],
         [0x35, "E_MOD_LEAPER_SPAWNER"], [0x36, "E_THORNWEED"], [0x3B, "E_MOD_MANEATER"],
-        [0x3D, "E_MOD_GARDENER"], [0x44, "E_MOD_BOSS_CONTROLLER"], [0x40, "E_MOD_SKBREEDER"]],
+        [0x3D, "E_MOD_GARDENER"], [0x40, "E_MOD_SKBREEDER"]],
+    // (its room 2 a transition cell while the boss lives: st_update.c)
+    roomTransitions: [],
+    keepRooms: null,
+    sceneSqueeze: [7, 10, 144],
+    sceneVariants: [2, 3, 4, 5],
+    pillarFix: [2, 2, false],
+    pillarV5: true,
+    pillarRotate: false,
+};
+
+// mods/sotn-ultimate/tools/slb_assets.py: the Skeleton Leader's boss stage,
+// the Garden's room 2 alone
+export const SLB: GdnConfig = {
+    ...GDN,
+    stage: "slb", fFile: "F_TE5.BIN",
+    keepRooms: [2],
+    roomTransitions: [],
+    exits: [[[20, 44], TP_BOSS_STAGE]],
+    bossDoor: true,
+    contextBanks: [["2", 1]],
+    reloadBanks: [["2", 0]],
+    roomContext: [[2, "2"]],
+    pageBank: 2,
+    saturnIds: [[0x11, "E_ID_11"], [0x44, "E_MOD_BOSS_CONTROLLER"]],
 };
 
 // mods/sotn-ultimate/tools/rgdn_assets.py
@@ -209,6 +249,10 @@ export const RGDN: GdnConfig = {
     saveForeground: R_SAVE_FOREGROUND,
     redDoors: [[0, 2296, 97, 0x9E, true], [0, 2296, 353, 0x9D, true]],
     bossDoor: false,
+    roomTransitions: [],
+    sceneSqueeze: [7, 10, 320 - 144],
+    pillarFix: [2, 2, true],
+    pillarRotate: true,
     candleRooms: [0, 1, 3],
     saturnIds: [[0x11, "E_ID_11"], [0x0C, "E_PERSISTENT_ITEM_DROP"], [0x1E, "E_CAVE_TROLL"],
         [0x33, "E_BITTERFLY"], [0x34, "E_CLOAKED_KNIGHT"], [0x2C, "E_VENUS_WEED"],
@@ -257,7 +301,7 @@ export const RPRS: PrsConfig = {
         [0x15, "E_MOD_WIGHT"], [0x18, "E_MOD_WRAITH"]],
 };
 
-export const STAGES: Record<string, GdnConfig | PrsConfig> = { gdn: GDN, rgdn: RGDN, prs: PRS, rprs: RPRS };
+export const STAGES: Record<string, GdnConfig | PrsConfig> = { gdn: GDN, rgdn: RGDN, prs: PRS, rprs: RPRS, slb: SLB };
 
 // assets/st/wrp, copied whole into the stage's assets but for wrp_tile*,
 // layers.json, rooms.json and entity_layouts.json (shutil.copytree ignore)
@@ -375,9 +419,713 @@ export interface RepackResult {
     graphicsPlaced: number;
 }
 
+
+// gdn_assets.py PILLAR_V5: room 2's pillars cut to Soldjermon's outline as he
+// drew them (user 2026-12-12, option 5; numbers only). Colours are packed
+// RGB, -1 transparent; returns x * 65536 + y -> colour, only the changes
+const PILLAR_V5 = {
+    steps: [72, 98, 130, 162, 194], top: 56, base: 196, floor: 208, clearFrom: 64, band: 8,
+    pillars: [[[48, 80], 54, 73, 158], [[92, 125], 101, 113, 97]] as [[number, number], number, number, number][],
+    copies: [[[92, 125], 41], [[48, 80], 128]] as [[number, number], number][],
+};
+const PILLAR_TOP = 44;
+const PILLAR_FLOOR = 208;
+
+function pillarV5Paint(colour: (x: number, y: number) => number): Map<number, number> {
+    const cfg = PILLAR_V5;
+    const { top, base, floor } = cfg;
+    const key = (x: number, y: number): number => x * 65536 + y;
+    const grid = new Map<number, number>();
+    const g = (x: number, y: number): number => {
+        const k = key(x, y);
+        let v = grid.get(k);
+        if (v === undefined) {
+            v = colour(x, y);
+            grid.set(k, v);
+        }
+        return v;
+    };
+    const widest = (y: number, lo: number, hi: number): [number, number] | null => {
+        const xs: number[] = [];
+        for (let x = lo; x < hi; x++) {
+            if (g(x, y) >= 0) {
+                xs.push(x);
+            }
+        }
+        if (!xs.length) {
+            return null;
+        }
+        const runs: [number, number][] = [];
+        let a = xs[0];
+        let b = xs[0];
+        for (const x of xs.slice(1)) {
+            if (x !== b + 1) {
+                runs.push([a, b]);
+                a = x;
+            }
+            b = x;
+        }
+        runs.push([a, b]);
+        let best = runs[0];
+        for (const r of runs) {
+            if (r[1] - r[0] > best[1] - best[0]) {
+                best = r;
+            }
+        }
+        return best;
+    };
+    const resample = (row: number[], wdt: number): number[] => {
+        const n = row.length;
+        const out: number[] = [];
+        for (let i = 0; i < wdt; i++) {
+            out.push(row[Math.min(n - 1, Math.floor(((i + 0.5) * n) / wdt))]);
+        }
+        return out;
+    };
+    const span = (y: number, a: number, b: number): number[] => {
+        const r: number[] = [];
+        for (let x = a; x <= b; x++) {
+            r.push(g(x, y));
+        }
+        return r;
+    };
+    const fresh = new Map<number, number>();
+    const put = (x: number, y: number, c: number): void => {
+        fresh.set(key(x, y), c);
+    };
+    const get = (x: number, y: number): number => {
+        const v = fresh.get(key(x, y));
+        return v === undefined ? g(x, y) : v;
+    };
+    const cdiff = (p: number, q: number): number =>
+        Math.abs((p >> 16) - (q >> 16)) + Math.abs(((p >> 8) & 255) - ((q >> 8) & 255)) + Math.abs((p & 255) - (q & 255));
+    const outer = cfg.pillars[0][0];
+    for (const [[lo, hi], l0, r0] of cfg.pillars) {
+        const art: number[] = [];
+        for (let y = top; y < base; y++) {
+            const sp = widest(y, lo, hi);
+            if (sp && sp[1] - sp[0] > 8) {
+                art.push(y);
+            }
+        }
+        const last = Math.max(...art);
+        let dy = 0;
+        if (last < base - 1) {
+            const srcRow = (y: number, wdt: number): number[] => {
+                const sp = widest(y, ...outer)!;
+                return resample(span(y, sp[0], sp[1]), wdt);
+            };
+            const sp = widest(last, lo, hi)!;
+            const wdt = sp[1] - sp[0] + 1;
+            let best: [number, number] | null = null;
+            for (let d = -40; d <= 40; d++) {
+                let ok = true;
+                for (let y = last - 15; y <= last; y++) {
+                    if (!(top + 4 <= y + d && y + d < base)) {
+                        ok = false;
+                    }
+                }
+                if (!ok) {
+                    continue;
+                }
+                let e = 0;
+                for (let y = last - 15; y <= last; y++) {
+                    const a = srcRow(y + d, wdt);
+                    const b = span(y, sp[0], sp[1]);
+                    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+                        e += a[i] >= 0 && b[i] >= 0 ? cdiff(a[i], b[i]) : 255;
+                    }
+                }
+                if (best === null || e < best[0]) {
+                    best = [e, d];
+                }
+            }
+            dy = best![1];
+        }
+        for (let y = top; y < base; y++) {
+            const st = cfg.steps.filter((r) => y >= r).length;
+            const L = l0 - st;
+            const R = r0 + st;
+            let row: number[];
+            if (y <= last) {
+                let sp = widest(y, lo, hi)!;
+                const xs: number[] = [];
+                for (let x = lo; x < hi; x++) {
+                    if (g(x, y) >= 0) {
+                        xs.push(x);
+                    }
+                }
+                if (xs.length) {
+                    sp = [xs[0], xs[xs.length - 1]];
+                }
+                row = span(y, sp[0], sp[1]);
+                if (sp[0] <= L + 2 && sp[1] >= R - 2) {
+                    row = [];
+                    for (let x = L; x <= R; x++) {
+                        let c = g(x, y);
+                        for (let d = 1; d < 9; d++) {
+                            if (c >= 0) {
+                                break;
+                            }
+                            for (const yy of [y - d, y + d]) {
+                                if (top <= yy && yy < base && g(x, yy) >= 0) {
+                                    c = g(x, yy);
+                                    break;
+                                }
+                            }
+                        }
+                        row.push(c);
+                    }
+                } else {
+                    row = resample(row, R - L + 1);
+                }
+            } else {
+                let sy = y + dy;
+                while (sy >= base) {
+                    sy -= 32;
+                }
+                const sp = widest(sy, ...outer)!;
+                row = resample(span(sy, sp[0], sp[1]), R - L + 1);
+            }
+            for (let x = lo; x < hi; x++) {
+                put(x, y, -1);
+            }
+            row.forEach((c, i) => put(L + i, y, c));
+        }
+        if (last < base - 1) {
+            const st = cfg.steps.filter((r) => base - 1 >= r).length;
+            const wdt = r0 - l0 + 1 + 2 * st + 4;
+            const c0 = Math.floor((l0 + r0) / 2) - Math.floor(wdt / 2);
+            for (let y = base; y < floor; y++) {
+                const sp = widest(y, ...outer)!;
+                resample(span(y, sp[0], sp[1]), wdt).forEach((c, i) => {
+                    if (c >= 0) {
+                        put(c0 + i, y, c);
+                    }
+                });
+            }
+        }
+    }
+    const band = cfg.band;
+    for (const [[lo, hi]] of cfg.pillars) {
+        for (let y = cfg.clearFrom; y < base; y++) {
+            for (let x = lo - band; x < lo; x++) {
+                put(x, y, -1);
+            }
+            for (let x = hi; x < hi + band; x++) {
+                put(x, y, -1);
+            }
+        }
+    }
+    for (const [[lo, hi], dx] of cfg.copies) {
+        for (let y = top; y < floor; y++) {
+            const [a, b] = y < cfg.clearFrom ? [lo, hi] : [lo - band, hi + band];
+            for (let x = a; x < b; x++) {
+                put(x + dx, y, get(x, y));
+            }
+        }
+    }
+    const out = new Map<number, number>();
+    for (const [k, v] of fresh) {
+        if (v !== g(Math.floor(k / 65536), k % 65536)) {
+            out.set(k, v);
+        }
+    }
+    return out;
+}
+
+// gdn_assets.py pillar_fix(): the room's pillars (map layer `layer`'s native
+// preview) made straight at their widest and run on to the ceiling, in the
+// room's background cells (new tiles, the cell's palette, nearest colours).
+// Rewrites `work`; returns the tiles repack() must keep (PINNED_TILES)
+async function pillarFix(inp: StageInputs, work: Map<string, Bytes>, room: number, layer: number,
+                         below: boolean, v5: boolean, rotate: boolean): Promise<Set<number>> {
+    let graphics = work.get("graphics.bin")!;
+    const palRaw = work.get("palettes.bin")!;
+    const palettes: number[][] = [];
+    for (let i = 0; i + 32 <= palRaw.length; i += 32) {
+        palettes.push(u16s(palRaw.subarray(i, i + 32)));
+    }
+    const tdk = ["gfx_page", "gfx_index", "clut", "collision"];
+    const td = new Map(tdk.map((k) => [k, Array.from(work.get(`tiledefs.${k}.bin`)!)] as const));
+    const conv = ((await parseJson(inp.work, "rooms.layers.json")) as ConvLayer[])[room];
+    const tms = new Map<string, number[]>();
+    let w = 0;
+    for (const part of ["fg", "bg"] as const) {
+        tms.set(part, u16s(work.get(conv[part]!.data! + ".tilelayout.bin")!));
+        w = (conv[part]!.right - conv[part]!.left + 1) * 16;
+    }
+    const bg = tms.get("bg")!;
+    const h = Math.floor(bg.length / w) * 16;
+    const W = w * 16;
+    const index = (part: string, x: number, y: number): number => {
+        const t = tms.get(part)![(y >> 4) * w + (x >> 4)];
+        if (!t) {
+            return 0;
+        }
+        const sl = convSlot(td.get("gfx_page")![t], td.get("gfx_index")![t]);
+        return graphics[sl * 256 + (y & 15) * 16 + (x & 15)];
+    };
+    const [iw, ih, rgba] = readPngRgba(await inp.work(`native_room${room}_layer${layer}.preview.png`));
+    const op = (x: number, y: number): boolean => rgba[(y * iw + x) * 4 + 3] !== 0;
+    const col = (x: number, y: number): [number, number, number] => {
+        const o = (y * iw + x) * 4;
+        return [rgba[o], rgba[o + 1], rgba[o + 2]];
+    };
+    let pillars: { c: number; rows: Map<number, [number, number]> }[] = [];
+    for (let y = 0; y < Math.min(h, ih); y++) {
+        let x = 0;
+        while (x < Math.min(W, iw)) {
+            if (op(x, y)) {
+                const x0 = x;
+                while (x < iw && op(x, y)) {
+                    x++;
+                }
+                const c = Math.floor((x0 + x) / 2);
+                let pl = pillars.find((q) => Math.abs(q.c - c) <= 20);
+                if (!pl) {
+                    pl = { c, rows: new Map() };
+                    pillars.push(pl);
+                }
+                pl.rows.set(y, [x0, x - 1]);
+            }
+            x++;
+        }
+    }
+    // gdn_assets.py: the pillars' own art out to their straight edges (each
+    // narrower row's edge columns from the best-matching widest row, the
+    // pedestal kept), the top continued with the rows S below
+    // (null: cleared, PILLAR_V5)
+    const paint = new Map<number, [number, number, number] | null>(); // x * 65536 + y
+    const key = (x: number, y: number): number => x * 65536 + y;
+    if (v5) {
+        const bgColour = (x: number, y: number): number => {
+            if (!(x >= 0 && x < W && y >= 0 && y < h)) {
+                return -1;
+            }
+            const t = bg[(y >> 4) * w + (x >> 4)];
+            const i = index("bg", x, y);
+            const v = palettes[td.get("clut")![t]][i];
+            return i && v ? rgb(v) : -1;
+        };
+        const got = rotate ? pillarV5Paint((x, y) => bgColour(W - 1 - x, h - 1 - y)) : pillarV5Paint(bgColour);
+        for (const [k, c] of got) {
+            const x = Math.floor(k / 65536);
+            const y = k % 65536;
+            const v: [number, number, number] | null = c < 0 ? null : [c >> 16, (c >> 8) & 255, c & 255];
+            paint.set(rotate ? key(W - 1 - x, h - 1 - y) : k, v);
+        }
+        pillars = [];
+    }
+    const artA = (x: number, y: number): number =>
+        (x >= 0 && x < iw && y >= 0 && y < ih ? rgba[(y * iw + x) * 4 + 3] : 0);
+    // art(x, y) != art(x, s): the RGBA tuples (off the image: (0, 0, 0, 0))
+    const artNe = (x: number, y: number, s: number): boolean => {
+        const inA = x >= 0 && x < iw && y >= 0 && y < ih;
+        const inB = x >= 0 && x < iw && s >= 0 && s < ih;
+        for (let k = 0; k < 4; k++) {
+            const a = inA ? rgba[(y * iw + x) * 4 + k] : 0;
+            const b = inB ? rgba[(s * iw + x) * 4 + k] : 0;
+            if (a !== b) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const sameRgb = (x: number, y: number, x2: number, y2: number): boolean => {
+        const o = (y * iw + x) * 4;
+        const o2 = (y2 * iw + x2) * 4;
+        return rgba[o] === rgba[o2] && rgba[o + 1] === rgba[o2 + 1] && rgba[o + 2] === rgba[o2 + 2];
+    };
+    for (const pl of pillars) {
+        let rowsList = [...pl.rows];
+        {
+            const ys0 = rowsList.map(([y]) => y);
+            if (Math.max(...ys0) - Math.min(...ys0) > 120) {
+                const foot = below ? Math.min(...ys0) : Math.max(...ys0);
+                rowsList = rowsList.filter(([y]) => Math.abs(y - foot) >= 12);
+            }
+        }
+        const rows = new Map(rowsList);
+        const L = Math.min(...rowsList.map(([, v]) => v[0]));
+        const R = Math.max(...rowsList.map(([, v]) => v[1]));
+        const wideL = rowsList.filter(([, v]) => v[0] === L).map(([y]) => y);
+        const wideR = rowsList.filter(([, v]) => v[1] === R).map(([y]) => y);
+        const pick = (cands: number[], y: number, x0: number, x1: number): number => {
+            let best = cands[0];
+            let bk: [number, number] = [Infinity, Infinity];
+            for (const s of cands) {
+                let n = 0;
+                for (let x = x0; x < x1; x++) {
+                    n += artNe(x, y, s) ? 1 : 0;
+                }
+                const k: [number, number] = [n, Math.abs(s - y)];
+                if (k[0] < bk[0] || (k[0] === bk[0] && k[1] < bk[1])) {
+                    bk = k;
+                    best = s;
+                }
+            }
+            return best;
+        };
+        for (const [y, [l, r]] of rowsList) {
+            for (let x = l + 1; x < r; x++) {
+                if (op(x, y) && !index("fg", x, y) && !index("bg", x, y)) {
+                    paint.set(key(x, y), col(x, y));
+                }
+            }
+            if (l > L) {
+                const ys = pick(wideL, y, l + 1, Math.min(l + 9, r));
+                for (let x = L; x <= l; x++) {
+                    if (op(x, ys)) {
+                        paint.set(key(x, y), col(x, ys));
+                    }
+                }
+            }
+            if (r < R) {
+                const ys = pick(wideR, y, Math.max(l + 1, r - 8), r);
+                for (let x = r; x <= R; x++) {
+                    if (op(x, ys)) {
+                        paint.set(key(x, y), col(x, ys));
+                    }
+                }
+            }
+        }
+        let S = 16;
+        let bestS = -1;
+        for (let P = 8; P < 64; P++) {
+            let same = 0;
+            let tot = 0;
+            for (const [y, [l, r]] of rowsList) {
+                const o = rows.get(y + P);
+                if (o) {
+                    const [l2, r2] = o;
+                    for (let x = Math.max(l, l2) + 1; x < Math.min(r, r2); x++) {
+                        tot++;
+                        same += sameRgb(x, y, x, y + P) ? 1 : 0;
+                    }
+                }
+            }
+            if (tot > 200 && same / tot > bestS) {
+                S = P;
+                bestS = same / tot;
+            }
+        }
+        const ys1 = rowsList.map(([y]) => y);
+        const end = below ? Math.max(...ys1) : Math.min(...ys1);
+        const step = below ? 1 : -1;
+        for (let x = L; x <= R; x++) {
+            let y = end + step;
+            let n = 0;
+            while (y >= 0 && y < h && n < 16 && !index("fg", x, y) && !index("bg", x, y)) {
+                const sy = y - step * S;
+                const got = paint.get(key(x, sy));
+                if (got) {
+                    paint.set(key(x, y), got);
+                } else if (artA(x, sy)) {
+                    paint.set(key(x, y), col(x, sy));
+                }
+                y += step;
+                n++;
+            }
+        }
+    }
+    const cells = new Map<number, [number, number, [number, number, number] | null][]>(); // cy * 65536 + cx
+    for (const k of [...paint.keys()].sort((a, b) => a - b)) {
+        const x = Math.floor(k / 65536);
+        const y = k % 65536;
+        // (over the room's own pixels only where they are the pillar's)
+        if (index("fg", x, y) || (index("bg", x, y) && !op(x, y) && !v5)) {
+            continue;
+        }
+        const ck = (y >> 4) * 65536 + (x >> 4);
+        if (!cells.has(ck)) {
+            cells.set(ck, []);
+        }
+        cells.get(ck)!.push([x, y, paint.get(k)!]);
+    }
+    // the pinholes (gdn_assets.py): transparent spots of at most HOLE_MAX
+    // pixels enclosed by opaque pixels, the fill or the room's edge; each
+    // pixel takes the colour of the nearest opaque pixel left (or right)
+    const opaque = (x: number, y: number): boolean => !!index("fg", x, y) || !!index("bg", x, y);
+    const solid = (x: number, y: number): boolean =>
+        !(x >= 0 && x < W && y >= 0 && y < h) || paint.has(key(x, y)) || opaque(x, y);
+    const colour = (x: number, y: number): [number, number, number] => {
+        const part = index("fg", x, y) ? "fg" : "bg";
+        const t = tms.get(part)![(y >> 4) * w + (x >> 4)];
+        const c = rgb(palettes[td.get("clut")![t]][index(part, x, y)]);
+        return [c >> 16, (c >> 8) & 255, c & 255];
+    };
+    const pins = new Map<string, [number, number, [number, number, number]][]>();
+    const seen = new Set<number>();
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < W; x++) {
+            if (seen.has(key(x, y)) || solid(x, y)) {
+                continue;
+            }
+            const comp: [number, number][] = [[x, y]];
+            seen.add(key(x, y));
+            for (let i = 0; i < comp.length; i++) {
+                const [cx, cy] = comp[i];
+                for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+                    const qx = cx + a;
+                    const qy = cy + b;
+                    if (!solid(qx, qy) && !seen.has(key(qx, qy))) {
+                        seen.add(key(qx, qy));
+                        comp.push([qx, qy]);
+                    }
+                }
+            }
+            if (comp.length > HOLE_MAX) {
+                continue;
+            }
+            for (const [hx, hy] of comp) {
+                let nx = hx - 1;
+                while (nx >= 0 && !opaque(nx, hy)) {
+                    nx--;
+                }
+                if (nx < 0) {
+                    nx = hx + 1;
+                    while (!opaque(nx, hy)) {
+                        nx++;
+                    }
+                }
+                const part = tms.get("fg")![(hy >> 4) * w + (hx >> 4)] ? "fg" : "bg";
+                const pk = `${part}/${hy >> 4}/${hx >> 4}`;
+                if (!pins.has(pk)) {
+                    pins.set(pk, []);
+                }
+                pins.get(pk)!.push([hx, hy, colour(nx, hy)]);
+            }
+        }
+    }
+    const slotPlace = (s: number): [number, number] => {
+        let page = 0;
+        while (s >= (page < 4 ? 240 : 256)) {
+            s -= page < 4 ? 240 : 256;
+            page++;
+        }
+        return [page, (Math.floor(s / 16) << 4) | (s % 16)];
+    };
+    const added: Bytes[] = [];
+    const newTile = new Map<string, number>();
+    let bandCluts: number[] | null = null;
+    const sqd = (c: [number, number, number], p: number): number =>
+        (c[0] - (p >> 16)) ** 2 + (c[1] - ((p >> 8) & 255)) ** 2 + (c[2] - (p & 255)) ** 2;
+    const cellKeys = [...cells.keys()].sort((a, b) => a - b);
+    for (const ck of cellKeys) {
+        const cy = Math.floor(ck / 65536);
+        const cx = ck % 65536;
+        const old = bg[cy * w + cx];
+        let k: number;
+        let idx: Uint8Array;
+        let coll: number;
+        if (old) {
+            k = td.get("clut")![old];
+            const sl = convSlot(td.get("gfx_page")![old], td.get("gfx_index")![old]);
+            idx = graphics.slice(sl * 256, sl * 256 + 256);
+            coll = td.get("collision")![old];
+        } else {
+            let near = [cx - 1, cx + 1].filter((nx) => nx >= 0 && nx < w).map((nx) => bg[cy * w + nx]).filter((t) => t);
+            if (v5 && !near.length) {
+                // (an inner pillar's new lower cells: the palette is chosen below)
+                near = bg.filter((t) => t);
+            }
+            if (!near.length) {
+                throw new Error("pillar cell without a neighbour");
+            }
+            k = td.get("clut")![near[0]];
+            idx = new Uint8Array(256);
+            coll = 0;
+        }
+        let pc = palettes[k].map((v) => (v ? rgb(v) : -1));
+        if (v5) {
+            // the cell's colours after the paint, then the palette that
+            // holds them best (gdn_assets.py: PILLAR_OUTLINES)
+            const cl: ([number, number, number] | null)[] = Array.from(idx, (i) =>
+                (!i || pc[i] < 0 ? null : [pc[i] >> 16, (pc[i] >> 8) & 255, pc[i] & 255]));
+            for (const [x, y, c] of cells.get(ck)!) {
+                cl[(y & 15) * 16 + (x & 15)] = c;
+            }
+            if (!cl.some((c) => c !== null)) {
+                bg[cy * w + cx] = 0;
+                continue;
+            }
+            const uniq = new Map<number, [number, number, number]>();
+            for (const c of cl) {
+                if (c) {
+                    uniq.set((c[0] << 16) | (c[1] << 8) | c[2], c);
+                }
+            }
+            const err = (pal: number[]): number => {
+                const q = pal.slice(1).filter((v) => v).map((v) => rgb(v));
+                let e = 0;
+                for (const c of uniq.values()) {
+                    e += Math.min(...q.map((p) => sqd(c, p)));
+                }
+                return e;
+            };
+            if (bandCluts === null) {
+                const set = new Set<number>();
+                for (let yy = PILLAR_TOP >> 4; yy < (PILLAR_FLOOR >> 4) + 1; yy++) {
+                    for (let xx = 0; xx < w; xx++) {
+                        if (yy * w + xx < bg.length && bg[yy * w + xx]) {
+                            set.add(td.get("clut")![bg[yy * w + xx]]);
+                        }
+                    }
+                }
+                bandCluts = [...set].sort((a, b) => a - b);
+            }
+            const cands = [...new Set([...bandCluts, k])].sort((a, b) => a - b);
+            let bk = cands[0];
+            let be: [number, number] = [Infinity, 1];
+            for (const kk of cands) {
+                const e: [number, number] = [err(palettes[kk]), kk !== k ? 1 : 0];
+                if (e[0] < be[0] || (e[0] === be[0] && e[1] < be[1])) {
+                    be = e;
+                    bk = kk;
+                }
+            }
+            k = bk;
+            pc = palettes[k].map((v) => (v ? rgb(v) : -1));
+            cl.forEach((c, i) => {
+                if (c === null) {
+                    idx[i] = 0;
+                    return;
+                }
+                let best = 1;
+                let bd = Infinity;
+                for (let j = 1; j < 16; j++) {
+                    if (pc[j] >= 0 && sqd(c, pc[j]) < bd) {
+                        bd = sqd(c, pc[j]);
+                        best = j;
+                    }
+                }
+                idx[i] = best;
+            });
+        }
+        for (const [x, y, c] of v5 ? [] : cells.get(ck)!) {
+            if (c === null) {
+                continue;
+            }
+            let best = 1;
+            let bd = Infinity;
+            for (let i = 1; i < 16; i++) {
+                if (pc[i] < 0) {
+                    continue;
+                }
+                const d = (c[0] - (pc[i] >> 16)) ** 2 + (c[1] - ((pc[i] >> 8) & 255)) ** 2 + (c[2] - (pc[i] & 255)) ** 2;
+                if (d < bd) {
+                    bd = d;
+                    best = i;
+                }
+            }
+            idx[(y & 15) * 16 + (x & 15)] = best;
+        }
+        const nk = Array.from(idx).join(",") + "/" + k + "/" + coll;
+        if (!newTile.has(nk)) {
+            if (td.get("clut")!.length >= 0x1000) {
+                throw new Error("tileset full");
+            }
+            const [page, ind] = slotPlace(graphics.length / 256 + added.length);
+            added.push(idx);
+            for (const [kk, v] of [["gfx_page", page], ["gfx_index", ind], ["clut", k], ["collision", coll]] as const) {
+                td.get(kk)!.push(v);
+            }
+            newTile.set(nk, td.get("clut")!.length - 1);
+        }
+        bg[cy * w + cx] = newTile.get(nk)!;
+    }
+    // (sorted as the Python's (part, cy, cx) tuples)
+    const pinKeys = [...pins.keys()].sort((a, b) => {
+        const [pa, ya, xa] = a.split("/");
+        const [pb, yb, xb] = b.split("/");
+        return pa < pb ? -1 : pa > pb ? 1 : (+ya - +yb) || (+xa - +xb);
+    });
+    for (const pk of pinKeys) {
+        const [part, sy, sx] = pk.split("/");
+        const cy = +sy;
+        const cx = +sx;
+        const tm = tms.get(part)!;
+        const old = tm[cy * w + cx];
+        if (!old) {
+            continue;
+        }
+        const k = td.get("clut")![old];
+        const sl = convSlot(td.get("gfx_page")![old], td.get("gfx_index")![old]);
+        // (a tile made above: its graphic is in added)
+        const n0 = graphics.length / 256;
+        const idx = sl < n0 ? graphics.slice(sl * 256, sl * 256 + 256) : added[sl - n0].slice();
+        const coll = td.get("collision")![old];
+        const pc = palettes[k].map((v) => (v ? rgb(v) : -1));
+        for (const [x, y, c] of pins.get(pk)!) {
+            let best = 1;
+            let bd = Infinity;
+            for (let i = 1; i < 16; i++) {
+                if (pc[i] < 0) {
+                    continue;
+                }
+                const d = (c[0] - (pc[i] >> 16)) ** 2 + (c[1] - ((pc[i] >> 8) & 255)) ** 2 + (c[2] - (pc[i] & 255)) ** 2;
+                if (d < bd) {
+                    bd = d;
+                    best = i;
+                }
+            }
+            idx[(y & 15) * 16 + (x & 15)] = best;
+        }
+        const nk = Array.from(idx).join(",") + "/" + k + "/" + coll;
+        if (!newTile.has(nk)) {
+            if (td.get("clut")!.length >= 0x1000) {
+                throw new Error("tileset full");
+            }
+            const [page, ind] = slotPlace(graphics.length / 256 + added.length);
+            added.push(idx);
+            for (const [kk, v] of [["gfx_page", page], ["gfx_index", ind], ["clut", k], ["collision", coll]] as const) {
+                td.get(kk)!.push(v);
+            }
+            newTile.set(nk, td.get("clut")!.length - 1);
+        }
+        tm[cy * w + cx] = newTile.get(nk)!;
+    }
+    const pinned = new Set<number>();
+    for (const pl of pillars) {
+        for (const [y, [l, r]] of pl.rows) {
+            for (let x = l; x <= r; x++) {
+                const t = bg[(y >> 4) * w + (x >> 4)];
+                if (t) {
+                    pinned.add(t);
+                }
+            }
+        }
+    }
+    for (const ck of cellKeys) {
+        pinned.add(bg[Math.floor(ck / 65536) * w + (ck % 65536)]);
+    }
+    const g2 = new Uint8Array(graphics.length + added.length * 256);
+    g2.set(graphics);
+    added.forEach((a, i) => g2.set(a, graphics.length + i * 256));
+    graphics = g2;
+    work.set(conv.bg!.data! + ".tilelayout.bin", packU16(bg));
+    work.set(conv.fg!.data! + ".tilelayout.bin", packU16(tms.get("fg")!));
+    work.set("graphics.bin", graphics);
+    for (const kk of tdk) {
+        work.set(`tiledefs.${kk}.bin`, Uint8Array.from(td.get(kk)!));
+    }
+    return pinned;
+}
+
+// gdn_assets.py HOLE_MAX (pillarFix's pinholes)
+const HOLE_MAX = 12;
+
+// gdn_assets.py LINE_WEIGHT / DETAIL_WEIGHT (repack()'s merge cost)
+const LINE_WEIGHT = 3;
+const DETAIL_WEIGHT = 32;
+// gdn_assets.py HUE_MAX: the most two merged tiles' mean colours differ in hue (degrees)
+const HUE_MAX = 60;
+
 // layouts: tilemap data name -> part ("fg"/"bg"); rewritten in `work`
 async function repack(work: Map<string, Bytes>, td: TileDefs, nTiles: number, convLayers: ConvLayer[],
-                      shared: Set<number>, reserved: Set<number>): Promise<RepackResult> {
+                      shared: Set<number>, reserved: Set<number>,
+                      pinned: Set<number> = new Set()): Promise<RepackResult> {
     const graphics = work.get("graphics.bin")!;
     const palRaw = work.get("palettes.bin")!;
     const palettes: number[][] = [];
@@ -466,23 +1214,118 @@ async function repack(work: Map<string, Bytes>, td: TileDefs, nTiles: number, co
         }
         return n;
     };
+    // gdn_assets.py cost(): the squared colour error, plus LINE_WEIGHT x its
+    // gathering in one row or column, plus DETAIL_WEIGHT x the texture lost
+    // or gained (detail(): neighbouring pixels' squared differences). Exact
+    // integers, as the Python's
+    const detailCache = new Map<number, number>();
+    const detail = (t: number): number => {
+        let d = detailCache.get(t);
+        if (d === undefined) {
+            const p = px(t);
+            d = 0;
+            for (let k = 0; k < 256; k++) {
+                if (p[3 * k] < 0) {
+                    continue;
+                }
+                for (const n of [(k & 15) !== 15 ? k + 1 : -1, k < 240 ? k + 16 : -1]) {
+                    if (n >= 0 && p[3 * n] >= 0) {
+                        const d0 = p[3 * k] - p[3 * n];
+                        const d1 = p[3 * k + 1] - p[3 * n + 1];
+                        const d2 = p[3 * k + 2] - p[3 * n + 2];
+                        d += d0 * d0 + d1 * d1 + d2 * d2;
+                    }
+                }
+            }
+            detailCache.set(t, d);
+        }
+        return d;
+    };
     const cost = (a: number, b: number): number => {
         const pa = px(a);
         const pb = px(b);
-        let e = 0;
-        for (let i = 0; i < 768; i += 3) {
+        const col = new Array<number>(16).fill(0);
+        const row = new Array<number>(16).fill(0);
+        let tot = 0;
+        for (let k = 0; k < 256; k++) {
+            const i = 3 * k;
             const na = pa[i] < 0;
             const nb = pb[i] < 0;
+            let e: number;
             if (na !== nb) {
-                e += 3 * 255 * 255;
+                e = 3 * 255 * 255;
             } else if (!na) {
                 const d0 = pa[i] - pb[i];
                 const d1 = pa[i + 1] - pb[i + 1];
                 const d2 = pa[i + 2] - pb[i + 2];
-                e += d0 * d0 + d1 * d1 + d2 * d2;
+                e = d0 * d0 + d1 * d1 + d2 * d2;
+            } else {
+                continue;
+            }
+            col[k & 15] += e;
+            row[k >> 4] += e;
+            tot += e;
+        }
+        return tot + LINE_WEIGHT * (Math.max(...col, ...row) * 16 - tot) +
+            DETAIL_WEIGHT * Math.abs(detail(a) - detail(b));
+    };
+    // gdn_assets.py far(): > 0 when the tiles' colours differ visibly
+    const far = (a: number, b: number): number => {
+        const pa = px(a);
+        const pb = px(b);
+        let tot = 0;
+        let n = 0;
+        for (let i = 0; i < 768; i += 3) {
+            const na = pa[i] < 0;
+            const nb = pb[i] < 0;
+            if (na && nb) {
+                continue;
+            }
+            for (let k = 0; k < 3; k++) {
+                tot += Math.abs((na ? 0 : pa[i + k]) - (nb ? 0 : pb[i + k]));
+            }
+            n++;
+        }
+        return tot - 72 * n;
+    };
+    const holeInto = (a: number, b: number): boolean => {
+        const pa = px(a);
+        const pb = px(b);
+        for (let i = 0; i < 768; i += 3) {
+            if (pa[i] >= 0 && pb[i] < 0) {
+                return true;
             }
         }
-        return e / 256;
+        return false;
+    };
+    // gdn_assets.py hue_far(): the angle between the tiles' mean colours'
+    // chroma over HUE_MAX, where both have some (dark purple rock merged
+    // into a dark red pillar tile: a red square, user 2026-12-04)
+    const hueFar = (a: number, b: number): boolean => {
+        const ch: number[][] = [];
+        for (const t of [a, b]) {
+            const p = px(t);
+            const acc = [0, 0, 0];
+            let n = 0;
+            for (let i = 0; i < 768; i += 3) {
+                if (p[i] >= 0) {
+                    acc[0] += p[i];
+                    acc[1] += p[i + 1];
+                    acc[2] += p[i + 2];
+                    n++;
+                }
+            }
+            const m = acc.map((v) => v / Math.max(1, n));
+            const g = (m[0] + m[1] + m[2]) / 3;
+            ch.push(m.map((v) => v - g));
+        }
+        const na = Math.sqrt(ch[0].reduce((s2, v) => s2 + v * v, 0));
+        const nb = Math.sqrt(ch[1].reduce((s2, v) => s2 + v * v, 0));
+        if (na < 6 || nb < 6) {
+            return false;
+        }
+        const cos = (ch[0][0] * ch[1][0] + ch[0][1] * ch[1][1] + ch[0][2] * ch[1][2]) / (na * nb);
+        return (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI > HUE_MAX;
     };
     const signature = (t: number, shift: number): string => {
         const out: number[] = [];
@@ -511,26 +1354,22 @@ async function repack(work: Map<string, Bytes>, td: TileDefs, nTiles: number, co
         return out.join(",");
     };
 
+    // gdn_assets.py: each background tile's cheapest pairing over the
+    // signature levels 4..8, merged cheapest first, all levels together
     let merged = 0;
     const targets = new Set<number>();
-    let shift = 4;
-    while (needed() > cap) {
-        if (shift > 8) {
-            throw new Error("tiles don't fit even merging coarsely");
-        }
+    const best = new Map<number, [bigint, number, number]>();
+    for (let shift = 4; shift <= 8; shift++) {
         const buckets = new Map<string, number[]>();
         for (const t of used) {
-            if (!remap.has(t)) {
-                const k = signature(t, shift);
-                const g = buckets.get(k);
-                if (g) {
-                    g.push(t);
-                } else {
-                    buckets.set(k, [t]);
-                }
+            const k = signature(t, shift);
+            const g = buckets.get(k);
+            if (g) {
+                g.push(t);
+            } else {
+                buckets.set(k, [t]);
             }
         }
-        const cands: [number, number, number][] = [];
         for (const group of buckets.values()) {
             if (group.length < 2) {
                 continue;
@@ -545,26 +1384,40 @@ async function repack(work: Map<string, Bytes>, td: TileDefs, nTiles: number, co
                 }
             }
             for (const a of group) {
-                if (a !== rep && !fg.has(a)) {
-                    const u = uses.get(a)!;
-                    cands.push([cost(a, rep) * (u * u), a, rep]);
+                // (never into a tile with a hole where this one has art: the
+                // mist behind the room showed through, gdn_assets.py)
+                // (nor a textured tile into one with under half its texture,
+                // or of visibly other colours: black squares on the back
+                // walls, gdn_assets.py)
+                if (a !== rep && !fg.has(a) && !pinned.has(a) && !holeInto(a, rep) &&
+                    detail(rep) * 2 >= detail(a) && detail(a) * 2 >= detail(rep) &&
+                    far(a, rep) <= 0 && !hueFar(a, rep)) {
+                    const u = BigInt(uses.get(a)!);
+                    const c = BigInt(cost(a, rep)) * u * u;
+                    const was = best.get(a);
+                    if (was === undefined || c < was[0]) {
+                        best.set(a, [c, a, rep]);
+                    }
                 }
             }
         }
-        cands.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
-        for (const [, a, rep] of cands) {
-            if (needed() <= cap) {
-                break;
-            }
-            if (remap.has(a) || remap.has(rep) || targets.has(a) || refs.get(slot[a]) !== 1) {
-                continue;
-            }
-            remap.set(a, rep);
-            targets.add(rep);
-            refs.set(slot[a], refs.get(slot[a])! - 1);
-            merged++;
+    }
+    const cands = [...best.values()].sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0) ||
+                                                 p[1] - q[1] || p[2] - q[2]);
+    for (const [, a, rep] of cands) {
+        if (needed() <= cap) {
+            break;
         }
-        shift++;
+        if (remap.has(a) || remap.has(rep) || targets.has(a) || refs.get(slot[a]) !== 1) {
+            continue;
+        }
+        remap.set(a, rep);
+        targets.add(rep);
+        refs.set(slot[a], refs.get(slot[a])! - 1);
+        merged++;
+    }
+    if (needed() > cap) {
+        throw new Error("tiles don't fit even merging coarsely");
     }
     const kept = used.filter((t) => !remap.has(t));
     for (const [name, [, tm]] of layouts) {
@@ -944,9 +1797,18 @@ function saturnCandles(prg: Bytes, room: number): Ent[] {
     return layoutRecords(prg, room).filter((r) => (r[2] & 0x1FFF) === 1).map((r) => satEnt(r, "E_BREAKABLE"));
 }
 
-function saturnEntities(prg: Bytes, room: number, ids: [number, string][]): Ent[] {
+function saturnEntities(prg: Bytes, room: number, ids: [number, string][],
+                        squeeze: [number, number, number] | null = null, scene: number[] = []): Ent[] {
     const m = new Map(ids);
-    return layoutRecords(prg, room).filter((r) => m.has(r[2] & 0x1FFF)).map((r) => satEnt(r, m.get(r[2] & 0x1FFF)!));
+    return layoutRecords(prg, room).filter((r) => m.has(r[2] & 0x1FFF)).map((r) => {
+        const id = m.get(r[2] & 0x1FFF)!;
+        // the garden scene's places pulled in (gdn_assets.py SCENE_SQUEEZE)
+        if (squeeze && id === "E_ID_11" && scene.includes(r[4])) {
+            const [num, den, c] = squeeze;
+            r = [c + Math.floor(((r[0] - c) * num) / den), ...r.slice(1)];
+        }
+        return satEnt(r, id);
+    });
 }
 
 function fgPriority(prg: Bytes, room: number): number {
@@ -1142,12 +2004,14 @@ export async function buildGdn(cfg: GdnConfig, inp: StageInputs): Promise<StageR
     }
     const sharedSet = new Set(sharedMap.keys());
     const work = await loadWork(inp.work, workNames(convLayers, sharedSet, true));
+    const pinned = cfg.pillarFix ? await pillarFix(inp, work, ...cfg.pillarFix, cfg.pillarV5, cfg.pillarRotate)
+        : new Set<number>();
 
     await copyWrp(inp, out, files);
 
     let [td, nTiles] = await readTileDefs(work);
     const reserved = new Set(cfg.reservedCluts);
-    const { fte, vram4 } = await repack(work, td, nTiles, convLayers, sharedSet, reserved);
+    const { fte, vram4 } = await repack(work, td, nTiles, convLayers, sharedSet, reserved, pinned);
     files.set(out + "gdn_tiledef_gdn.json", tiledefJson("gdn_tiledef_gdn"));
 
     const shared = new Map<number, [string, string]>();
@@ -1206,7 +2070,8 @@ export async function buildGdn(cfg: GdnConfig, inp: StageInputs): Promise<StageR
         }
         layers.push(entry);
     }
-    files.set(out + "layers.json", json(layers as PyJson));
+    const kept = cfg.keepRooms ?? range(0, layers.length);
+    files.set(out + "layers.json", json(kept.map((i) => layers[i]) as PyJson));
     trimSharedTiledefs(layers, out, "gdn_tiledef_gdn.json", files);
 
     // red doors, the boss room's door
@@ -1228,10 +2093,18 @@ export async function buildGdn(cfg: GdnConfig, inp: StageInputs): Promise<StageR
     const contextBanks = new Map(cfg.contextBanks);
     const roomContext = new Map(cfg.roomContext);
     const rooms: PyJson[] = [];
-    convRooms.forEach((r, i) => {
-        rooms.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, layerId: i, tileDefId: 0,
+    const transitions = new Map(cfg.roomTransitions);
+    kept.forEach((i, k) => {
+        const r = convRooms[i];
+        const tp = transitions.get(i);
+        if (tp !== undefined) {
+            rooms.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, layerId: tp > 127 ? tp - 256 : tp,
+                tileDefId: -1, entityGfxId: 0, entityLayoutId: 0 });
+            return;
+        }
+        rooms.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, layerId: k, tileDefId: 0,
             entityGfxId: roomContext.has(i) ? contextBanks.get(roomContext.get(i)!)! + 1 : 0,
-            entityLayoutId: i + 1 });
+            entityLayoutId: k + 1 });
     });
     for (const [[x, y], tp] of cfg.exits) {
         rooms.push({ left: x, top: y, right: x, bottom: y, layerId: tp > 127 ? tp - 256 : tp,
@@ -1243,7 +2116,7 @@ export async function buildGdn(cfg: GdnConfig, inp: StageInputs): Promise<StageR
     }
 
     const lists: PyJson[] = [layout([])];
-    for (let i = 0; i < 7; i++) {
+    for (const i of kept) {
         const doors = cfg.redDoors.map((d, n) => [n, d] as const).filter(([, d]) => d[0] === i)
             .sort((a, b) => a[1][2] - b[1][2]);
         const ents: Ent[] = doors.map(([n, d]) => ({ x: d[1], y: d[2], id: "E_RED_DOOR", flags: 0, slot: d[3],
@@ -1267,13 +2140,19 @@ export async function buildGdn(cfg: GdnConfig, inp: StageInputs): Promise<StageR
 
     // (sprites() / pages_only() run here in the Python)
 
+    // (the written rooms' only)
+    const used = kept.flatMap((i) => Object.values(layers[i]));
     let h = GEN_GDN;
     for (const t of tilemaps) {
-        h += `#include <gen/${t.slice(0, -4)}.h>\n`;
+        if (used.some((lay) => lay.data === t)) {
+            h += `#include <gen/${t.slice(0, -4)}.h>\n`;
+        }
     }
     const tdefs = [...new Set([...shared.values()].map((v) => v[1].slice(0, -5)))].sort();
     for (const t of ["gdn_tiledef_gdn", ...tdefs]) {
-        h += `#include <gen/${t}.h>\n`;
+        if (t === "gdn_tiledef_gdn" || used.some((lay) => lay.tiledef === t + ".json")) {
+            h += `#include <gen/${t}.h>\n`;
+        }
     }
     files.set(src + "mod_tilemaps.h", text(h));
     files.set("build/us/" + cfg.fFile, fte);

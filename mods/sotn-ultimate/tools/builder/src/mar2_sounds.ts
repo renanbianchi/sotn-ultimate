@@ -216,6 +216,12 @@ export async function buildMaria2Sd(dsp: Dsp, spk: Uint8Array, ps1: (p: string) 
         const [c, f] = centre(dsp, e.note, RATE);
         tl[e.tone] = { ...template, prog: e.prog, vag: vab.vags.length, vol: 127, pan: 64,
                        center: c, shift: f, min: 0, max: 127, adsr1: ADSR[0], adsr2: ADSR[1] };
+        // tone + 1: voice 21's (DRA keys channels 20/21 as a pair): the silent
+        // blank at the clip's note, pitch 1.0, so its end flag releases voice 21
+        if (e.tone + 1 >= 16 || tl[e.tone + 1].vag !== 1) {
+            throw new Error("PSP Maria clip " + i + ": pair");
+        }
+        tl[e.tone + 1] = { ...tl[e.tone + 1], center: e.note, shift: 0 };
     });
     const [vh1, vb1] = finish(vab, 1);
     // vab 2: the retail prologue Maria bank, padded to vab2Len

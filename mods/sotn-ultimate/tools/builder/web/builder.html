@@ -524,7 +524,7 @@ $("build").onclick = async () => {
     const patch = patchBytes();
     const tools = { audio: () => AudioCore({ print: () => {}, printErr: () => {} }),
                     satconv: () => SaturnAssets({ print: () => {}, printErr: () => {},
-                                                  preRun: [(m) => { m.ENV.SOTN_MOD_UNCAPPED = "1"; }] }) };
+                                                  preRun: [(m) => { m.ENV.SOTN_MOD_UNCAPPED = "1"; m.ENV.SOTN_MOD_COLUMN_TABLE = "/in/columns.txt"; }] }) };
     result = await buildDisc({ ps1: found.ps1.source, ps1Fs: found.ps1.fs, saturn: found.saturn.fs, psp: found.psp.fs },
                              patch, MANIFEST, tools, log);
     lines.push("Done");

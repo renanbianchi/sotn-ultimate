@@ -8,18 +8,19 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { createRequire } from "node:module";
 import { md5 } from "../src/md5.ts";
-import { buildStageAll, STAGE_DISC, type SatConvFactory, type SatConvModule } from "../src/stage_build.ts";
+import { buildStageAll, COLUMN_TABLE_PATH, STAGE_DISC, type SatConvFactory, type SatConvModule } from "../src/stage_build.ts";
 import { locateArrays } from "./array_spans.ts";
 import { MOD_WORK, ROOT } from "./util.ts";
 
 export const SATCONV_JS = path.join(MOD_WORK, "saturn-assets-wasm/wasm32-unknown-emscripten/release/saturn-assets.js");
 const factory: SatConvFactory = () => createRequire(import.meta.url)(SATCONV_JS)({
     print: () => {}, printErr: () => {},
-    preRun: [(mod: { ENV: Record<string, string> }) => { mod.ENV.SOTN_MOD_UNCAPPED = "1"; }],
+    preRun: [(mod: { ENV: Record<string, string> }) => { mod.ENV.SOTN_MOD_UNCAPPED = "1"; mod.ENV.SOTN_MOD_COLUMN_TABLE = COLUMN_TABLE_PATH; }],
 }) as Promise<SatConvModule>;
 const rd = (d: string) => async (p: string): Promise<Uint8Array> => new Uint8Array(fs.readFileSync(path.join(ROOT, d, p)));
-const MAP: Record<string, string> = { gdn: "gdn/stgdn.map", prs: "prs/stprs.map", rgdn: "rgdn/strgdn.map", rprs: "rprs/strprs.map" };
-const stages = process.argv.slice(2).length ? process.argv.slice(2) : ["gdn", "prs", "rgdn", "rprs"];
+const MAP: Record<string, string> = { gdn: "gdn/stgdn.map", prs: "prs/stprs.map", rgdn: "rgdn/strgdn.map", rprs: "rprs/strprs.map",
+    slb: "slb/stslb.map" };
+const stages = process.argv.slice(2).length ? process.argv.slice(2) : ["gdn", "prs", "rgdn", "rprs", "slb"];
 const works = new Map();
 let bad = 0;
 for (const st of stages) {

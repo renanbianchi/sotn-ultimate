@@ -12,6 +12,7 @@
 // mutate; here they are a SpriteState, shared by the sheets of one stage
 // (pass the same one to all of them; a fresh one per stage).
 import { roundHalfEven } from "./dsp.ts";
+import { narrow } from "./sprite_narrow.ts";
 
 // u8 width/2, u8 height/2 per image -> (w, h, CHR offset)
 type ImageRec = [number, number, number];
@@ -213,6 +214,43 @@ export class SpriteState {
     trimBanks: Map<number, Set<number>>;
     // placed key -> (dx, dy) of the stored content in the full image
     trim: Map<string, [number, number]>;
+    // (bank, image) -> the Saturn columns kept, left to right (COLUMN_KEEP)
+    columnKeep: Map<string, number[]>;
+    // per width (saturn_sprites.py COLUMN_KEEP as {nw: columns}): the
+    // image's columns where a frame narrows it to that many
+    columnKeepW: Map<string, Map<number, number[]>>;
+    // (bank, image) -> pixel touch-ups after the columns (PIXEL_FIX):
+    // [y, x, [source y, source x] or null = transparent]
+    pixelFix: Map<string, [number, number, [number, number] | null][]>;
+    // banks whose images get a transparent 1-px border all round (PAD_BANKS)
+    padBanks: Set<number>;
+    // least-loss columns (COLUMN_PICK): whole banks, and (bank, image) keys
+    columnPickBanks: Set<number>;
+    columnPickImages: Set<string>;
+    // (bank, image) -> [base image, x shift]: the base's columns (COLUMN_SAME)
+    columnSame: Map<string, [number, number]>;
+    // (bank, image) -> PSX x added to its parts, mirrored parts the other way (PART_DX)
+    partDx: Map<string, number>;
+    // single images with the border all round (PAD_IMAGES): (bank, image)
+    padImages: Set<string>;
+    // bleedBanks images with a transparent pixel outside their border columns
+    // too (GUARD_BANKS): banks, (bank, image) keys
+    guardBanks: Set<number>;
+    guardImages: Set<string>;
+    // narrowed by shape (SHAPE_BANKS: sprite_narrow): banks, (bank, image) keys
+    shapeBanks: Set<number>;
+    shapeImages: Set<string>;
+    // least-loss counting rare colours (RARE_PICK): banks, (bank, image) keys
+    rarePickBanks: Set<number>;
+    rarePickImages: Set<string>;
+    // (bank, Saturn frame index, image) -> PSX x added in that frame (FRAME_DX)
+    frameDx: Map<string, number>;
+    // banks whose touching parts are lined up after narrowing (JOIN_BANKS)
+    joinBanks: Set<number>;
+    // (bank, image) left to the even sampling in a shape bank (EVEN_IMAGES)
+    evenImages: Set<string>;
+    // (bank, image, nw) -> sprite_narrow's result (_SHAPE_CACHE)
+    shapeCache: Map<string, [Rows, number[][]]>;
 
     constructor() {
         this.bleedBanks = new Set();
@@ -222,12 +260,135 @@ export class SpriteState {
         this.stpBanks = new Set();
         this.trimBanks = new Map();
         this.trim = new Map();
+        this.columnKeep = new Map();
+        this.columnKeepW = new Map();
+        this.pixelFix = new Map();
+        this.padBanks = new Set();
+        this.columnPickBanks = new Set();
+        this.columnPickImages = new Set();
+        this.columnSame = new Map();
+        this.partDx = new Map();
+        this.padImages = new Set();
+        this.guardBanks = new Set();
+        this.guardImages = new Set();
+        this.shapeBanks = new Set();
+        this.shapeImages = new Set();
+        this.rarePickBanks = new Set();
+        this.rarePickImages = new Set();
+        this.frameDx = new Map();
+        this.joinBanks = new Set();
+        this.evenImages = new Set();
+        this.shapeCache = new Map();
     }
 
     trimmed(bank: number, img: number): boolean {
         const keep = this.trimBanks.get(bank);
         return keep !== undefined && !keep.has(img);
     }
+}
+
+const k2 = (bank: number, img: number): string => bank + "," + img;
+
+// saturn_sprites.least_loss_columns: the nw of w source columns to keep, the
+// drops spread as evenly as the default's (within one), each where the
+// column is most like a neighbour; null when none fits
+// rare (RARE_PICK): a pixel of a colour the image has few of (at most
+// max(4, its pixels / 200)) weighs 1000, and an all-clear column loses nothing
+export function leastLossColumns(rows: Rows, w: number, nw: number, rare: boolean = false): number[] | null {
+    const drops = w - nw;
+    if (drops <= 0 || nw <= 0) {
+        return null;
+    }
+    const wt = new Map<number, number>();
+    let edge = rows.length;
+    if (rare) {
+        const cnt = new Map<number, number>();
+        let total = 0;
+        for (const r of rows) {
+            for (const v of r) {
+                if (v) {
+                    cnt.set(v, (cnt.get(v) ?? 0) + 1);
+                    total++;
+                }
+            }
+        }
+        const lim = Math.max(4, Math.floor(total / 200));
+        for (const [v, n] of cnt) {
+            if (n <= lim) {
+                wt.set(v, 1000);
+            }
+        }
+        edge = rows.length * 1000;
+    }
+    const diff = (a: number, b: number): number =>
+        rows.reduce((n, r) => n + (r[a] !== r[b] ? wt.get(r[a]) ?? 1 : 0), 0);
+    let loss: number[] = [];
+    for (let c = 0; c < w; c++) {
+        loss.push(Math.min(c > 0 ? diff(c, c - 1) : edge, c < w - 1 ? diff(c, c + 1) : edge));
+    }
+    if (rare) {
+        loss = loss.map((v, c) => (rows.some((r) => r[c]) ? v : 0));
+    }
+    const INF = 1 << 30;
+    const best: number[][] = [];
+    const back: (number | null)[][] = [];
+    for (let c = 0; c <= w; c++) {
+        best.push(new Array(drops + 1).fill(INF));
+        back.push(new Array(drops + 1).fill(null));
+    }
+    best[0][0] = 0;
+    for (let c = 0; c < w; c++) {
+        for (let k = 0; k <= drops; k++) {
+            const v = best[c][k];
+            if (v >= INF) {
+                continue;
+            }
+            for (const d of [0, 1]) {
+                const kk = k + d;
+                if (kk > drops || Math.abs(kk - ((c + 1) * drops) / w) > 1) {
+                    continue;
+                }
+                const nv = v + (d ? loss[c] : 0);
+                if (nv < best[c + 1][kk]) {
+                    best[c + 1][kk] = nv;
+                    back[c + 1][kk] = d;
+                }
+            }
+        }
+    }
+    if (best[w][drops] >= INF) {
+        return null;
+    }
+    const keep: number[] = [];
+    let k = drops;
+    for (let c = w; c > 0; c--) {
+        const d = back[c][k] as number;
+        if (!d) {
+            keep.push(c - 1);
+        }
+        k -= d;
+    }
+    return keep.reverse();
+}
+
+// the image's rows, and its stacked layers' moved into its columns (_group_rows)
+function groupRows(stage: SaturnStage, st: SpriteState, bank: number, img: number): Rows {
+    const [w, , rows] = stage.image(bank, img);
+    const out: Rows = rows.map((r) => r.slice());
+    for (const [key, [base, sh]] of st.columnSame) {
+        const [b, i] = key.split(",").map(Number);
+        if (b === bank && base === img) {
+            const lr = stage.image(bank, i)[2];
+            for (const r of lr) {
+                const row: number[] = [];
+                for (let c = 0; c < w; c++) {
+                    row.push(c - sh >= 0 && c - sh < r.length ? r[c - sh] : 0);
+                }
+                out.push(row);
+            }
+        }
+    }
+    return out;
 }
 
 // rows -> (rows cut to their content's bounding box, dx, dy)
@@ -298,25 +459,9 @@ export class PsxSpriteSheet {
     // narrowed to PSX proportions (to nw columns, sampled at their centres; a
     // column sampled transparent takes the content of the source columns it
     // covers), stored flipped (flip 2 left-right, 1 top-bottom)
-    static pixels(stage: SaturnStage, bank: number, img: number, flip: number, nw: number | null = null): Rows {
-        const [w, , src] = stage.image(bank, img);
-        const n = nw === null ? Math.max(1, Math.floor((w * 4) / 5)) : nw;
-        const spans: [number, number, number][] = [];
-        for (let x = 0; x < n; x++) {
-            const a = Math.floor((x * w) / n);
-            spans.push([a, Math.max(a + 1, Math.ceil(((x + 1) * w) / n)), Math.floor(((2 * x + 1) * w) / (2 * n))]);
-        }
-        let rows: Rows = src.map((r) => spans.map(([a, b, c]) => {
-            if (r[c]) {
-                return r[c];
-            }
-            for (let k = a; k < Math.min(b, r.length); k++) {
-                if (r[k]) {
-                    return r[k];
-                }
-            }
-            return 0;
-        }));
+    static pixels(stage: SaturnStage, bank: number, img: number, flip: number, nw: number | null = null,
+                  st: SpriteState | null = null): Rows {
+        let rows = PsxSpriteSheet.narrowed(stage, bank, img, nw, st)[0];
         if (flip & 2) {
             rows = rows.map((r) => r.slice().reverse());
         }
@@ -324,6 +469,73 @@ export class PsxSpriteSheet {
             rows = rows.slice().reverse();
         }
         return rows;
+    }
+
+    // saturn_sprites._narrowed: the image narrowed to nw columns, before
+    // flips; per row, the source column of each kept column
+    static narrowed(stage: SaturnStage, bank: number, img: number, nw: number | null = null,
+                    st: SpriteState | null = null): [Rows, number[][]] {
+        const [w, , src] = stage.image(bank, img);
+        const n = nw === null ? Math.max(1, Math.floor((w * 4) / 5)) : nw;
+        // hand-picked (COLUMN_KEEP), stacked on a base (COLUMN_SAME) or
+        // least-loss (COLUMN_PICK) columns, where the frame asks for as many
+        let keep: number[] | null = null;
+        if (st) {
+            const same = st.columnSame.get(k2(bank, img));
+            const [base, sh] = same ?? [img, 0];
+            keep = st.columnKeepW.get(k2(bank, base))?.get(n) ?? st.columnKeep.get(k2(bank, base)) ?? null;
+            if (keep === null && (st.columnPickBanks.has(bank) || st.columnPickImages.has(k2(bank, base)))) {
+                keep = leastLossColumns(groupRows(stage, st, bank, base), stage.image(bank, base)[0], n,
+                                        st.rarePickBanks.has(bank) || st.rarePickImages.has(k2(bank, base)));
+            }
+            if (keep !== null && sh) {
+                keep = keep.map((c) => c - sh);
+            }
+        }
+        let rows: Rows;
+        let cols: number[][];
+        if (keep !== null && keep.length === n) {
+            const kept = keep;
+            rows = src.map((r) => kept.map((c) => (c >= 0 && c < w ? r[c] : 0)));
+            cols = rows.map(() => kept.slice());
+        } else if (keep === null && st !== null &&
+                   (st.shapeBanks.has(bank) || st.shapeImages.has(k2(bank, img))) &&
+                   !st.evenImages.has(k2(bank, img))) {
+            // by shape (SHAPE_BANKS: sprite_narrow), lum per palette index
+            const key = bank + "," + img + "," + n;
+            let made = st.shapeCache.get(key);
+            if (made === undefined) {
+                const lum = new Map<number, number>();
+                stage.palettes(bank)[0].forEach((c, k) => lum.set(k, (c & 31) + ((c >> 5) & 31) + ((c >> 10) & 31)));
+                made = narrow(src, n, lum);
+                st.shapeCache.set(key, made);
+            }
+            rows = made[0].map((r) => r.slice());
+            cols = made[1];
+        } else {
+            const spans: [number, number, number][] = [];
+            for (let x = 0; x < n; x++) {
+                const a0 = Math.floor((x * w) / n);
+                spans.push([a0, Math.max(a0 + 1, Math.ceil(((x + 1) * w) / n)),
+                            Math.floor(((2 * x + 1) * w) / (2 * n))]);
+            }
+            rows = src.map((r) => spans.map(([a1, b1, c]) => {
+                if (r[c]) {
+                    return r[c];
+                }
+                for (let k = a1; k < Math.min(b1, r.length); k++) {
+                    if (r[k]) {
+                        return r[k];
+                    }
+                }
+                return 0;
+            }));
+            return [rows, rows.map(() => spans.map(([, , c]) => c))];
+        }
+        for (const [y, x, sp] of st?.pixelFix.get(k2(bank, img)) ?? []) {
+            rows[y][x] = sp === null ? 0 : src[sp[0]][sp[1]];
+        }
+        return [rows, cols];
     }
 
     // (first usable column, columns, rows) of a quadrant: a tpage's right /
@@ -377,7 +589,7 @@ export class PsxSpriteSheet {
         if (hit !== undefined) {
             return hit;
         }
-        let rows = PsxSpriteSheet.pixels(stage, bank, img, flip, nw);
+        let rows = PsxSpriteSheet.pixels(stage, bank, img, flip, nw, st);
         if (st.trimmed(bank, img)) {
             const [r, dx, dy] = trimRows(rows);
             rows = r;
@@ -387,11 +599,14 @@ export class PsxSpriteSheet {
         const h = rows.length;
         // rows above and below (bleedRows) and a border column on each side
         // for the rotating banks' images
-        const vb = st.bleedRows && st.bleedBanks.has(bank) ? 2 : 0;
-        const hb = st.bleedBanks.has(bank) ? 1 : 0;
-        let [q, x, y] = this.alloc(w + 2 * hb, h + 2 * vb);
-        x += hb;
-        y += vb;
+        // (PAD_BANKS: a transparent border all round)
+        const pad = st.padBanks.has(bank) || st.padImages.has(k2(bank, img));
+        const vb = st.bleedRows && st.bleedBanks.has(bank) ? 2 : pad ? 1 : 0;
+        const hb = st.bleedBanks.has(bank) || pad ? 1 : 0;
+        const gd = st.guardBanks.has(bank) || st.guardImages.has(k2(bank, img)) ? 1 : 0;
+        let [q, x, y] = this.alloc(w + 2 * (hb + gd), h + 2 * Math.max(vb, gd));
+        x += hb + gd;
+        y += Math.max(vb, gd);
         const page = this.pages[q];
         const put = (yy: number, xx: number, v: number): void => {
             // Python list indexing: -1 is the last column / row
@@ -425,7 +640,7 @@ export class PsxSpriteSheet {
     prepack(stage: SaturnStage, keys: PlaceKey[]): void {
         const sized: [number, number, PlaceKey][] = [];
         for (const key of keys) {
-            let rows = PsxSpriteSheet.pixels(stage, key[0], key[1], key[2], key[3]);
+            let rows = PsxSpriteSheet.pixels(stage, key[0], key[1], key[2], key[3], this.state);
             if (this.state.trimmed(key[0], key[1])) {
                 rows = trimRows(rows)[0];
             }
@@ -454,8 +669,11 @@ export class PsxSpriteSheet {
     }
 
     // Frame `index` of frame table `frames` of a bank, as PSX parts (the first
-    // on top). palShift is added to the parts' Saturn palette numbers.
-    frame(stage: SaturnStage, bank: number, frames: number, index: number, palShift: number = 0): PsxPart[] {
+    // on top). palShift is added to the parts' Saturn palette numbers;
+    // squeeze [num, den]: narrower still, x num / den of the 4/5
+    // (gdn_assets.py SCENE_SQUEEZE).
+    frame(stage: SaturnStage, bank: number, frames: number, index: number, palShift: number = 0,
+          squeeze: [number, number] = [1, 1]): PsxPart[] {
         const st = this.state;
         const pals = stage.palettes(bank);
         const sat = stage.frame(frames, index);
@@ -465,11 +683,16 @@ export class PsxSpriteSheet {
         for (const [, cx, cy, img] of sat) {
             const [sw, sh] = stage.image(bank, img);
             const top = cy - Math.floor(sh / 2);
-            spans.push([roundHalfEven(((cx - sw / 2) * 4) / 5), roundHalfEven(((cx + sw / 2) * 4) / 5), top, top + sh]);
+            spans.push([roundHalfEven(((cx - sw / 2) * 4 * squeeze[0]) / (5 * squeeze[1])),
+                        roundHalfEven(((cx + sw / 2) * 4 * squeeze[0]) / (5 * squeeze[1])), top, top + sh]);
         }
         const parts: PsxPart[] = [];
+        // JOIN_BANKS: per part, where its kept pixels came from
+        const joins: [PsxPart, Map<string, number>, number, boolean][] = [];
         sat.forEach(([attr, cx, cy, img], i) => {
-            const flip = (attr & 0x10 ? 2 : 0) | (attr & 0x20 ? 1 : 0);
+            // (4: a narrower look's own copy of the image, see squeeze)
+            const flip = (attr & 0x10 ? 2 : 0) | (attr & 0x20 ? 1 : 0) |
+                (squeeze[0] !== 1 || squeeze[1] !== 1 ? 4 : 0);
             const [left, right, top, bottom] = spans[i];
             const nw = Math.max(1, right - left);
             const kf = k3(bank, img, flip);
@@ -509,7 +732,8 @@ export class PsxSpriteSheet {
             const block = this.blocks.get(bank);
             parts.push({
                 flags: 0,
-                x: left - hb + tdx,
+                x: left - hb + tdx + (st.partDx.get(k2(bank, img)) ?? 0) * (flip & 2 ? -1 : 1) +
+                    (st.frameDx.get(k3(bank, index, img)) ?? 0),
                 y: (tdx !== 0 || tdy !== 0 || st.trimBanks.has(bank) ? cy - Math.floor(sh / 2) + tdy
                     : cy - Math.floor(h / 2)) - vb,
                 width: w + 2 * hb,
@@ -521,9 +745,97 @@ export class PsxSpriteSheet {
                 right: u + w + hb,
                 bottom: v + h + vb,
             });
+            if (st.joinBanks.has(bank)) {
+                if (hb || tdx !== 0 || tdy !== 0) {
+                    throw new Error("JOIN_BANKS: no BLEED / TRIM banks");
+                }
+                const sw = stage.image(bank, img)[0];
+                const [rows, cols] = PsxSpriteSheet.narrowed(stage, bank, img, nwKey, st);
+                const sx0 = cx - Math.floor(sw / 2);
+                const sy0 = cy - Math.floor(sh / 2);
+                const pos = new Map<string, number>(); // Saturn pixel -> its PSX column in the part
+                for (let yy = 0; yy < sh; yy++) {
+                    for (let j = 0; j < rows[0].length; j++) {
+                        if (rows[yy][j] && j < cols[yy].length) {
+                            const c = cols[yy][j];
+                            const X = sx0 + (flip & 2 ? sw - 1 - c : c);
+                            const Y = sy0 + (flip & 1 ? sh - 1 - yy : yy);
+                            pos.set(X + "," + Y, flip & 2 ? rows[0].length - 1 - j : j);
+                        }
+                    }
+                }
+                let area = 0;
+                for (const r of rows) {
+                    for (const px of r) {
+                        if (px) {
+                            area++;
+                        }
+                    }
+                }
+                joins.push([parts[parts.length - 1], pos, area, st.frameDx.has(k3(bank, index, img))]);
+            }
         });
+        if (joins.length) {
+            PsxSpriteSheet.join(joins);
+        }
         // the Saturn draws the last part on top, the PSX the first
         return parts.reverse();
+    }
+
+    // saturn_sprites._join (JOIN_BANKS): moves each part (largest first) by up
+    // to 2 px so the pixels touching another part across a Saturn join keep
+    // their offset
+    static join(joins: [PsxPart, Map<string, number>, number, boolean][]): void {
+        const order = joins.map((_, i) => i).sort((a, b) => joins[b][2] - joins[a][2]);
+        const done: number[] = [];
+        for (const i of order) {
+            const [part, pos, , pinned] = joins[i];
+            // an overlay (an eye on a face): most of it on top of placed parts
+            let over = 0;
+            if (done.length) {
+                for (const key of pos.keys()) {
+                    if (done.some((k) => joins[k][1].has(key))) {
+                        over++;
+                    }
+                }
+            }
+            if (done.length && !pinned && over * 2 < pos.size) {
+                const score = new Map<number, number>();
+                for (const [key, xo] of pos) {
+                    const [X, Y] = key.split(",").map(Number);
+                    for (const k of done) {
+                        const bpos = joins[k][1];
+                        const bx0 = joins[k][0].x;
+                        for (const dX of [-1, 0, 1]) {
+                            for (const dY of [-1, 0, 1]) {
+                                const b = bpos.get((X + dX) + "," + (Y + dY));
+                                if (b === undefined || (dX === 0 && dY === 0) || bpos.has(key)) {
+                                    continue;
+                                }
+                                const need = bx0 + b - (part.x + xo) - dX;
+                                if (need >= -2 && need <= 2) {
+                                    score.set(need, (score.get(need) ?? 0) + 1);
+                                }
+                            }
+                        }
+                    }
+                }
+                if (score.size) {
+                    // max by (count, -|need|), the first of equals (Python's max)
+                    let best: number | null = null;
+                    for (const [k, n] of score) {
+                        if (best === null || n > score.get(best)! ||
+                            (n === score.get(best)! && -Math.abs(k) > -Math.abs(best))) {
+                            best = k;
+                        }
+                    }
+                    if (best && score.get(best)! > (score.get(0) ?? 0) && score.get(best)! >= 3) {
+                        part.x += best;
+                    }
+                }
+            }
+            done.push(i);
+        }
     }
 
     // A part for one image whose top-left corner sits at (dx, dy), with the

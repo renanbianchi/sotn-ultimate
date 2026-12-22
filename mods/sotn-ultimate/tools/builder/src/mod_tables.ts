@@ -21,8 +21,10 @@
 // g_ModSconceBank / g_ModPalDef / g_ModGfxBanks / g_ModSpriteBanks (pointers,
 // retail PS1 addresses and the art's row / palette counts), the bestiary's
 // descriptions (a fan translation).
-import { mbLzss } from "./cen_maria.ts";
+import { marLzss } from "./cen_maria.ts";
 import { PsxSpriteSheet, SaturnStage, SpriteState } from "./saturn_sprites.ts";
+import { PRS_DECO_COLUMNS } from "./column_tables.ts";
+import { decoColumns, PRS_FLAME_IMAGES, PRS_STAND } from "./stage_sprites.ts";
 import type { PsxPart } from "./saturn_sprites.ts";
 
 export type DiscRead = (path: string) => Promise<Uint8Array>;
@@ -250,6 +252,9 @@ interface SconceSpec {
     glow: number;
     sclutBase: number;
     glowFlip: number;
+    // drawn rotated (gen_np3_sconce.py ROTATED: its bank's images get a
+    // border column, saturn_sprites BLEED_BANKS)
+    rotated?: boolean;
 }
 
 const SCONCES: SconceSpec[] = [
@@ -259,7 +264,7 @@ const SCONCES: SconceSpec[] = [
     { header: "src/st/no3/mod_sconce.h", prg: "STAGE_01", bank16: [0x060f610c, 0x060f60bc], glow: 0x060f8262,
       sclutBase: 0x2f4, glowFlip: 0 },
     { header: "src/st/rno3/mod_sconce.h", prg: "RSTAGE01", bank16: [0x060eed94, 0x060eed44], glow: 0x060f0b52,
-      sclutBase: 0x2f0, glowFlip: 3 },
+      sclutBase: 0x2f0, glowFlip: 3, rotated: true },
 ];
 const SCONCE_FRAMES = [1, 2, 3, 4, 5];
 const GLOW_COLOURS = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x8044, 0x8067, 0x808a, 0x80ce, 0x8112, 0];
@@ -270,13 +275,35 @@ const SCONCE_QUADRANT: [number, number] = [18, 0];
 // Saturn's STAGE_01 / RSTAGE01 .PRG / .CHR and 0.BIN. Also returns the
 // numbers inside the non-parsed tables: the art's rows (GFX_ENTRY) and the
 // palette count (PAL_BULK_ size = 16 * count).
+// gen_np3_sconce.py flame_palette: near-black reds (red <= 8 of 31, no green
+// or blue) cleared
+function flamePalette(pal: readonly number[]): number[] {
+    const out = pal.map((c) => (c && !(c & 0x7FE0) && (c & 31) <= 8 ? 0 : c));
+    check(out.some((c, i) => c !== pal[i]), "the flame's palette has no near-black reds");
+    return out;
+}
+
 export async function sconces(saturn: DiscRead): Promise<{ tables: ModTables; rows: Map<string, number>; pals: Map<string, number> }> {
     const tables: ModTables = new Map();
     const rowsOut = new Map<string, number>();
     const palsOut = new Map<string, number>();
     const state = new SpriteState(); // the Python's module globals, one process for both
+    const learned = decoColumns(PRS_DECO_COLUMNS);
     for (const s of SCONCES) {
         const st = await saturnStage(saturn, s.prg);
+        // the Cursed Prison's candelabra (the same images, gen_np3_sconce.py):
+        // its learned columns (1, 3, 6), least-loss flames, the stand's shift
+        const key = (i: number): string => s.bank16[0] + "," + i;
+        for (const img of [1, 3, 6]) {
+            state.columnKeep.set(key(img), learned.get(img)!);
+        }
+        PRS_FLAME_IMAGES.forEach((i) => state.columnPickImages.add(key(i)));
+        state.partDx.set(key(PRS_STAND[0]), PRS_STAND[1]);
+        if (s.rotated) {
+            state.bleedBanks.add(s.bank16[0]);
+        } else {
+            state.bleedBanks.delete(s.bank16[0]);
+        }
         const glowRecs: [number, number, number][] = [];
         for (let f = 0; f < 4; f++) {
             const o = s.glow - st.base + f * 10;
@@ -303,7 +330,10 @@ export async function sconces(saturn: DiscRead): Promise<{ tables: ModTables; ro
         frames.forEach((parts, n) => {
             put(tables, s.header, "g_ModSconceFrame" + (n + 1), { size: 2, values: frameValues(parts), kind: "array" });
         });
-        put(tables, s.header, "g_ModSconcePals", { size: 2, values: sheet.cluts.flat(), kind: "array" });
+        // the flame's palette (the first): its near-black reds, the sparks
+        // round the flame, cleared (gen_np3_sconce.py flame_palette)
+        const pals = sheet.cluts.map((pal, k) => (k === 0 ? flamePalette(pal) : pal));
+        put(tables, s.header, "g_ModSconcePals", { size: 2, values: pals.flat(), kind: "array" });
         put(tables, s.header, "g_ModCandleGlow", {
             size: 2, kind: "array", values: glow.flatMap((p) => {
                 const q = p.tileset & 3;
@@ -368,7 +398,7 @@ export async function no3Horse(saturn: DiscRead): Promise<ModTables> {
         const vy = (tpage >> 4) * 256 + (quad >> 1) * 128;
         for (let r0 = 0; r0 < rows; r0 += STRIP_ROWS) {
             const n = Math.min(STRIP_ROWS, rows - r0);
-            const packed = mbLzss(px.subarray(r0 * 64, (r0 + n) * 64));
+            const packed = marLzss(px.subarray(r0 * 64, (r0 + n) * 64));
             strips.push(blob.length & 0xffff, blob.length >>> 16, vx, vy + r0, n, 0);
             blob.push(...packed);
         }
@@ -642,7 +672,7 @@ export async function saturnBestiary(saturn: DiscRead, ps1: DiscRead, ghost: boo
 // 0xA1-0xC0 are the same bytes
 const MAR2_DRA: Record<string, [number, number]> = { us: [0x6a628, 0x090ca700] };
 
-// mods/sotn-ultimate/src/maria_psp/mar2_items.h: g_Mar2ItemFrames (s16 [32][24]) from the US
+// mods/sotn-ultimate/src/characters/maria_psp/mar2_items.h: g_Mar2ItemFrames (s16 [32][24]) from the US
 // UMD's PSPBIN/DRA.BIN (region "eu": the EU UMD's dra.bin, as the script)
 export async function mar2Items(psp: DiscRead, region: "us" = "us"): Promise<ModTables> {
     const d = await psp("PSPBIN/DRA.BIN");
@@ -661,7 +691,7 @@ export async function mar2Items(psp: DiscRead, region: "us" = "us"): Promise<Mod
         vals.push(0);
     }
     const out: ModTables = new Map();
-    put(out, "mods/sotn-ultimate/src/maria_psp/mar2_items.h", "g_Mar2ItemFrames", { size: 2, values: vals, kind: "array" });
+    put(out, "mods/sotn-ultimate/src/characters/maria_psp/mar2_items.h", "g_Mar2ItemFrames", { size: 2, values: vals, kind: "array" });
     return out;
 }
 

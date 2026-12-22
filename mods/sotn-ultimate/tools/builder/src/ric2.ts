@@ -33,13 +33,13 @@ export interface Ric2Syms {
     // build/us/ric.map (build_ric2.py's ric_syms: the last definition of a name)
     ric: { richter_sprites: number; spritebank0: number; spritebank1: number;
         // Richter's Ultimate stairs stance facing down (gen_ric_stairs.py)
-        g_RicStairSpr?: number; g_RicStairFrame?: number };
+        g_RicStairSpr?: number; g_RicStairFrame?: number; g_RicStairUp?: number; g_RicStairLegs?: number };
     // build/us/bobo6.map (build_bo6ric2.syms: the first)
     bo6: { richter_sprites: number; D_us_801A39B0: number; D_us_801A43A4: number; D_us_8019E9A0: number };
     // build/us/sttop.map
     top: { richter_sprites: number; g_ModTopRic2: number };
     // build/us/stsel.map
-    sel: { D_8018C718: number; D_8018C92C: number; D_8018CB4C: number; D_8018D5D4: number };
+    sel: { D_8018D5D4: number };
 }
 
 export interface Ric2Result {
@@ -201,7 +201,8 @@ const ST_WAIST = 5;
 const ST_THIGH = 0;
 const ST_FRAME_X = -16;
 const ST_FRAME_Y = -24;
-const ST_BUF = 4 + ((24 * 45) >> 1);
+// (32 wide: the lowered legs' swung foot, gen_ric_stairs.py BUF)
+const ST_BUF = 4 + ((32 * 45) >> 1);
 const ST_SLOT = 0xc3;
 
 type Part = [Img, number, number]; // image, left, top (frame coordinates)
@@ -286,6 +287,320 @@ function stairsCompose(top: Part, legs: Part): Part {
         }
     }
     return [out, x0 + xa, y0 + ya];
+}
+
+
+// --- the coat's stairs leg frames (gen_ric2_stair_legs.py, MOD_RIC_STAIR_LEGS,
+// user 2026-12-08): facing up the front foot k px up (1..7), facing down the
+// back foot k px up; from the coat's own idle and stances, the user's pixel
+// edits over the facing-up ones kept as a recipe (UP_EDITS)
+const LEG_BOOT = new Set([8, 9, 10, 11, 12, 13]);
+const LEG_KNEE_ROWS = 25;
+const UP_EDITS: Record<number, [number, number, number][]> = {
+    1: [[4, 0, 0], [5, 0, 0], [5, 1, 0], [6, 1, 0], [7, 1, 0], [5, 2, 0], [6, 2, 0], [7, 2, 0], [8, 2, 0], [5, 3, 0], [6, 3, 0], [7, 3, 0], [8, 3, 0], [3, 4, 7], [5, 4, 2], [6, 4, 0], [7, 4, 0], [8, 4, 0], [2, 5, 2], [3, 5, 7], [4, 5, 2], [6, 5, 2], [7, 5, 0], [8, 5, 0], [9, 5, 0], [10, 5, 0], [2, 6, 2], [3, 6, 2], [4, 6, 3], [5, 6, 4], [7, 6, 2], [8, 6, 0], [9, 6, 0], [10, 6, 0], [3, 7, 2], [4, 7, 3], [5, 7, 3], [6, 7, 4], [7, 7, 3], [8, 7, 2], [9, 7, 0], [10, 7, 0], [4, 8, 3], [5, 8, 3], [6, 8, 4], [7, 8, 4], [8, 8, 3], [9, 8, 5], [5, 9, 3], [6, 9, 3], [7, 9, 4], [8, 9, 4], [5, 10, 3], [6, 10, 3], [8, 10, 3], [9, 10, 4], [7, 11, 2], [5, 12, 0], [5, 13, 0]],
+    2: [[4, 0, 0], [5, 0, 0], [5, 1, 0], [6, 1, 0], [7, 1, 0], [5, 2, 0], [6, 2, 0], [7, 2, 0], [8, 2, 0], [5, 3, 2], [6, 3, 0], [7, 3, 0], [8, 3, 0], [3, 4, 7], [7, 4, 0], [8, 4, 0], [2, 5, 2], [3, 5, 2], [4, 5, 3], [5, 5, 4], [7, 5, 2], [8, 5, 0], [9, 5, 0], [10, 5, 0], [3, 6, 2], [4, 6, 3], [5, 6, 3], [6, 6, 4], [8, 6, 2], [9, 6, 0], [10, 6, 0], [4, 7, 3], [5, 7, 3], [6, 7, 4], [7, 7, 4], [9, 7, 5], [10, 7, 0], [5, 8, 3], [6, 8, 3], [7, 8, 4], [8, 8, 4], [6, 9, 3], [9, 9, 4], [7, 10, 2], [8, 10, 3], [5, 11, 0], [5, 12, 0]],
+    3: [[4, 0, 0], [5, 0, 0], [5, 1, 0], [6, 1, 0], [7, 1, 0], [5, 2, 0], [6, 2, 0], [7, 2, 0], [8, 2, 0], [3, 3, 7], [4, 3, 2], [5, 3, 2], [6, 3, 0], [7, 3, 0], [8, 3, 0], [4, 4, 3], [5, 4, 4], [7, 4, 0], [8, 4, 0], [9, 4, 0], [10, 4, 0], [3, 5, 2], [4, 5, 3], [5, 5, 3], [6, 5, 4], [7, 5, 2], [8, 5, 0], [9, 5, 0], [10, 5, 0], [4, 6, 2], [5, 6, 3], [6, 6, 4], [7, 6, 4], [9, 6, 0], [10, 6, 0], [5, 7, 3], [6, 7, 3], [7, 7, 4], [8, 7, 4], [9, 7, 5], [6, 8, 3], [9, 8, 4], [7, 9, 2], [8, 9, 3], [5, 10, 0], [5, 11, 0]],
+    4: [[4, 0, 0], [5, 0, 0], [5, 1, 0], [6, 1, 0], [7, 1, 0], [3, 2, 7], [4, 2, 2], [5, 2, 0], [6, 2, 0], [7, 2, 0], [4, 3, 3], [5, 3, 2], [6, 3, 0], [7, 3, 0], [8, 3, 0], [4, 4, 3], [6, 4, 2], [7, 4, 0], [8, 4, 0], [9, 4, 0], [10, 4, 0], [4, 5, 3], [5, 5, 3], [6, 5, 4], [7, 5, 2], [8, 5, 0], [9, 5, 0], [10, 5, 0], [5, 6, 3], [6, 6, 3], [7, 6, 4], [8, 6, 4], [9, 6, 5], [10, 6, 0], [6, 7, 3], [8, 7, 3], [9, 7, 4], [7, 8, 2], [5, 9, 0], [5, 10, 0]],
+    5: [[4, 0, 0], [5, 0, 0], [3, 1, 7], [4, 1, 2], [5, 1, 0], [6, 1, 0], [7, 1, 0], [4, 2, 3], [5, 2, 4], [7, 2, 0], [8, 2, 0], [4, 3, 3], [6, 3, 4], [8, 3, 0], [9, 3, 0], [10, 3, 0], [5, 4, 3], [6, 4, 4], [7, 4, 4], [9, 4, 0], [10, 4, 0], [4, 5, 2], [5, 5, 3], [6, 5, 3], [7, 5, 4], [8, 5, 4], [9, 5, 5], [10, 5, 0], [6, 6, 3], [8, 6, 3], [9, 6, 4], [7, 7, 2], [5, 8, 0], [5, 9, 0]],
+    6: [[5, 0, 0], [4, 1, 3], [5, 1, 4], [6, 1, 0], [7, 1, 0], [4, 2, 3], [6, 2, 4], [7, 2, 0], [8, 2, 0], [4, 3, 2], [6, 3, 4], [8, 3, 0], [9, 3, 0], [10, 3, 0], [5, 4, 3], [7, 4, 4], [8, 4, 4], [9, 4, 5], [10, 4, 0], [3, 5, 2], [4, 5, 2], [6, 5, 3], [7, 5, 3], [9, 5, 4], [10, 5, 0], [7, 6, 2], [8, 6, 3], [5, 7, 0], [5, 8, 0]],
+    7: [[4, 0, 14], [5, 0, 0], [3, 1, 14], [4, 1, 3], [5, 1, 2], [6, 1, 0], [7, 1, 0], [6, 2, 4], [8, 2, 0], [9, 2, 0], [10, 2, 0], [7, 3, 4], [8, 3, 4], [9, 3, 5], [10, 3, 0], [5, 4, 14], [6, 4, 3], [7, 4, 3], [9, 4, 4], [10, 4, 0], [7, 5, 2], [8, 5, 3], [5, 6, 0], [5, 7, 0]],
+};
+
+const imgClone = (i: Img): Img => new Img(i.w, i.h, i.d.slice());
+const imgSet = (i: Img, y: number, x: number, v: number): void => {
+    i.d[y * i.w + x] = v;
+};
+
+function legPlace(dst: Img, dl: number, dt: number, src: Img, sl: number, st: number,
+                  cond: (v: number, y: number, x: number) => boolean = () => true, dy = 0, dx = 0, under = false): void {
+    for (let y = 0; y < src.h; y++) {
+        for (let x = 0; x < src.w; x++) {
+            const v = src.at(y, x);
+            if (!v || !cond(v, y, x)) {
+                continue;
+            }
+            const ty = y + st - dt + dy;
+            const tx = x + sl - dl + dx;
+            if (ty >= 0 && ty < dst.h && tx >= 0 && tx < dst.w && !(under && dst.at(ty, tx))) {
+                imgSet(dst, ty, tx, v);
+            }
+        }
+    }
+}
+
+function legCanvas(base: Part): Part {
+    const [img, l, t] = base;
+    const O = new Img(img.w + 8, img.h + 4);
+    for (let y = 0; y < img.h; y++) {
+        for (let x = 0; x < img.w; x++) {
+            imgSet(O, y, 4 + x, img.at(y, x));
+        }
+    }
+    return [O, l - 4, t];
+}
+
+function idleBootRaised(idle: Part, front: boolean, k: number): Part {
+    const [img, l, t] = idle;
+    const [O, ol, ot] = legCanvas(idle);
+    const isBoot = (v: number, y: number, x: number): boolean => LEG_BOOT.has(v) && y >= 35 && (front ? x >= 13 : x <= 5);
+    for (let y = 0; y < img.h; y++) {
+        for (let x = 0; x < img.w; x++) {
+            if (isBoot(img.at(y, x), y, x)) {
+                imgSet(O, y + t - ot, x + l - ol, 0);
+            }
+        }
+    }
+    legPlace(O, ol, ot, img, l, t, isBoot, -k, 0, true);
+    return [O, ol, ot];
+}
+
+function stanceMoved(st: Part, front: boolean, m: number): Part {
+    const [img, l, t] = st;
+    const [O, ol, ot] = legCanvas(st);
+    const H = img.h;
+    const W = img.w;
+    if (!front) {
+        const reg = (y: number, x: number): boolean => x <= 5 && y >= 28 && LEG_BOOT.has(img.at(y, x));
+        for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+                if (img.at(y, x) && reg(y, x)) {
+                    imgSet(O, y + t - ot, x + l - ol, 0);
+                }
+            }
+        }
+        legPlace(O, ol, ot, img, l, t, (v, y, x) => reg(y, x), m);
+        return [O, ol, ot];
+    }
+    const reg = (y: number, x: number): boolean => x >= 12 && y >= 22;
+    const mk = m >> 1;
+    for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+            if (img.at(y, x) && reg(y, x)) {
+                imgSet(O, y + t - ot, x + l - ol, 0);
+            }
+        }
+    }
+    const cx = (x: number): number => x + l - ol;
+    const cy = (y: number): number => y + t - ot;
+    legPlace(O, ol, ot, img, l, t, (v, y, x) => reg(y, x) && y < LEG_KNEE_ROWS, mk);
+    legPlace(O, ol, ot, img, l, t, (v, y, x) => reg(y, x) && y >= LEG_KNEE_ROWS, m);
+    for (let i = 0; i < m - mk; i++) {
+        const src = 25 + (i % 2);
+        for (let x = 0; x < W; x++) {
+            if (img.at(src, x) && reg(src, x) && !LEG_BOOT.has(img.at(src, x))) {
+                imgSet(O, cy(LEG_KNEE_ROWS + mk + i), cx(x), img.at(src, x));
+            }
+        }
+    }
+    const shinXs: number[] = [];
+    for (let x = 0; x < W; x++) {
+        if (img.at(26, x) && reg(26, x) && !LEG_BOOT.has(img.at(26, x))) {
+            shinXs.push(x);
+        }
+    }
+    for (let i = 0; i < mk; i++) {
+        for (const x of shinXs.slice(0, -1)) {
+            if (!O.at(cy(22 + i), cx(x))) {
+                imgSet(O, cy(22 + i), cx(x), img.at(26, x));
+            }
+        }
+    }
+    const shinR = Math.max(...shinXs);
+    for (let x = 0; x < shinR; x++) {
+        let any = false;
+        for (let y = 22; y < LEG_KNEE_ROWS; y++) {
+            if (img.at(y, x) && reg(y, x)) {
+                any = true;
+            }
+        }
+        if (!any) {
+            continue;
+        }
+        for (let y = cy(22); y < cy(22 + mk); y++) {
+            if (!O.at(y, cx(x))) {
+                imgSet(O, y, cx(x), 3);
+            }
+        }
+    }
+    for (let y = cy(22); y < cy(LEG_KNEE_ROWS + m + 3); y++) {
+        for (let x = cx(11); x < O.w - 1; x++) {
+            if (!O.at(y, x) && O.at(y, x - 1) && O.at(y, x + 1)) {
+                imgSet(O, y, x, 2);
+            }
+        }
+    }
+    return [O, ol, ot];
+}
+
+// boot components (BOOT pixels from frame y 5 down): side -> pixels [y, x]
+function legBoots(img: Img, l: number, t: number): Map<string, [number, number][]> {
+    const H = img.h;
+    const W = img.w;
+    const seen = new Set<number>();
+    const out = new Map<string, [number, number][]>();
+    for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+            if (seen.has(y * W + x) || !LEG_BOOT.has(img.at(y, x)) || y + t < 5) {
+                continue;
+            }
+            const comp = new Map<number, [number, number]>();
+            const st: [number, number][] = [[y, x]];
+            while (st.length) {
+                const [a, b] = st.pop()!;
+                if (comp.has(a * W + b) || !(a >= 0 && a < H && b >= 0 && b < W) || !LEG_BOOT.has(img.at(a, b)) || a + t < 5) {
+                    continue;
+                }
+                comp.set(a * W + b, [a, b]);
+                st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+            }
+            for (const k of comp.keys()) {
+                seen.add(k);
+            }
+            if (comp.size < 10) {
+                continue;
+            }
+            const pts = [...comp.values()];
+            const side = pts.reduce((n, [, b]) => n + b, 0) / pts.length + l > 0 ? "front" : "back";
+            if (!out.has(side) || pts.length > out.get(side)!.length) {
+                out.set(side, pts);
+            }
+        }
+    }
+    return out;
+}
+
+const halfEven = (v: number): number => {
+    const f = Math.floor(v);
+    const d = v - f;
+    return d > 0.5 ? f + 1 : d < 0.5 ? f : f % 2 === 0 ? f : f + 1;
+};
+
+function idleBoots(c: Part, srcp: Part): Part {
+    const [img, l, t] = c;
+    const O = imgClone(img);
+    const SB = legBoots(...srcp);
+    for (const [side, comp] of legBoots(img, l, t)) {
+        const src = SB.get(side)!;
+        for (const [a, b] of comp) {
+            imgSet(O, a, b, 0);
+        }
+        const dy = Math.max(...comp.map(([a]) => a)) + t - (Math.max(...src.map(([a]) => a)) + srcp[2]);
+        const topc = (cs: [number, number][]): number => {
+            const y0 = Math.min(...cs.map(([a]) => a));
+            const xs = cs.filter(([a]) => a <= y0 + 1).map(([, b]) => b);
+            return (Math.min(...xs) + Math.max(...xs)) / 2;
+        };
+        const dx = halfEven(topc(comp) + l - (topc(src) + srcp[1]));
+        for (const [a, b] of src) {
+            const ty = a + srcp[2] + dy - t;
+            const tx = b + srcp[1] + dx - l;
+            if (ty >= 0 && ty < O.h && tx >= 0 && tx < O.w) {
+                imgSet(O, ty, tx, srcp[0].at(a, b));
+            }
+        }
+        const cols = new Map<number, number>();
+        for (const [a, b] of src) {
+            const ty = a + srcp[2] + dy - t;
+            const tx = b + srcp[1] + dx - l;
+            if (tx >= 0 && tx < O.w && (!cols.has(tx) || ty < cols.get(tx)!)) {
+                cols.set(tx, ty);
+            }
+        }
+        for (const [tx, ty] of cols) {
+            let gap = 0;
+            while (ty - gap - 1 >= 0 && !O.at(ty - gap - 1, tx)) {
+                gap++;
+            }
+            if (gap > 0 && gap <= 4 && ty - gap - 1 >= 0 && ty - gap - 1 + t >= 8) {
+                for (let y = ty - gap; y < ty; y++) {
+                    imgSet(O, y, tx, O.at(ty, tx));
+                }
+            }
+        }
+    }
+    return [O, l, t];
+}
+
+// gen_ric2_stair_legs.widen_up: the facing-up stance's thin boot necks 1 px wider
+function widenUp(img: Img): void {
+    const row = (y: number, a: number, b: number): string => {
+        let r = "";
+        for (let x = a; x < b; x++) {
+            const v = img.at(y, x);
+            r += v ? v.toString(16) : ".";
+        }
+        return r;
+    };
+    if (row(36, 0, 4) === "8dd8") {
+        return;
+    }
+    check(row(36, 0, 4) === ".8d8" && row(37, 0, 4) === ".8d8" && row(32, 12, 16) === "8dd.", "RIC2 stairs up: the boots' necks");
+    for (const y of [36, 37]) {
+        [8, 0xd, 0xd, 8].forEach((v, x) => imgSet(img, y, x, v));
+    }
+    imgSet(img, 32, 15, 8);
+}
+
+function legCrop(c: Part): Part {
+    const [img, l, t] = c;
+    let xa = img.w;
+    let xb = -1;
+    let ya = img.h;
+    let yb = -1;
+    for (let y = 0; y < img.h; y++) {
+        for (let x = 0; x < img.w; x++) {
+            if (img.at(y, x)) {
+                xa = Math.min(xa, x);
+                xb = Math.max(xb, x);
+                ya = Math.min(ya, y);
+                yb = Math.max(yb, y);
+            }
+        }
+    }
+    const cw = xb - xa + 1;
+    const pw = cw + (-cw & 3);
+    const out = new Img(pw, yb - ya + 1);
+    for (let y = 0; y < out.h; y++) {
+        for (let x = 0; x < cw; x++) {
+            imgSet(out, y, x, img.at(ya + y, xa + x));
+        }
+    }
+    return [out, l + xa, t + ya];
+}
+
+function userEdits(c: Part, px: [number, number, number][]): Part {
+    const [O, l, t] = c;
+    for (const [x, y, v] of px) {
+        check(y - t >= 0 && y - t < O.h && x - l >= 0 && x - l < O.w, "RIC2 stairs: user edit outside");
+        imgSet(O, y - t, x - l, v);
+    }
+    return c;
+}
+
+// gen_ric2_stair_legs.coat_legs -> [up 1..7], [down 1..5, 6, 7]
+function coatLegs(idle: Part, up: Part, down: Part): [Part[], Part[]] {
+    const ups: Part[] = [];
+    for (let k = 1; k <= 7; k++) {
+        ups.push(legCrop(userEdits(stanceMoved(up, true, 8 - k), UP_EDITS[k])));
+    }
+    const downs: Part[] = [];
+    for (let k = 1; k <= 5; k++) {
+        downs.push(legCrop(idleBoots(idleBootRaised(idle, false, k), down)));
+    }
+    for (const k of [6, 7]) {
+        downs.push(legCrop(stanceMoved(down, false, 8 - k)));
+    }
+    return [ups, downs];
+}
+
+// gen_ric_stairs.pack: [w, h, left - fx, top - fy] + the pixels, padded to ST_BUF
+function stairPack(c: Part, fx: number, fy: number): Uint8Array {
+    const [img, l, t] = c;
+    const b = spriteBytes(img, l - fx, t - fy);
+    check(b.length <= ST_BUF, "RIC2 stairs: a frame over its buffer");
+    const out = new Uint8Array(ST_BUF);
+    out.set(b);
+    return out;
 }
 
 function spriteBytes(img: Img, px: number, py: number): Uint8Array {
@@ -747,6 +1062,7 @@ export function makeRic2(ric: Uint8Array, syms: Ric2Syms["ric"], s1: Saturn, s2:
     };
     {
         const [img, left, top] = stairsCompose(stairsPart(ST_IDLE), stairsPart(ST_UP));
+        widenUp(img); // (its boots' thin necks: user 2026-12-08)
         const [, x, y, , q] = frames[ST_UP]!;
         const [fx, fy] = frameFix.get(q) ?? [0, 0];
         const ox = Math.min(x + fx, left);
@@ -872,8 +1188,45 @@ export function makeRic2(ric: Uint8Array, syms: Ric2Syms["ric"], s1: Saturn, s2:
         out.set(b, spr);
         put16(out, frm + 2, fx);
         put16(out, frm + 4, fy);
+        put16(out, frm + 8, fy); // (its own y: [4])
         ranges.push({ offset: spr, bytes: out.slice(spr, spr + ST_BUF) });
         ranges.push({ offset: frm + 2, bytes: out.slice(frm + 2, frm + 6) });
+        ranges.push({ offset: frm + 8, bytes: out.slice(frm + 8, frm + 10) });
+    }
+    // the coat's own stairs leg frames over the PS1 coat's in RIC's buffers
+    // (build_ric2.py stairs_coat_legs): facing up in the buffers
+    // g_RicStairUp[1..7] points at (frame 211's origin as it is here),
+    // facing down in g_RicStairLegs (g_RicStairFrame's origin)
+    if (syms.g_RicStairUp !== undefined && syms.g_RicStairLegs !== undefined && syms.g_RicStairFrame !== undefined) {
+        const idle = stairsPart(ST_IDLE);
+        const up = stairsPart(ST_UP);
+        const down = stairsCompose(idle, stairsPart(ST_DOWN));
+        const [ups, downs] = coatLegs(idle, up, down);
+        const q = frames[ST_UP]![4];
+        const ux = les16(out, q + 2);
+        const uy = les16(out, q + 4);
+        const tab = syms.g_RicStairUp - RAM;
+        ups.forEach((c, i) => {
+            const k = i + 1;
+            const p = le32(out, tab + 4 * k) - RAM;
+            const w = out[p];
+            const h = out[p + 1];
+            let data = stairPack(c, ux, uy);
+            data = data.slice(0, 4 + ((data[0] * data[1]) >> 1));
+            const n = 4 + ((w * h) >> 1);
+            check(data.length <= n, "RIC2 stairs up " + k + ": over the PS1 coat's buffer");
+            out.fill(0, p, p + n);
+            out.set(data, p);
+            ranges.push({ offset: p, bytes: out.slice(p, p + n) });
+        });
+        const frm = syms.g_RicStairFrame - RAM;
+        const fx = les16(out, frm + 2);
+        const fy = les16(out, frm + 4);
+        const legsAt = syms.g_RicStairLegs - RAM;
+        downs.forEach((c, i) => {
+            out.set(stairPack(c, fx, fy), legsAt + i * ST_BUF);
+            ranges.push({ offset: legsAt + i * ST_BUF, bytes: out.slice(legsAt + i * ST_BUF, legsAt + (i + 1) * ST_BUF) });
+        });
     }
     return { out, ranges };
 }
@@ -1037,6 +1390,19 @@ export function makeTopRic2(ric: Uint8Array, ric2: Uint8Array, top: Uint8Array, 
     return { out, ranges: [{ offset: at, bytes: words }] };
 }
 
+// the first index of needle in hay from `from`, or -1
+function findBytes(hay: Uint8Array, needle: Uint8Array, from: number): number {
+    outer: for (let i = from; i + needle.length <= hay.length; i++) {
+        for (let j = 0; j < needle.length; j++) {
+            if (hay[i + j] !== needle[j]) {
+                continue outer;
+            }
+        }
+        return i;
+    }
+    return -1;
+}
+
 // SELRIC2.BIN (build_selric2.py) from the final SEL.BIN
 export function makeSelRic2(ric: Uint8Array, ric2: Uint8Array, sel: Uint8Array, syms: Ric2Syms,
                             g2: Uint8Array): Ric2Bin {
@@ -1044,11 +1410,13 @@ export function makeSelRic2(ric: Uint8Array, ric2: Uint8Array, sel: Uint8Array, 
     const r2p = sheet(ric2, RAM, syms.ric.richter_sprites);
     const out = sel.slice();
     const ranges: Range[] = [];
-    const sprites: [number, number][] = [[0, syms.sel.D_8018C718], [6, syms.sel.D_8018C92C], [37, syms.sel.D_8018CB4C]];
-    for (const [i, sym] of sprites) {
-        const at = sym - SEL_RAM;
+    // (upstream builds SEL's images, retail D_8018C718 / D_8018C92C /
+    // D_8018CB4C, from its "ending" spritesheet asset: statics with no map
+    // symbol; found by their bytes, once each, as build_selric2.py does)
+    for (const i of [0, 6, 37]) {
         const retail = sprite(ric, RAM, rp[i]);
-        check(sameBytes(sel.subarray(at, at + retail.length), retail), "SEL image " + i);
+        const at = findBytes(sel, retail, 0);
+        check(at >= 0 && findBytes(sel, retail, at + 1) < 0, "SEL image " + i);
         const coat = sprite(ric2, RAM, r2p[i]);
         check(coat[0] === retail[0] && coat[1] === retail[1] && coat.length === retail.length, "SEL coat " + i);
         out.set(coat, at);
@@ -1089,6 +1457,6 @@ export async function buildRic2(saturn: DiscRead, ps1: DiscRead, built: DiscRead
             [RIC2_PATHS.top, top.ranges], [RIC2_PATHS.selric2, sel.ranges]]),
         files: new Map([[RIC2_PATHS.ric2, r2.out], [RIC2_PATHS.bo6ric2, bo6.out], [RIC2_PATHS.top, top.out],
             [RIC2_PATHS.selric2, sel.out]]),
-        arrays: new Map([["mods/sotn-ultimate/src/richter_saturn/mod_ric2.h", new Map([["g_ModTopRic2", { size: 4, values: words }]])]]),
+        arrays: new Map([["mods/sotn-ultimate/src/characters/richter/mod_ric2.h", new Map([["g_ModTopRic2", { size: 4, values: words }]])]]),
     };
 }

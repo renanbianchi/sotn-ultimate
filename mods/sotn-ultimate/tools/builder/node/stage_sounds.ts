@@ -11,7 +11,7 @@ import { Dsp } from "../src/dsp.ts";
 import { md5 } from "../src/md5.ts";
 import { buildStageBank, STAGE_BANKS, stageCfgIds, stageHeader } from "../src/stage_sounds.ts";
 import { audioModule } from "./audio_cli.ts";
-import { ROOT, sfxConfig } from "./util.ts";
+import { ROOT, sfxConfig, xaCacheId } from "./util.ts";
 
 const check = process.argv[2] === "--check";
 const rd = (d: string) => async (p: string): Promise<Uint8Array> => new Uint8Array(fs.readFileSync(path.join(ROOT, d, p)));
@@ -19,7 +19,11 @@ const dsp = new Dsp((await audioModule()) as never);
 const cfg = sfxConfig(stageCfgIds());
 for (const b of STAGE_BANKS) {
     const t0 = performance.now();
-    const r = await buildStageBank(audioModule, dsp, { readFile: rd("disks/saturn") }, rd("disks/us"), cfg, b);
+    // the loop cache's audio (gen_saturn_music.py CACHE), when it made one
+    const cw = path.join(ROOT, "build/us/mod_xa_cache_" + b.key + ".wav");
+    const cache = b.cache && fs.existsSync(cw) ? new Uint8Array(fs.readFileSync(cw)) : null;
+    const r = await buildStageBank(audioModule, dsp, { readFile: rd("disks/saturn") }, rd("disks/us"), cfg, b,
+                                   cache, cache ? xaCacheId(b.key) : 0);
     const base = path.join(ROOT, "build/us", path.basename(b.out));
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (check) {
@@ -36,5 +40,6 @@ for (const b of STAGE_BANKS) {
     if (!fs.existsSync(hp) || fs.readFileSync(hp, "utf8") !== stageHeader(b)) {
         fs.writeFileSync(hp, stageHeader(b));
     }
-    console.log("%s sounds: %d sounds, rate cap %d, bank %d bytes", b.key, b.sounds.length, r.cap, r.vb.length);
+    console.log("%s sounds: %d sounds, rate cap %d, bank %d bytes%s", b.key, b.sounds.length, r.cap, r.vb.length,
+                r.cacheRate ? ", loop cache at " + r.cacheRate + " Hz" : "");
 }

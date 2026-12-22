@@ -5,10 +5,11 @@
 import { IsoFs, type ByteSource } from "./disc.ts";
 import { md5, Md5 } from "./md5.ts";
 import { buildMonster2 } from "./monster2.ts";
+import { buildJpBanners } from "./jp_banners.ts";
 import { encodeSong, encodeVoice, makeWav, saturnClip, SATURN_VOICE_RATE, type AudioModule } from "./audio.ts";
 import { Dsp } from "./dsp.ts";
 import { buildGrunts } from "./grunts.ts";
-import { buildCen } from "./cen_sounds.ts";
+import { buildCen, CEN_CACHE } from "./cen_sounds.ts";
 import { buildCenp } from "./cenp_sounds.ts";
 import { cenMaria } from "./cen_maria.ts";
 import { MONO_PAYLOAD, monoPayloads, type MonoRun } from "./xa_mono.ts";
@@ -16,6 +17,7 @@ import { marAssetsAll } from "./mar_assets.ts";
 import { modArrayBytes, no3Horse, saturnBestiary, saturnEnemies, saturnEquipment, sconces, type ModTables } from "./mod_tables.ts";
 import { buildRic2, type Ric2Syms } from "./ric2.ts";
 import { buildSaturnWeapons } from "./saturn_weapons.ts";
+import { buildMuramasa } from "./saturn_muramasa.ts";
 import { buildStageAll, STAGE_DISC, type SatConvFactory } from "./stage_build.ts";
 import { buildModRooms, type GenResult } from "./mod_rooms.ts";
 import { buildPrsLinks } from "./prs_links.ts";
@@ -25,11 +27,15 @@ import { buildSaturnIcons } from "./saturn_icons.ts";
 import { buildTitlePortraits } from "./title_portraits.ts";
 import { buildMariaSd, type SfxCfg } from "./mar_sounds.ts";
 import { buildMaria2Sd } from "./mar2_sounds.ts";
-import { buildStageBank, STAGE_BANKS } from "./stage_sounds.ts";
-import { buildNo3Bank, rideBank, rideInputs } from "./no3_sounds.ts";
+import { buildStageBank, cacheTemplate, cenPadded, STAGE_BANKS } from "./stage_sounds.ts";
+import { buildNo3Bank, buildNp3Bank, entranceNo3, rideBank, rideInputs } from "./no3_sounds.ts";
+import { buildCharBanks, pspBank } from "./char_banks.ts";
+import { cacheAudio, cacheOf, type CacheInputs, type XaCacheConfig } from "./xa_cache.ts";
 import { pspTextBytes, writeText, type TextRun } from "./psp_text.ts";
 import { buildSfxBank, buildSfxJp, buildSfxPsp, type SfxManifest } from "./psp_sfx.ts";
 import { encodeSaturnTrack, type MusicTrack } from "./saturn_music.ts";
+import { buildSfxRumble, type RumbleConfig } from "./sfx_rumble.ts";
+import { buildHeartMaxed } from "./heart_maxed.ts";
 import { writeFile } from "./sector.ts";
 import { vcdiffDecode } from "./vcdiff.ts";
 
@@ -105,14 +111,24 @@ export interface Manifest {
     xaLba: number; // SD/XA_STR1.
     spans: Span[];
     bestiaryBits: number[];
-    music: { tracks: MusicTrack[]; minSeconds: number };
+    // the Saturn tracks; cache: the loop caches (gen_saturn_music.py's
+    // build/us/mod_xa_cache.json, src/xa_cache.ts)
+    music: { tracks: MusicTrack[]; minSeconds: number; cache: XaCacheConfig };
+    // the character banks (src/char_banks.ts): the PSP NP3 bank's Lba.name in
+    // SFX_PSP.BIN (src/dra/mod_psp_sfx.h MOD_PSP_SFX_NP3), a BIN/NO3RIDE.BIN
+    // part's sectors (mods/sotn-ultimate/src/disc/cd_mod_files.h MOD_NO3RIDE_SECTORS)
+    charBanks: { np3Psp: number; sectors: number };
     dub: DubStream[]; // the PSP / JP dub lines (mods/sotn-ultimate/tools/psp_dub.py)
     songs: SongStream[]; // gen_saturn_music.py ONESHOTS
     gruntNotes: Record<string, number[]>; // sfx_config.yaml vab 1: "prog,tone" -> notes
     sfx: SfxManifest; // the PSP stage / familiar banks (mods/sotn-ultimate/tools/builder/node/sfx_manifest.py)
     pspText: { files: string[] }; // the files text runs copy from (by index): PSPBIN names, "sat:" Saturn root files
+    // the files the Screen "Full" copies' runs copy from (by index), on the
+    // disc being built (gen out_copies, node/make_hollow.ts)
+    outCopies?: { files: string[] };
     ric2Syms: Ric2Syms; // link map addresses build_ric2.py & co. use (src/ric2.ts)
     sfxCfg: Record<string, SfxCfg>; // sfx_config.yaml entries the Maria / CEN banks use, by hex PS1 id
+    rumble: RumbleConfig; // mods/sotn-ultimate/tools/gen_sfx_rumble.py --config (src/sfx_rumble.ts)
 }
 
 // one dub line: an .at3 on the PSP disc, or a Saturn JP take (SD/SDF0.PCM)
@@ -166,6 +182,17 @@ function stageConverter(st: string): Converter {
 }
 
 export type Log = (step: string, done?: number, total?: number) => void;
+
+// the loop caches' audio (src/xa_cache.ts: made once, by the first converter
+// that asks)
+function caches(d: Discs, m: Manifest, t: Tools): CacheInputs {
+    return { saturn: d.saturn, audio: t.audio, music: m.music };
+}
+
+// a loop cache as the bank converters add it (stage_sounds.ts addCache)
+async function bankCache(d: Discs, m: Manifest, t: Tools, key: string) {
+    return { ...(await cacheOf(caches(d, m, t), key)), template: await cacheTemplate((p) => d.ps1Fs.readFile(p)) };
+}
 
 // a fresh audio module every this many voice lines: one module slows down
 // call after call and fails after a few hundred decodes (something in the
@@ -253,6 +280,8 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
             monster: await d.ps1Fs.readFile("BIN/MONSTER.BIN"),
             pspMaria: await d.psp.readFile("PSP_GAME/USRDIR/res/ps/hdbin/mo_139.bin"),
             bits: m.bestiaryBits,
+            // (the Ghost Skull's record: MOD_OUTER_WALL_GHOST, on in releases)
+            no1: await d.ps1Fs.readFile("ST/NO1/NO1.BIN"),
         });
         return new Map([["BIN/MONSTER2.BIN", r.monster2], ["BIN/MONSTER.BIN", r.monster]]);
     }],
@@ -351,17 +380,20 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
         const jp = await buildMaria2Sd(dsp, await d.psp.readFile(SE + "sound/SE/sd_mar2.spk"), ps1, m.sfxCfg);
         return new Map([["BIN/MARIA2_SD.BIN", en], ["BIN/MARIA_SD_PS1.BIN#MAR2", en], ["BIN/JP_SD.BIN#MAR2", jp]]);
     }],
-    // the Saturn Maria boss's sounds in CEN's bank (src/cen_sounds.ts):
-    // ST/CEN/SD_ZKCEN.VH/.VB, and as one file CENP.BIN's part at 0x7C800
+    // the Saturn Maria boss's sounds in CEN's bank (src/cen_sounds.ts) with
+    // her fight's loop cache (stage_sounds.ts cenPadded, as node/cen_sounds.ts
+    // cen): ST/CEN/SD_ZKCEN.VH/.VB, and as one file CENP.BIN's part at 0x81800
     cen_sounds: ["Saturn Maria boss sounds", async (d, m, t) => {
         const dsp = new Dsp((await t.audio()) as never);
         const r = await buildCen(t.audio, dsp, d.saturn, (p) => d.ps1Fs.readFile(p), m.sfxCfg);
-        return new Map([["ST/CEN/SD_ZKCEN.VH", r.vh], ["ST/CEN/SD_ZKCEN.VB", r.vb], ["BIN/CENP.BIN#CEN_PS1", r.ps1]]);
+        const c = cenPadded(await t.audio(), dsp, r.ps1, { ...(await bankCache(d, m, t, CEN_CACHE.key)),
+                            maxRate: CEN_CACHE.maxRate, adsr2: CEN_CACHE.adsr2, dead: CEN_CACHE.dead });
+        return new Map([["ST/CEN/SD_ZKCEN.VH", c.vh], ["ST/CEN/SD_ZKCEN.VB", c.vb], ["BIN/CENP.BIN#CEN_PS1", c.data]]);
     }],
     // the PSP Maria boss's CEN banks (src/cenp_sounds.ts): CENP.BIN's parts
-    // at 0x60000 (PSP dub) and 0x99000 (PS1 dub), BIN/JP_SD.BIN's CENP
+    // at 0x60000 (PSP dub) and 0xA3000 (PS1 dub), BIN/JP_SD.BIN's CENP
     // the Saturn Maria boss fight's art, tables and scripts (src/cen_maria.ts,
-    // mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h), compiled into CEN.BIN and CENP.BIN
+    // mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h), compiled into CEN.BIN and CENP.BIN
     cen_maria: ["Saturn Maria boss data", async (d, m) => {
         const arrays = await cenMaria((p) => d.saturn.readFile(p));
         const out = new Map<string, Uint8Array>();
@@ -396,7 +428,8 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
     // the Saturn Maria's HUD art in F_GAME2 (src/mar_hud.ts), the castle map
     // with the Saturn's Garden cells (src/fmap.ts)
     mar_hud: ["Saturn Maria HUD", async (d) => new Map([
-        ["BIN/F_GAME2.BIN", await buildMarHud((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p))]])],
+        ["BIN/F_GAME2.BIN", await buildMarHud((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p),
+                                              (p) => d.psp.readFile("PSP_GAME/USRDIR/res/ps/" + p))]])],
     fmap: ["castle map", async (d) => new Map([
         ["F_MAP.BIN", await buildFmap((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p))]])],
     // the Saturn rooms grafted into PS1 stages (src/mod_rooms.ts: NP3, NO3,
@@ -479,6 +512,16 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
         }
         return out;
     }],
+    // the Saturn Muramasa's wave (src/saturn_muramasa.ts): WEAPON0/1.BIN's
+    // slot 56 art strip, its frames and colours
+    saturn_muramasa: ["Saturn Muramasa", async (d) => {
+        const r = await buildMuramasa((p) => d.saturn.readFile(p), (p) => d.ps1Fs.readFile(p));
+        const out = rangeKeys(r.ranges);
+        for (const [k, a] of r.arrays) {
+            out.set(k, cArrayBytes(a.size, a.values));
+        }
+        return out;
+    }],
     // the PS1's own voices made mono (src/xa_mono.ts), from the player's disc
     xa_mono: ["PS1 voices", async (d, m, t, log) => {
         const rx = await d.ps1Fs.lookup("SD/XA_STR1.");
@@ -498,7 +541,26 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
     stage_prs: ["Cursed Prison", stageConverter("prs")],
     stage_rgdn: ["Hell Garden", stageConverter("rgdn")],
     stage_rprs: ["Soul Prison", stageConverter("rprs")],
+    stage_slb: ["Skeleton Leader's room", stageConverter("slb")],
     // the Saturn-only stages' banks (src/stage_sounds.ts): ST/TE1..TE4's
+    // the Japanese dub's area banners' pictures (src/jp_banners.ts)
+    jp_banners: ["Japanese dub area banners", async (d) =>
+        buildJpBanners({ us: (p) => d.ps1Fs.readFile(p), saturn: (p) => d.saturn.readFile(p) })],
+    // the Screen "Full" copies' bytes from the files made before them
+    // (node/make_hollow.ts): runs over the disc being built
+    out_copies: ["Screen Full area copies", async (d, m) => {
+        const corpus: Uint8Array[] = [];
+        for (const f of m.outCopies!.files) {
+            corpus.push(await d.out!.readFile(f));
+        }
+        const out = new Map<string, Uint8Array>();
+        for (const s of m.spans) {
+            if (s.kind === "text" && s.gen === "out_copies") {
+                out.set(s.key ?? s.path, pspTextBytes(s.runs, corpus));
+            }
+        }
+        return out;
+    }],
     // the PSP English script's text (src/psp_text.ts), per disc file
     psp_text: ["PSP English script", async (d, m) => {
         // the files the runs use: the UMD's PSPBIN, the Saturn disc's root ("sat:"),
@@ -532,19 +594,57 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
         for (let i = 0; i < STAGE_BANKS.length; i++) {
             log("Converting the Saturn stage sounds", i, STAGE_BANKS.length);
             const b = STAGE_BANKS[i];
-            const r = await buildStageBank(t.audio, dsp, d.saturn, (p) => d.ps1Fs.readFile(p), m.sfxCfg, b);
+            // with its music's loop cache (gen_saturn_music.py CACHE)
+            const c = b.cache ? await cacheOf(caches(d, m, t), b.key) : null;
+            const r = await buildStageBank(t.audio, dsp, d.saturn, (p) => d.ps1Fs.readFile(p), m.sfxCfg, b,
+                                           c?.wav ?? null, c?.trackId ?? 0);
             out.set(b.out + ".VH", r.vh);
             out.set(b.out + ".VB", r.vb);
         }
         return out;
     }],
     // NO3's bank with the Saturn's hoofbeat, and Richter's / Maria's with
-    // its neigh too: BIN/NO3RIDE.BIN's first part (src/no3_sounds.ts)
-    no3_sounds: ["the horse ride's sounds", async (d, m, t) => {
+    // its neigh too: BIN/NO3RIDE.BIN's first part (src/no3_sounds.ts); both
+    // with Saturn Maria's Entrance music's loop cache (the Soul Prison's:
+    // entranceNo3, as node/entrance_cache.ts)
+    no3_sounds: ["horse ride's sounds", async (d, m, t) => {
         const a = await t.audio();
-        const [vh, vb, ride] = await buildNo3Bank(a, new Dsp(a as never), (p) => d.ps1Fs.readFile(p),
+        const dsp = new Dsp(a as never);
+        const [vh, vb, ride] = await buildNo3Bank(a, dsp, (p) => d.ps1Fs.readFile(p),
                                                   await d.saturn.readFile("SD/SDD2.PCM"), m.sfxCfg);
-        return new Map([["ST/NO3/SD_ZKNO3.VH", vh], ["ST/NO3/SD_ZKNO3.VB", vb], ["BIN/NO3RIDE.BIN#PS1", ride]]);
+        const c = entranceNo3(a, dsp, vh, vb, ride, await bankCache(d, m, t, "rprs"), m.charBanks.sectors);
+        return new Map([["ST/NO3/SD_ZKNO3.VH", c.vh], ["ST/NO3/SD_ZKNO3.VB", c.vb], ["BIN/NO3RIDE.BIN#PS1", c.ride]]);
+    }],
+    // NP3's bank (src/no3_sounds.ts buildNp3Bank) in the disc's sizes, with
+    // the same cache; only the NP3 variants made from it play a cache, and
+    // those swap it for their own (char_banks)
+    np3_sounds: ["Entrance's sounds", async (d, m, t) => {
+        const a = await t.audio();
+        const size = async (p: string): Promise<number> => (await d.out!.lookup(p)).size;
+        const [vh, vb] = await buildNp3Bank(a, new Dsp(a as never), (p) => d.ps1Fs.readFile(p),
+                                            await bankCache(d, m, t, "rprs"),
+                                            await size("ST/NP3/SD_ZKNP3.VH"), await size("ST/NP3/SD_ZKNP3.VB"));
+        return new Map([["ST/NP3/SD_ZKNP3.VH", vh], ["ST/NP3/SD_ZKNP3.VB", vb]]);
+    }],
+    // the character sound banks (src/char_banks.ts, as node/char_banks.ts):
+    // BIN/NO3RIDE.BIN after the ride's two parts, from the banks the
+    // converters before it wrote to the disc (no3_sounds, np3_sounds, psp_sfx)
+    char_banks: ["character sound banks", async (d, m, t) => {
+        const a = await t.audio();
+        const out = (p: string): Promise<Uint8Array> => d.out!.readFile(p);
+        const size = async (p: string): Promise<number> => (await d.out!.lookup(p)).size;
+        const np3Ps1: [Uint8Array, Uint8Array] = [await out("ST/NP3/SD_ZKNP3.VH"), await out("ST/NP3/SD_ZKNP3.VB")];
+        const sfxPsp = await out("BIN/SFX_PSP.BIN");
+        const variants = await buildCharBanks(a, new Dsp(a as never), {
+            ride: await out("BIN/NO3RIDE.BIN"),
+            no3: [await size("ST/NO3/SD_ZKNO3.VH"), await size("ST/NO3/SD_ZKNO3.VB")],
+            np3Ps1,
+            np3Psp: () => pspBank(sfxPsp, m.charBanks.np3Psp, np3Ps1),
+            sectors: m.charBanks.sectors,
+            template: await cacheTemplate((p) => d.ps1Fs.readFile(p)),
+            cache: (key) => cacheOf(caches(d, m, t), key),
+        });
+        return new Map([["BIN/NO3RIDE.BIN#CHAR", variants]]);
     }],
     cenp_sounds: ["PSP Maria boss sounds", async (d, m, t) => {
         const SE = "PSP_GAME/USRDIR/res/ps/";
@@ -552,15 +652,22 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
         const r = await buildCenp(t.audio, dsp, d.saturn, (p) => d.ps1Fs.readFile(p),
                                   await d.psp.readFile(SE + "snd_e/SE/sd_mar2.spk"),
                                   await d.psp.readFile(SE + "sound/SE/sd_mar2.spk"), m.sfxCfg);
-        return new Map([["BIN/CENP.BIN#PSP", r.psp], ["BIN/CENP.BIN#PSP_PS1", r.ps1], ["BIN/JP_SD.BIN#CENP", r.jp]]);
+        // the PSP and JP dub banks padded to CEN's bank size, no cache
+        // (node/cen_sounds.ts cenp-pad)
+        const a = await t.audio();
+        return new Map([["BIN/CENP.BIN#PSP", cenPadded(a, dsp, r.psp, null).data], ["BIN/CENP.BIN#PSP_PS1", r.ps1],
+                        ["BIN/JP_SD.BIN#CENP", cenPadded(a, dsp, r.jp, null).data]]);
     }],
     saturn_music: ["Saturn music", async (d, m, t, log) => {
         const satxa = await t.audio();
         const out = new Map<string, Uint8Array>();
         const tracks = m.music.tracks;
+        // (the ones a loop cache was cut from: encoded already, src/xa_cache.ts)
+        const encoded = (await cacheAudio(caches(d, m, t))).encoded;
         for (let i = 0; i < tracks.length; i++) {
             log("Converting the Saturn music", i, tracks.length);
-            out.set(tracks[i].pcm, await encodeSaturnTrack(d.saturn, satxa, tracks[i], m.music.minSeconds));
+            out.set(tracks[i].pcm, encoded.get(tracks[i].pcm) ??
+                    await encodeSaturnTrack(d.saturn, satxa, tracks[i], m.music.minSeconds));
             await new Promise((res) => setTimeout(res, 0));
         }
         log("Converting the Saturn music", tracks.length, tracks.length);
@@ -588,6 +695,33 @@ export const CONVERTERS: Record<string, [string, Converter]> = {
             if (i % 8 === 0) {
                 log("Converting the PSP and Japanese voices", i, m.dub.length);
                 await new Promise((res) => setTimeout(res, 0));
+            }
+        }
+        return out;
+    }],
+    // the "Heart maxed" caption from the PS1 disc's caption sheet (DRA
+    // text_item_up: src/heart_maxed.ts, build/us/mod/resident/heart_maxed.h),
+    // compiled into BIN/ULTIMATE.BIN
+    heart_maxed: ["Heart maxed caption", async (d, m) => {
+        const v = buildHeartMaxed(await d.ps1Fs.readFile("DRA.BIN"));
+        const out = new Map<string, Uint8Array>();
+        for (const s of m.spans) {
+            if (s.kind === "array" && s.gen === "heart_maxed" && s.name === "g_ModHeartMaxed") {
+                out.set(s.path + "@" + s.name, cArrayBytes(1, v));
+            }
+        }
+        return out;
+    }],
+    // the rumble patterns worked out from the disc's sounds (src/sfx_rumble.ts,
+    // build/us/mod/resident/rumble_sfx.h), compiled into BIN/ULTIMATE.BIN: from
+    // the banks the sound converters before it made
+    sfx_rumble: ["rumble patterns", async (d, m) => {
+        const r = await buildSfxRumble(m.rumble, (p) => d.out!.readFile(p));
+        const out = new Map<string, Uint8Array>();
+        for (const s of m.spans) {
+            const a = s.kind === "array" && s.gen === "sfx_rumble" ? r.arrays.get(s.name) : undefined;
+            if (s.kind === "array" && a) {
+                out.set(s.path + "@" + s.name, cArrayBytes(a.size, a.values));
             }
         }
         return out;

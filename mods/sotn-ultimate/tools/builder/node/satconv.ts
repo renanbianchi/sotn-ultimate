@@ -5,7 +5,7 @@
 // and kept at SATCONV_JS; the page embeds the same file
 import * as path from "node:path";
 import { createRequire } from "node:module";
-import type { SatConvModule } from "../src/stage_build.ts";
+import { COLUMN_TABLE_PATH, type SatConvModule } from "../src/stage_build.ts";
 import { MOD_WORK } from "./util.ts";
 
 export const SATCONV_JS = path.join(MOD_WORK, "builder/satconv/saturn_assets.js");
@@ -14,6 +14,6 @@ export const SATCONV_JS = path.join(MOD_WORK, "builder/satconv/saturn_assets.js"
 export function satconvModule(): Promise<SatConvModule> {
     return createRequire(import.meta.url)(SATCONV_JS)({
         print: () => {}, printErr: () => {},
-        preRun: [(mod: { ENV: Record<string, string> }) => { mod.ENV.SOTN_MOD_UNCAPPED = "1"; }],
+        preRun: [(mod: { ENV: Record<string, string> }) => { mod.ENV.SOTN_MOD_UNCAPPED = "1"; mod.ENV.SOTN_MOD_COLUMN_TABLE = COLUMN_TABLE_PATH; }],
     });
 }

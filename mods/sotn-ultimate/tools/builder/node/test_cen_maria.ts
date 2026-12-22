@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // node mods/sotn-ultimate/tools/builder/node/test_cen_maria.ts
-// src/cen_maria.ts against the generated mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h (gen_cen_maria.py)
+// src/cen_maria.ts against the generated mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h (gen_cen_maria.py)
 // (gen_cen_maria.py's output), Saturn files from disks/saturn. The header's
 // arrays carry MOD_RO (an __attribute__ macro) and some are 2D ([][4]),
 // which parseCArrays doesn't take: a copy without MOD_RO, the 2D arrays
@@ -12,7 +12,7 @@ import { cenMaria } from "../src/cen_maria.ts";
 import { parseCArrays } from "./c_arrays.ts";
 import { ROOT } from "./util.ts";
 
-const hdr = path.join(ROOT, "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h");
+const hdr = path.join(ROOT, "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h");
 const text = fs.readFileSync(hdr, "utf8");
 const direct = parseCArrays(hdr).length;
 const flat = text.replace(/ MOD_RO =/g, " =").replace(

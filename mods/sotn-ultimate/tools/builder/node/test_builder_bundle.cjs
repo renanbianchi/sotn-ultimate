@@ -33,6 +33,6 @@ const src = (p) => {
     let last = "";
     const img = await S.build.buildDisc({ ps1: found.ps1.source, ps1Fs: found.ps1.fs, saturn: found.saturn.fs,
                                           psp: found.psp.fs }, patch, m, { audio: () => require(path.join(MOD_WORK, "builder/audio/audio_core.js"))({ print() {}, printErr() {} }),
-                                          satconv: () => require(path.join(MOD_WORK, "builder/satconv/saturn_assets.js"))({ print() {}, printErr() {}, preRun: [(mod) => { mod.ENV.SOTN_MOD_UNCAPPED = "1"; }] }) }, (s) => { if (s !== last) console.log(" ", s); last = s; });
+                                          satconv: () => require(path.join(MOD_WORK, "builder/satconv/saturn_assets.js"))({ print() {}, printErr() {}, preRun: [(mod) => { mod.ENV.SOTN_MOD_UNCAPPED = "1"; mod.ENV.SOTN_MOD_COLUMN_TABLE = "/in/columns.txt"; }] }) }, (s) => { if (s !== last) console.log(" ", s); last = s; });
     console.log("result md5", S.md5.md5(img), "expected", m.target.md5);
 })().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });

@@ -6,6 +6,17 @@ import { execFileSync } from "node:child_process";
 import type { ByteSource } from "../src/disc.ts";
 
 export const ROOT = path.resolve(import.meta.dirname, "../../../../..");
+
+// a cached track's first config id (gen_saturn_music.py's
+// src/dra/mod_xa_music.h MOD_XA_CACHE_<KEY>): its loop cache's bank carries it
+export function xaCacheId(key: string): number {
+    const hdr = fs.readFileSync(path.join(ROOT, "src/dra/mod_xa_music.h"), "latin1");
+    const m = new RegExp("#define MOD_XA_CACHE_" + key.toUpperCase() + " (\\d+)").exec(hdr);
+    if (!m) {
+        throw new Error("no MOD_XA_CACHE_" + key.toUpperCase() + " (gen_saturn_music.py CACHE)");
+    }
+    return Number(m[1]);
+}
 // the build's work folder (mods/sotn-ultimate/tools/mod_work.py): renders, caches and the
 // compiled modules of mods/sotn-ultimate/tools/builder/native/build.sh
 export const MOD_WORK = process.env.MOD_WORK || path.join(ROOT, "build/mod-work");

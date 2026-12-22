@@ -57,11 +57,11 @@ for line in open("build/us/ric.map"):
 bo6, top, sel = B.syms("build/us/bobo6.map"), B.syms("build/us/sttop.map"), B.syms("build/us/stsel.map")
 pick = lambda d, ks: {k: d[k] for k in ks}
 print(json.dumps({
-    "ric": pick(ric, ["richter_sprites", "spritebank0", "spritebank1", "g_RicStairSpr", "g_RicStairFrame"]),
-    "rics": pick(B.syms("build/us/ric.map"), ["richter_sprites", "spritebank0", "spritebank1", "g_RicStairSpr", "g_RicStairFrame"]),
+    "ric": pick(ric, ["richter_sprites", "spritebank0", "spritebank1", "g_RicStairSpr", "g_RicStairFrame", "g_RicStairUp", "g_RicStairLegs"]),
+    "rics": pick(B.syms("build/us/ric.map"), ["richter_sprites", "spritebank0", "spritebank1", "g_RicStairSpr", "g_RicStairFrame", "g_RicStairUp", "g_RicStairLegs"]),
     "bo6": pick(bo6, ["richter_sprites", "D_us_801A39B0", "D_us_801A43A4", "D_us_8019E9A0"]),
     "top": pick(top, ["richter_sprites", "g_ModTopRic2"]),
-    "sel": pick(sel, ["D_8018C718", "D_8018C92C", "D_8018CB4C", "D_8018D5D4"]),
+    "sel": pick(sel, ["D_8018D5D4"]),
 }))
 `;
 
@@ -103,8 +103,8 @@ for (const [p, data] of r.files) {
 }
 
 // g_ModTopRic2 as an array (its header declares the zeros; the words are the range's)
-const words = r.arrays.get("mods/sotn-ultimate/src/richter_saturn/mod_ric2.h")!.get("g_ModTopRic2")!;
-const ref = parseCArrays(path.join(ROOT, "mods/sotn-ultimate/src/richter_saturn/mod_ric2.h")).find((a) => a.name === "g_ModTopRic2");
+const words = r.arrays.get("mods/sotn-ultimate/src/characters/richter/mod_ric2.h")!.get("g_ModTopRic2")!;
+const ref = parseCArrays(path.join(ROOT, "mods/sotn-ultimate/src/characters/richter/mod_ric2.h")).find((a) => a.name === "g_ModTopRic2");
 report("g_ModTopRic2 in mod_ric2.h (" + (ref ? ref.values.length + " value(s), size " + ref.size : "not found") + ")",
     ref !== undefined && ref.size === words.size);
 const tw: number[] = [];

@@ -57,9 +57,14 @@ export interface StagePlan {
 
 export const STAGE_PLANS: Record<string, StagePlan> = {
     gdn: { jobs: [["gdn", false]], flip: false, empty: false },
+    // the boss stage: the Garden's conversion, its room 2 (slb_assets.py)
+    slb: { jobs: [["gdn", false]], flip: false, empty: false },
     rgdn: { jobs: [["gdn", true], ["rgdn", false]], flip: true, empty: false },
-    prs: { jobs: [["prs", false]], flip: false, empty: true },
-    rprs: { jobs: [["rprs", false]], flip: false, empty: true },
+    // the Prisons: off (their switch MOD_PRS_PS1_TILES is commented out in
+    // mods/sotn-ultimate/include/game_mod.h: user 2026-12-13, the PS1 stair
+    // tiles off in both); gdn_tile_swap.apply then changes nothing
+    prs: { jobs: [], flip: false, empty: true },
+    rprs: { jobs: [], flip: false, empty: true },
 };
 
 const dec = new TextDecoder("latin1");
@@ -430,6 +435,10 @@ export function applyTileSwap(stage: string, work: WorkFiles, atlases: Record<st
     const plan = STAGE_PLANS[stage];
     if (!plan) {
         throw new Error("tile swap: no plan for " + stage);
+    }
+    if (!plan.jobs.length) {
+        // (a switched-off swap: gdn_tile_swap.apply returns None)
+        return { stats: { cells: 0, tiles: 0, graphics: 0, palettes_new: 0, palettes_reused: 0, nearest: 0, max_err: 0 }, changed: [] };
     }
     const jobs: [[number, number, number], Art, boolean][] = [];
     for (const [set, turn] of plan.jobs) {

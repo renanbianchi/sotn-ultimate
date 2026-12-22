@@ -36,7 +36,9 @@ const stages = args.length ? args : ["gdn", "prs", "rgdn", "rprs"];
 const rd = (dir: string) => (p: string): Uint8Array => new Uint8Array(fs.readFileSync(path.join(dir, p)));
 const CONFIGS: Record<string, string> = { gdn: "mod_assets", prs: "mod_prs_assets", rgdn: "mod_rgdn_assets",
                                           rprs: "mod_rprs_assets" };
-const gameH = ["include/game.h", "mods/sotn-ultimate/include/game_mod.h"]
+const gameH = ["include/game.h", "mods/sotn-ultimate/include/game_mod.h",
+    ...fs.readdirSync(path.join(ROOT, "mods/sotn-ultimate/include/mod")).sort()
+        .map((n: string) => "mods/sotn-ultimate/include/mod/" + n)]
     .map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
 const wightPs1 = ["MOD_WIGHT_PS1_SPIRIT", "MOD_WIGHT_PS1_GLOW"].filter((s) => new RegExp(`^#define ${s}\\b`, "m").test(gameH));
 
