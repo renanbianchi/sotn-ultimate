@@ -18,12 +18,14 @@
 // palettes 0x106 (the Saturn's palette 0), 0x107 (MP bar, colours 1-3:
 // set every frame), 0x108 (the Saturn's palette 1)
 static u16 g_MarHudPal[] = {
-    0x0000, 0xFE9F, 0xFCDA, 0xCCF8, 0x8013, 0x801F, 0xA99F, 0xDEDF,
-    0x8000, 0xBC00, 0x88CA, 0x952D, 0xAA16, 0xCF7F, 0xEFFF, 0xFFFF,
-    0x0000, 0xFD8C, 0xFD8C, 0xFD8C, 0x0000, 0x0000, 0x0000, 0x0000,
-    0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
-    0x0000, 0x8C97, 0x8415, 0xFFFF, 0x98C6, 0x8CC2, 0x8000, 0xEFFF,
-    0xCE73, 0xB38C, 0x8D43, 0x95C5, 0x9A28, 0x96A6, 0x9122, 0xB18C};
+    0x0000, 0xFE9F, 0xFCDA, 0xCCF8, 0x8013, 0x801F, 0xA99F, 0xDEDF, 0x8000,
+    0xBC00, 0x88CA, 0x952D, 0xAA16, 0xCF7F, 0xEFFF, 0xFFFF, 0x0000, 0xFD8C,
+    0xFD8C, 0xFD8C, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+    0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+    // (colour 1: the HP fill's light line, 0x103's colour 1, for the line
+    // painted up the HP tube; the holder used no colour 1)
+    0x0000, 0xFE9F, 0x8415, 0xFFFF, 0x98C6, 0x8CC2, 0x8000, 0xEFFF, 0xCE73,
+    0xB38C, 0x8D43, 0x95C5, 0x9A28, 0x96A6, 0x9122, 0xB18C};
 // the Saturn's palettes 3/4 (letters red / green) and 5/6 (blue letters on
 // green, red on white): colours 9 (background) and 15 (letters)
 static u16 g_MarHudGlow[][2] = {
@@ -132,9 +134,11 @@ static void MarHudUpdate(void) {
     // to their tops (HP y 26, MP y 59: the holder art's tube insides; one
     // row short and the MP bar one column narrow left gaps, player report
     // 2026-11-15)
-    // (down to row 117, the tubes' grey glass bottoms: user, 2026-11-15)
+    // (down to row 117, the tubes' grey glass bottoms: 2026-11-15)
     n = n * 92 / g_Status.hpMax;
     p = prim;
+    // (its second column's light line, colour 1, goes on up the empty
+    // tube: painted into the holder, gen_mar_hud.py, 2026-12-19)
     prim = MarHudSprite(prim, 6, 118 - n, 4, n, 240, MAR_HUD_V);
     if (n <= 0) {
         p->drawMode = DRAW_HIDE;
@@ -151,7 +155,7 @@ static void MarHudUpdate(void) {
         p->drawMode = DRAW_HIDE;
     }
     // the MP tube's glass reflection line (holder column 20: x 22, rows
-    // 60-115) back over the fill (user, 2026-11-15)
+    // 60-115) back over the fill
     p = prim;
     prim = MarHudSprite(prim, 22, 60, 1, 56, 128 + 20, MAR_HUD_V + 36);
     p->clut = MAR_HUD_CLUT + 2;

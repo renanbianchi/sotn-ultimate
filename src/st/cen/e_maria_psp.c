@@ -18,6 +18,38 @@ static s32 hm;
 static s32 maria_scrollX;
 static s32 player_scrollX;
 static s32 distance_to_player_x;
+
+#if defined(MOD_CENP)
+// SOTN Ultimate: the Librarian's Maria Tactics (the PSP's demo, slot 26).
+// Her AI's choices come from rand(), which on the PSP every other system
+// draws from too: the PS1 port drew other numbers and she threw the cat at
+// once. In a demo her 12 choice calls (in source
+// order, site 0-11) replay the PSP's: its rand() results there, logged in
+// PPSSPP from the USA Dracula X Chronicles' own demo (ULUS10277 v1.02,
+// cen.bin + 0x12270...0x13544), each mod 120 (keeps % 5, % 3, % 20, % 4,
+// & 7, & 1). A call off the list (a site out of turn) uses rand().
+static const u8 mar_demo_rand[][2] = {
+    {0, 87},  {0, 41},  {0, 107}, {0, 10},  {0, 33},  {0, 14},  {0, 17},
+    {0, 97},  {0, 104}, {0, 57},  {0, 84},  {0, 119}, {0, 23},  {0, 110},
+    {0, 100}, {0, 88},  {0, 72},  {10, 16}, {10, 56}, {10, 83}, {10, 62},
+    {3, 63},  {3, 51},  {3, 24},  {2, 100}, {3, 107}, {3, 38},  {3, 11},
+    {3, 80},  {2, 109}, {3, 23},  {3, 32},  {3, 23},  {3, 113}, {2, 51},
+    {3, 109}, {3, 51},  {3, 106}, {2, 50},  {3, 64},  {3, 34},  {3, 102},
+    {3, 68},  {3, 103}, {2, 113}};
+static s32 mar_demo_idx; // bss: 0 from CenpInit
+
+// (not inlined: one place to break on in a debugger, site in a0)
+__attribute__((noinline)) static s32 MarRand(s32 site) {
+    if (g_DemoMode != Demo_None && mar_demo_idx < LEN(mar_demo_rand) &&
+        mar_demo_rand[mar_demo_idx][0] == site) {
+        return mar_demo_rand[mar_demo_idx++][1];
+    }
+    return rand();
+}
+#define MAR_RAND(site) MarRand(site)
+#else
+#define MAR_RAND(site) rand()
+#endif
 static s32 distance_to_player_y;
 // timer?
 static s32 D_pspeu_09295DC0;
@@ -112,7 +144,7 @@ void func_pspeu_092517D0() {
     s32 subweaponIndex;
 
     if (g_Maria.vram_flag & TOUCHING_GROUND) {
-        subweaponIndex = subweaponChoiceOne[rand() % 5U];
+        subweaponIndex = subweaponChoiceOne[MAR_RAND(0) % 5U];
         if (subweaponIndex != 0) {
             func_pspeu_09251600(subweaponIndex);
             return;
@@ -122,7 +154,7 @@ void func_pspeu_092517D0() {
         return;
     }
 
-    subweaponIndex = subweaponChoiceTwo[rand() % 2U];
+    subweaponIndex = subweaponChoiceTwo[MAR_RAND(1) % 2U];
     func_pspeu_09251600(subweaponIndex);
 }
 
@@ -137,11 +169,11 @@ void func_pspeu_092518C8() {
     D_pspeu_09295DB0--;
     if (D_pspeu_09295DB0 <= 0) {
         func_pspeu_09251750();
-        D_pspeu_09295DB0 = (rand() % 3) + 4;
+        D_pspeu_09295DB0 = (MAR_RAND(2) % 3) + 4;
         return;
     }
 
-    subweaponIndex = subweaponChoice[rand() % 5U];
+    subweaponIndex = subweaponChoice[MAR_RAND(3) % 5U];
     if (subweaponIndex == 100) {
         func_pspeu_09251768();
     } else if (subweaponIndex != 0) {
@@ -173,7 +205,7 @@ static void func_pspeu_09251A28(s32 subweapon, s32 arg1) {
 }
 
 s32 func_pspeu_09251AC0(void) {
-    if (!(rand() % 20)) {
+    if (!(MAR_RAND(4) % 20)) {
         func_pspeu_09251A28(0, 0);
         D_pspeu_09295E00 = 0x3C;
         return 1;
@@ -216,17 +248,17 @@ s16 func_pspeu_09251C18(void) {
     if (distance_to_player_y > 0x30) {
         if (hm < 0x68) {
             func_pspeu_09251600(1);
-        } else if (!(rand() & 7)) {
+        } else if (!(MAR_RAND(5) & 7)) {
             think_step = 8;
         }
     } else if (hm > 0x90) {
         if (facing_dir != 0) {
             think_step = 0x18;
-            D_pspeu_09295DC0 = (rand() % 4) + 6;
+            D_pspeu_09295DC0 = (MAR_RAND(6) % 4) + 6;
             move_dir = g_Maria.padSim = PAD_LEFT;
         } else {
             think_step = 0x18;
-            D_pspeu_09295DC0 = (rand() % 4) + 6;
+            D_pspeu_09295DC0 = (MAR_RAND(7) % 4) + 6;
             move_dir = g_Maria.padSim = PAD_RIGHT;
         }
     } else if (hm < 0x48) {
@@ -262,7 +294,7 @@ s16 func_pspeu_09251EB0(void) {
     if (distance_to_player_y > 0x30) {
         if (hm < 0x68) {
             func_pspeu_09251600(1);
-        } else if (!(rand() & 7)) {
+        } else if (!(MAR_RAND(8) & 7)) {
             g_Maria.padSim = PAD_NONE;
             g_Maria.padSim |= PAD_CROSS;
             think_step = 0xB;
@@ -270,11 +302,11 @@ s16 func_pspeu_09251EB0(void) {
     } else if (hm > 0x90) {
         if (facing_dir != 0) {
             think_step = 0x18;
-            D_pspeu_09295DC0 = (rand() % 4) + 6;
+            D_pspeu_09295DC0 = (MAR_RAND(9) % 4) + 6;
             move_dir = g_Maria.padSim = PAD_LEFT;
         } else {
             think_step = 0x18;
-            D_pspeu_09295DC0 = (rand() % 4) + 6;
+            D_pspeu_09295DC0 = (MAR_RAND(10) % 4) + 6;
             move_dir = g_Maria.padSim = PAD_RIGHT;
         }
     } else if (hm < 0x48) {
@@ -658,7 +690,7 @@ void func_pspeu_092521E8(void) {
         func_pspeu_09251780(0x2D);
         break;
     case 45:
-        if (rand() & 1) {
+        if (MAR_RAND(11) & 1) {
             D_pspeu_09295E08 = 0x40;
             think_step = 3;
         } else {

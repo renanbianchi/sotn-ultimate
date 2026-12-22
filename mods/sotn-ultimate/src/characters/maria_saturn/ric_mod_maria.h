@@ -61,5 +61,7 @@ void MarCheckSpecials(void);
 void MarStepSpecial(void);
 void MarChainAnim(void);
 void MarBeastsPal(s32 on);
+extern u8
+    g_MarBeastsOn; // her Four Beasts' invincibility is on (mar_specials.h)
 #define PL_S_MAR_SPECIAL 0x30 // 0x30-0x35, Saturn 060A9064
 #endif

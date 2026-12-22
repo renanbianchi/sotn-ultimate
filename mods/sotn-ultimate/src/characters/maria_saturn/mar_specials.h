@@ -922,8 +922,12 @@ typedef struct {
 #define DRAGON_RING(e) ((MarRing*)((u8*)(e) + 0x90)) // Saturn 0x8C, 5 entries
 #define DRAGON_RINGI(e) SW(e, 0x7C)
 
-static void MarCorner(s16* px, s16* py, s32 x, s32 y, s32 a, s32 r) {
-    *px = x + ((rcos(a) * r) >> 12) * 4 / 5;
+// x scaled num / den: 4 / 5 (the PS1's narrower screen); the head by its
+// narrowed texture's width over the Saturn's 56, so facing down each texel
+// is one pixel (gen_mar_assets.py sp_narrow, 2026-12-14)
+static void MarCorner(
+    s16* px, s16* py, s32 x, s32 y, s32 a, s32 r, s32 num, s32 den) {
+    *px = x + ((rcos(a) * r) >> 12) * num / den;
     *py = y + ((rsin(a) * r) >> 12);
 }
 
@@ -1058,13 +1062,13 @@ void MarEntityDragon(Entity* self) {
         self->rotate = ring->rot;
         r = (SW(self, 0x80) * 31) >> 8;
         a = self->rotate + 453;
-        MarCorner(&prim->x0, &prim->y0, ring->x, ring->y, a, r);
+        MarCorner(&prim->x0, &prim->y0, ring->x, ring->y, a, r, 4, 5);
         a += 1142;
-        MarCorner(&prim->x2, &prim->y2, ring->x, ring->y, a, r);
+        MarCorner(&prim->x2, &prim->y2, ring->x, ring->y, a, r, 4, 5);
         a += 906;
-        MarCorner(&prim->x3, &prim->y3, ring->x, ring->y, a, r);
+        MarCorner(&prim->x3, &prim->y3, ring->x, ring->y, a, r, 4, 5);
         a += 1142;
-        MarCorner(&prim->x1, &prim->y1, ring->x, ring->y, a, r);
+        MarCorner(&prim->x1, &prim->y1, ring->x, ring->y, a, r, 4, 5);
         return;
     }
     pad = g_Player.padPressed;
@@ -1092,13 +1096,17 @@ void MarEntityDragon(Entity* self) {
     t = self->posX.i.hi;
     r = (SW(self, 0x80) * 63) >> 8;
     a = self->rotate + 302;
-    MarCorner(&prim->x0, &prim->y0, t, self->posY.i.hi, a, r);
+    MarCorner(&prim->x0, &prim->y0, t, self->posY.i.hi, a, r,
+              mar_fxbank_seiryu[10][5], 56);
     a += 1444;
-    MarCorner(&prim->x2, &prim->y2, t, self->posY.i.hi, a, r);
+    MarCorner(&prim->x2, &prim->y2, t, self->posY.i.hi, a, r,
+              mar_fxbank_seiryu[10][5], 56);
     a += 604;
-    MarCorner(&prim->x3, &prim->y3, t, self->posY.i.hi, a, r);
+    MarCorner(&prim->x3, &prim->y3, t, self->posY.i.hi, a, r,
+              mar_fxbank_seiryu[10][5], 56);
     a += 1444;
-    MarCorner(&prim->x1, &prim->y1, t, self->posY.i.hi, a, r);
+    MarCorner(&prim->x1, &prim->y1, t, self->posY.i.hi, a, r,
+              mar_fxbank_seiryu[10][5], 56);
 }
 
 // 87, Saturn 060B18C8: the puff a vibhuti throw leaves when it runs out
@@ -1549,6 +1557,7 @@ void MarEntityTrail(Entity* self) {
 // frames, the global colour-cycling effect palettes (the Saturn's hit-by
 // table: 68 dark, 72 holy = PS1 0x164, 0x168), i.e. PS1 PAL_CC_YELLOW_EFFECT
 // and PAL_CC_GREEN_EFFECT_A; no afterimages
+u8 g_MarBeastsOn __attribute__((section(".data"))) = 0;
 void MarBeastsPal(s32 on) {
     if (on) {
         PLAYER.palette = PAL_FLAG(
@@ -1575,6 +1584,7 @@ void MarEntityBeasts(Entity* self) {
     case 1:
         if (PLAYER.poseTimer < 0) {
             g_Player.timers[PL_T_INVINCIBLE_SCENE] = 2000;
+            g_MarBeastsOn = 1;
             self->step++;
         }
         break;
@@ -1601,7 +1611,7 @@ void MarEntityBeasts(Entity* self) {
 
 // Her HUD is the Saturn's (MAR_W.CHR package 5: vine gauge holder, HP / MP
 // bars, hearts, the MARIA plate), drawn by DRA (src/dra/5F60C.c,
-// MOD_SATURN_MARIA). Its plate glows with her charge like the Saturn's
+// MOD_ULTIMATE_MARIA). Its plate glows with her charge like the Saturn's
 // (which reads g_Player.unk3FC): DRA reads it from g_Player.unk24, unused in
 // the PS1 US game.
 static void MarHudInit(void) { g_Player.unk24 = 0; }

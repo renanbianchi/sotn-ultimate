@@ -11,11 +11,14 @@ gen_cen_sounds.py) and her 16 PSP English clips (sd_mar2.spk MARY2*, the
 their slots. CENP's code plays none of the Saturn fight's sounds, so the
 bank needs nothing else of them. Same VH / VB sizes as the retail bank (the
 stage table's vhLen / vbLen; the blank sample grows by silent blocks so the
-VH's sample sizes add up to the VB, as gen_cen_sounds.py).
+VH's sample sizes add up to the VB, as gen_cen_sounds.py). The build then
+pads the PSP and JP versions to CEN's bank size, the Saturn fight's bank
+with its loop cache (builder/node/cen_sounds.ts cenp-pad,
+docs/sound_banks.md).
 
 Output: build/us/CENP_SD.bin = VH (4 sectors, as ST/CEN/SD_ZKCEN.VH) + VB,
 appended to CENP.BIN at 0x60000 by build_cenp.sh (src/dra/cd.c:
-g_LbaStageVh.loc = OFF_BIN_CENP + 0xC0); mods/sotn-ultimate/src/maria_psp/mod_cenp_sfx.h:
+g_LbaStageVh.loc = OFF_BIN_CENP + 0xC0); mods/sotn-ultimate/src/characters/maria_psp/mod_cenp_sfx.h:
 CENP_PSP_VOICE = the stage ids of clip i (her PSP id 0x8E6 + i).
 
 --set jp: the JP dub's (include/game.h MOD_JP_DUB_ON) version, her Japanese
@@ -24,9 +27,9 @@ sfx_jp) in the same slots: build/us/CENP_SD_JP.bin (in BIN/JP_SD.BIN,
 mods/sotn-ultimate/tools/gen_jp_sd.py); the header is left alone (same ids).
 
 --ps1sat: the PS1 dub's version, build/us/CENP_SD_PS1.bin (CENP.BIN's tail
-at 0x99000, mods/sotn-ultimate/tools/build_cenp.sh; src/dra/cd.c loads it for the PSP boss
-with the PS1 dub): the Saturn boss's sounds in the same slots (SAT_PS1:
-what she played with the PS1 dub before, when mods/sotn-ultimate/src/maria_psp/mod_cenp.c
+at 0xA3000, mods/sotn-ultimate/tools/build_cenp.sh; src/dra/cd.c no longer loads it:
+the PSP boss has the PSP dub's bank with the PS1 dub too): the Saturn boss's sounds in the same slots (SAT_PS1:
+what she played with the PS1 dub before, when mods/sotn-ultimate/src/characters/maria_psp/mod_cenp.c
 mapped her ids onto the Saturn fight's slots), so every version of her
 bank has one layout.
 
@@ -59,7 +62,7 @@ SAT_PS1 = ["MB_ATK1", "MB_ATK2", "MB_ATK1", "MB_THROW", "MB_SUMMON", "MB_HOLY", 
            "MB_HURT2", "MB_HURT1", "MB_DEATH"]
 SAT_RATES = [22050, 16000, 14000, 12000, 11025, 10000, 9000, 8000]
 NO_CLIP = {6}  # 0x8EC: Guardian Knuckle (see the top)
-HEADER = os.path.join(ROOT, "mods/sotn-ultimate/src/maria_psp/mod_cenp_sfx.h")
+HEADER = os.path.join(ROOT, "mods/sotn-ultimate/src/characters/maria_psp/mod_cenp_sfx.h")
 FREE_PROGS = (3, 5, 6)
 VH_SECTORS = 4
 RATE = M2.RATE

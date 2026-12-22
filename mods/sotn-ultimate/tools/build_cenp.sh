@@ -10,7 +10,7 @@
 # CENP = CEN's own sources compiled as the decomp does (cc1-psx) with
 # -DMOD_CENP (src/st/cen/e_maria.c, e_init.c, cen.h), linked with CEN's link
 # script, + the PSP boss (src/st/cen/e_maria_*.c, its player engine and
-# fight logic, with the glue mods/sotn-ultimate/src/maria_psp/mod_cenp.c) compiled with mipsel gcc as
+# fight logic, with the glue mods/sotn-ultimate/src/characters/maria_psp/mod_cenp.c) compiled with mipsel gcc as
 # MARIA2.BIN's src/maria is (mods/sotn-ultimate/tools/build_mar2.sh), linked after CEN's
 # code: CEN's data keeps its addresses (the scripts' portrait pointers).
 #
@@ -35,9 +35,13 @@ mkdir -p "$OUT/st/cen" "$OUT/st/cen_psp" "$OUT/obj" "$OUT/cen"
 echo '#include "../../../../../../src/st/cen/cen.h"' > "$OUT/st/cen/cen.h"
 cp src/st/cen/mod_cen_sfx.h "$OUT/st/cen/"
 # the PSP dub's CEN bank (her PSP English clips; build/us/CENP_SD.bin, needs
-# build/us/MARIA2_SD.BIN) and its ids: mods/sotn-ultimate/src/maria_psp/mod_cenp_sfx.h
+# build/us/MARIA2_SD.BIN) and its ids: mods/sotn-ultimate/src/characters/maria_psp/mod_cenp_sfx.h
 .venv/bin/python mods/sotn-ultimate/tools/gen_cenp_sounds.py
-cp mods/sotn-ultimate/src/maria_psp/mod_cenp_sfx.h "$OUT/st/cen_psp/"
+# padded to every CEN bank's size (no cache: CEN's stage table lengths follow
+# SD_ZKCEN, which holds the Saturn fight's; src/stage_sounds.ts cenPadded,
+# docs/sound_banks.md)
+${NODE:-node} --no-warnings mods/sotn-ultimate/tools/builder/node/cen_sounds.ts cenp-pad psp
+cp mods/sotn-ultimate/src/characters/maria_psp/mod_cenp_sfx.h "$OUT/st/cen_psp/"
 if [ ! -f "$OUT/st/cen/gen/maria_spr.h" ] || [ ! -f "$OUT/st/cen/gen/blueprints.h" ]; then
     { echo "version: pspeu"; echo "files:"
       awk '/^  - target: disks\/psp\/PSPBIN\/cen.bin/{p=1}
@@ -51,7 +55,7 @@ fi
 # the PS1 dub's PSP-line copies (g_MbScriptPrePsp / PostPsp): the four
 # g_MbScript* arrays only, without the generated file's #if lines
 awk '/^u8 g_MbScript/{p=1} p{print} p && /^};/{p=0; n++; if (n == 4) exit}' \
-    mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h > "$OUT/st/cen_psp/mb_scripts.h"
+    mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h > "$OUT/st/cen_psp/mb_scripts.h"
 for s in g_MbScriptPre g_MbScriptPost g_MbScriptPrePsp g_MbScriptPostPsp; do
     grep -q "^u8 $s\[\]" "$OUT/st/cen_psp/mb_scripts.h" ||
         { echo "FAIL build_cenp: $s not found in mod_maria_boss_data.h"; exit 1; }
@@ -59,7 +63,7 @@ done
 
 # the PSP boss + glue (gcc, as build_mar2.sh)
 boss=""
-for c in src/st/cen/e_maria_*.c src/st/cen/spritebanks.c mods/sotn-ultimate/src/maria_psp/mod_cenp.c; do
+for c in src/st/cen/e_maria_*.c src/st/cen/spritebanks.c mods/sotn-ultimate/src/characters/maria_psp/mod_cenp.c; do
     cp "$c" "$OUT/st/cen_psp/"
 done
 CC=mipsel-linux-gnu-gcc
@@ -169,15 +173,19 @@ truncate -s $((0x60000)) build/us/CENP.BIN
 # 0x60000: src/dra/cd.c loads it when MOD_PSP_DUB_ON() (the stage load
 # reads the first 0x60000 bytes only)
 cat build/us/CENP_SD.bin >> build/us/CENP.BIN
-# + the PS1 dub's CEN banks, same layout: the Saturn boss's at 0x7C800, the
-# PSP boss's at 0x99000 (src/dra/cd.c; hers in the PSP dub's slot layout).
+# + the PS1 dub's CEN banks, same layout: the Saturn boss's at 0x81800, the
+# PSP boss's at 0xA3000 (src/dra/cd.c; hers in the PSP dub's slot layout).
 # The Saturn boss's sounds (the Saturn fight's bank as is; for her,
 # gen_cenp_sounds.py --ps1sat, as the builder's TypeScript
 # mods/sotn-ultimate/tools/builder/src/cenp_sounds.ts)
 ${NODE:-node} --no-warnings         mods/sotn-ultimate/tools/builder/node/cen_sounds.ts cenp-ps1sat
-for f in CENP_SD CEN_SD_PS1 CENP_SD_PS1; do
-    if [ "$(stat -c %s build/us/$f.bin)" -ne $((0x1C800)) ]; then
-        echo "FAIL build_cenp: build/us/$f.bin is not 0x1C800 bytes"; exit 1
+# the loaded banks at every CEN bank's size (0x21800: VH 4 sectors + VB to
+# the loop cache's top, CEN's stage table lengths; src/stage_sounds.ts
+# CEN_SECTORS); the PSP boss's PS1-dub bank (cd.c gives her the PSP dub's) is
+# not loaded and keeps the retail size
+for f in CENP_SD:0x21800 CEN_SD_PS1:0x21800 CENP_SD_PS1:0x1C800; do
+    if [ "$(stat -c %s build/us/${f%:*}.bin)" -ne $((${f#*:})) ]; then
+        echo "FAIL build_cenp: build/us/${f%:*}.bin is not ${f#*:} bytes"; exit 1
     fi
 done
 cat build/us/CEN_SD_PS1.bin build/us/CENP_SD_PS1.bin >> build/us/CENP.BIN

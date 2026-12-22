@@ -644,7 +644,7 @@ void MarEntityLaser(Entity* self) {
         RicCreateEntFactoryFromEntity(self, FACTORY(BP_MAR_SPARK, 1), 0);
         RicCreateEntFactoryFromEntity(self, FACTORY(BP_MAR_SPARK, 9), 0);
         // Saturn 0x724 (the sparks): the PS1 thunder of the same kind, in
-        // the common bank (the user's pick; frees her bank's room)
+        // the common bank (the author's pick; frees her bank's room)
         g_api.PlaySfx(SFX_THUNDER_B);
         self->step++;
     }
@@ -844,7 +844,7 @@ void MarEntityAura(Entity* self) {
     // without touching; x 4/5 (8.8 at most) can only give about 9 on the
     // PS1 grid, so two pairs of rings crossed at the sides. This keeps
     // every step distinct (0-10), about 14% wider than the Saturn's look
-    // (the user's pick from a mock of the options). Shrinking reaches 0
+    // (the author's pick from a mock of the options). Shrinking reaches 0
     w = self->ext.factory.unk80 ? self->ext.factory.unk80 - 1 : 0;
     h = self->ext.factory.unk82;
     // the four sides, each drawn from the top or bottom tip out to a side

@@ -62,6 +62,12 @@ void MarSetWalk(s32 arg0) {
     }
     MarSetSpeedX(FIX(2.25));
     PLAYER.velocityY = 0;
+#if defined(MOD_ULTIMATE)
+    // SOTN Ultimate: the dust of Richter's run start (RicSetRun), her walk
+    // being his run's speed
+    MarCreateEntFactoryFromEntity(
+        g_CurrentEntity, FACTORY(BP_SMOKE_PUFF, 5), 0);
+#endif
 }
 
 void MarSetFall(void) {
@@ -140,7 +146,14 @@ void MarSetRun(s32 arg0) {
 void MarSetHighJump(void) {
     MarSetStep(PL_S_HIGHJUMP);
     PLAYER.velocityX = 0;
+#if defined(MOD_ULTIMATE)
+    // SOTN Ultimate: as high as Richter's and the Saturn Maria's (their
+    // FIX(-7.5) take-off, RicSetHighJump; 2026-12-01); the rest, the
+    // owl's glide included, as the PSP
+    PLAYER.velocityY = MOD_PS1_BALANCE() ? FIX(-5.0) : FIX(-7.5);
+#else
     PLAYER.velocityY = FIX(-5.0);
+#endif
     g_Player.high_jump_timer = 0;
     MarSetAnimation(mar_anim_high_jump);
     func_maria_8015CC28();
@@ -345,7 +358,7 @@ bool MarDoCrash(void) {
             MarSetAnimation(mar_801555C8);
         } else if (PLAYER.step == PL_S_STAND || PLAYER.step == PL_S_WALK) {
             MarSetAnimation(mar_80155588);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         } else if (PLAYER.step == PL_S_CROUCH) {
             // Saturn port fix (the PSP's bug): crouching, the looping stand
             // animation below never ends, and MarStepCrouch's step_s 4 (a

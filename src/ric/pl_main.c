@@ -86,7 +86,7 @@ extern u8 hud_it[];
 extern u_long* g_FontImage[];
 extern u_long* g_HudImage[];
 // Similar to AluInit
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
 // Ultimate's stairs stance facing down (generated: mods/sotn-ultimate/
 // tools/gen_ric_stairs.py, which puts facing up in sprite 0xC3's own slot;
 // RIC2.BIN gets the coat's, build_ric2.py)
@@ -108,9 +108,15 @@ void RicInit(s16 initParam) {
 
     g_CurrentEntity = &PLAYER;
     DestroyEntity(g_CurrentEntity);
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
     richter_sprites[0xC4] = g_RicStairSpr;
     spritebank0[212] = g_RicStairFrame;
+#if defined(MOD_RIC_STAIR_LEGS)
+    // facing up: the full stance's own sprite, for RicStairsUpLegs
+    if (!g_RicStairUp[0]) {
+        g_RicStairUp[0] = richter_sprites[0xC3];
+    }
+#endif
 #endif
     PLAYER.posX.val = FIX(32);
     PLAYER.posY.val = FIX(32);
@@ -304,7 +310,7 @@ static void CheckStageCollision(bool arg0) {
     }
 #if defined(MOD_MARIA_SAT)
     // Saturn 060A54F0 (as DRA's, src/dra/692E8.c): on a slope or at a
-    // ledge, the bit her side-on poses go by (user report 2026-11-19: she
+    // ledge, the bit her side-on poses go by (player report 2026-11-19: she
     // stood front-on on stairs)
     if (*vram_ptr & TOUCHING_ANY_SLOPE) {
         *vram_ptr |= IN_AIR_OR_EDGE;
@@ -452,10 +458,14 @@ void RicMain(void) {
     g_Player.unk4C = 0;
     g_Player.unk72 = func_80156DE4();
 #if TARGET != TARGET_PSP
+#if !defined(MOD_ULTIMATE) // (debug text: never shown on a US disc)
     FntPrint("pl_head_f:%02x\n", g_Player.unk72);
 #endif
+#endif
 #if VERSION <= VER_JP10
+#if !defined(MOD_ULTIMATE) // (debug text: never shown on a US disc)
     FntPrint("run_disable_f:%02x\n", g_Player.runDisable);
+#endif
 #endif
 
 #if TARGET == TARGET_PSP || defined(FIX_UB)
@@ -495,13 +505,18 @@ void RicMain(void) {
             break;
         }
         case PL_T_INVINCIBLE_SCENE:
-#if !defined(MOD_MARIA_SAT)
+#if defined(MOD_MARIA_SAT)
             // (Maria's Four Beasts uses this timer for 2000 frames and the
-            // Saturn counts it down; the PS1 holds it for the prologue)
-            g_Player.timers[PL_T_INVINCIBLE_SCENE] = 4;
-#else
-            MarBeastsPal(1);
+            // Saturn counts it down; the PS1 holds it for the prologue and
+            // cutscenes: held for her too unless it is her Four Beasts'.
+            // Counted down, a scene's timer ran out again and again: she
+            // blinked through Dracula's entrance, player report 2026-12-08)
+            if (g_MarBeastsOn) {
+                MarBeastsPal(1);
+                break;
+            }
 #endif
+            g_Player.timers[PL_T_INVINCIBLE_SCENE] = 4;
             break;
         case PL_T_AFTERIMAGE_DISABLE:
             DisableAfterImage(0, 0);
@@ -529,13 +544,20 @@ void RicMain(void) {
         case PL_T_INVINCIBLE_SCENE:
 #if defined(MOD_MARIA_SAT)
             MarBeastsPal(0);
+            g_MarBeastsOn = 0;
 #endif
             RicSetInvincibilityFrames(1, 16);
             break;
         case PL_T_6:
             if (PLAYER.step == PL_S_FALL && PLAYER.anim != D_80155534) {
                 RicSetAnimation(D_80155534);
-                g_Player.unk44 &= ~0x10;
+#if defined(MOD_ULTIMATE)
+                // SOTN Ultimate: a run off an edge stays a run however long
+                // the fall (pl_steps.c RicStepFall; retail: 8 frames,
+                // 2026-12-14, GDB)
+                if (MOD_PS1_BALANCE())
+#endif
+                    g_Player.unk44 &= ~0x10;
             }
             break;
         case PL_T_AFTERIMAGE_DISABLE:
@@ -741,11 +763,22 @@ void RicMain(void) {
         newStatus = PLAYER_STATUS_UNK2000;
         break;
 #else
+#if defined(MOD_ULTIMATE)
+    case PL_S_JUMP:
+        // SOTN Ultimate: after his double jump (unk44 0x21, mods/sotn-
+        // ultimate/src/richter_saturn/ric_moves.c) the afterimages show, as
+        // after Alucard's second jump
+        newStatus = (g_Player.unk44 & 0x21) == 0x21
+                        ? PLAYER_STATUS_UNK2000
+                        : NO_AFTERIMAGE | PLAYER_STATUS_UNK2000;
+        break;
+#else
         newStatus = NO_AFTERIMAGE | PLAYER_STATUS_UNK2000;
         break;
     case PL_S_JUMP:
         newStatus = NO_AFTERIMAGE | PLAYER_STATUS_UNK2000;
         break;
+#endif
 #endif
     case PL_S_HIGHJUMP:
         RicSetInvincibilityFrames(1, 4);
@@ -840,7 +873,7 @@ void RicMain(void) {
             }
         } else {
             RicSetInvincibilityFrames(1, 16);
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
             // (16, or longer after a cancelled stagger: pl_steps.c)
             g_Player.timers[PL_T_4] = g_Player.timers[PL_T_INVINCIBLE];
 #else

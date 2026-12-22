@@ -203,7 +203,7 @@ void RicEntityWhip(Entity* self) {
             self->hitboxHeight = 3;
             self->hitboxOffX = 0;
             self->hitboxOffY = 0;
-#if VERSION >= VER_JP12 && TARGET != TARGET_PSP || defined(MOD_SATURN)
+#if VERSION >= VER_JP12 && TARGET != TARGET_PSP || defined(MOD_ULTIMATE)
             // bugfix: flame whip has a different damage formula (the mod
             // takes the JP v1.2 fix on the US build: it hits as fire)
             self->ext.whip.subweaponId =

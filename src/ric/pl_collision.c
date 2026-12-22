@@ -205,6 +205,28 @@ bool RicCheckInput(s32 checks) {
         RicSetJump();
         return true;
     }
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
+    // SOTN Ultimate: Richter's cut moves by gledson999 (Spin Kick, Double
+    // Jump, Soul Fly; Ultimate balance only), in the resident module
+    // (mods/sotn-ultimate/src/characters/richter/ric_moves.c), which gets his
+    // functions from here
+    {
+        // (no header declares it; undeclared, the table got 0 for it)
+        extern void RicSetStep(s16 step);
+        extern void func_8015CC28(void);
+        static const ModRicApi api = {
+            RicSetStep,     RicSetAnimation,
+            RicSetSpeedX,   RicCreateEntFactoryFromEntity,
+            PL_S_BLADEDASH, PL_S_JUMP,
+            PL_S_FALL,      0,
+            BP_BLADE_DASH,  FACTORY(BP_SUBWPN_CROSS_PARTICLES, 5),
+            D_8015555C,     func_8015CC28};
+
+        if (MOD_RES_RIC_MOVES(checks, &api)) {
+            return true;
+        }
+    }
+#endif
 #if defined(MOD_MARIA_SAT)
     if (checks & CHECK_DOUBLE_JUMP && (g_Player.padTapped & PAD_CROSS) &&
         (g_Player.unk44 & 0x101) != 0x101) {

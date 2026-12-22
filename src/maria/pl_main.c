@@ -685,7 +685,14 @@ void MarMain(void) {
         newStatus = NO_AFTERIMAGE;
         break;
     case PL_S_WALK:
+#if defined(MOD_ULTIMATE)
+        // SOTN Ultimate: her walk is Richter's run (2.25 px a frame), so
+        // it leaves his run's afterimages: a few as she starts or stops
+        // (a button change), as every other character
+        newStatus = 0;
+#else
         newStatus = NO_AFTERIMAGE;
+#endif
         break;
     case PL_S_CROUCH:
         newStatus = NO_AFTERIMAGE;
@@ -694,9 +701,16 @@ void MarMain(void) {
         }
         break;
     case PL_S_FALL:
-        newStatus = NO_AFTERIMAGE | PLAYER_STATUS_UNK2000;
-        break;
     case PL_S_JUMP:
+#if defined(MOD_ULTIMATE)
+        // SOTN Ultimate: after her double jump (unk44 0x21, MarSetDoubleJump)
+        // the afterimages show, as after Alucard's second jump
+        // (2026-11-24)
+        if ((g_Player.unk44 & 0x21) == 0x21) {
+            newStatus = PLAYER_STATUS_UNK2000;
+            break;
+        }
+#endif
         newStatus = NO_AFTERIMAGE | PLAYER_STATUS_UNK2000;
         break;
     case PL_S_HIGHJUMP:

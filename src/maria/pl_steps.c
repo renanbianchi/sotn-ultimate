@@ -106,7 +106,7 @@ void MarStepStand(void) {
 }
 
 void MarStepWalk(void) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port fix (the PSP's bug): the Doll crash from a walk keeps the
     // walk step with its pose (MarDoCrash); once the pose ends, the walk's
     // animation again (else she glided in its last frame)
@@ -480,11 +480,27 @@ void MarStepHit(s32 damageEffect, u32 damageKind, s16 prevStep, s32 prevStepS) {
             // TODO check if this is real, i suspect not. Fix damageKind.
             switch (damageKind) {
             case 2:
+#if defined(MOD_ULTIMATE)
+                // in the air in any other step: thrown back as from a jump
+                // (as Richter's, src/ric/pl_steps.c RicStepHit)
+                if (prevStep != PL_S_CROUCH &&
+                    !(g_Player.vram_flag & TOUCHING_GROUND)) {
+                    prevStep = PL_S_FALL;
+                }
+#endif
                 switch (prevStep) {
-#if defined(MOD_SATURN)
-                // (the run and the slide had no case: no step_s, a frozen
-                // second until the hit ran out)
+#if defined(MOD_ULTIMATE)
                 default:
+                    // the run, the slide and the dash (no case: no step_s, a
+                    // frozen second until the hit ran out; then the standing
+                    // skid): the knock-back bounce, as Richter's (player report
+                    // 2026-12-19)
+                    PLAYER.velocityY = FIX(-4);
+                    func_maria_8015CAAC(FIX(-1.25));
+                    PLAYER.step_s = 1;
+                    PLAYER.anim = mar_anim_stun;
+                    MARIA_API_PLAY_SFX(SFX_VO_MAR_PAIN_B);
+                    break;
 #endif
                 case PL_S_STAND:
                 case PL_S_WALK:

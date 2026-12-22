@@ -338,6 +338,35 @@ s16 AllocPrimitives(PrimitiveType kind, s32 count) {
 void MARIA_Load();
 void MarInit(s16 initParam);
 
+// Ultimate (2026-11-30; Classic as the PSP): her attacks x1.5, then
+// DRA's x2 in the inverted castle (func_800FD664, with the level bonus),
+// x2.5 there for her on Ultimate (2026-12-01: 20 -> 30 -> 75)
+static s32 Mar2Damage(s32 attack) {
+    if (!MOD_PS1_BALANCE()) {
+        attack = g_api.func_800FD664(attack * 3 / 2);
+        if (g_StageId & STAGE_INVERTEDCASTLE_FLAG) {
+            attack = attack * 5 / 4;
+        }
+        return attack;
+    }
+    return g_api.func_800FD664(attack);
+}
+
+// Ultimate: as strong as the Saturn Maria (her MarFxInit): 200 HP base (100
+// more than DRA's Ultimate start) and the Dragon Helm (its DEF), once:
+// the helm marks it (a new game, or an older Ultimate save). Classic: the
+// pause menu's Balance switch takes both back (charmenu.c)
+static void Mar2Ultimate(void) {
+    if (MOD_PS1_BALANCE() ||
+        g_Status.equipment[HEAD_SLOT] == ITEM_DRAGON_HELM) {
+        return;
+    }
+    g_Status.hpMax += 100;
+    g_Status.hp += 100;
+    g_Status.equipment[HEAD_SLOT] = ITEM_DRAGON_HELM;
+    g_api.MakeAll();
+}
+
 // the loaded file has no BSS: clear it once per load (this flag is in the
 // file's data, so every fresh load sets it again); symbols from mar2.ld
 extern u8 mar2_bss_start[];
@@ -349,7 +378,7 @@ static void MarPsxInit(u16 initParam) {
         memset(mar2_bss_start, 0, mar2_bss_end - mar2_bss_start);
         g_Mar2Fresh = 0;
         MARIA_Load();
-        g_api.CalcDealDamageMaria = g_api.func_800FD664;
+        g_api.CalcDealDamageMaria = Mar2Damage;
         g_api.CalcPlayerDamageMaria = g_api.CalcPlayerDamage;
     }
     g_ModSubwpnIcons = g_Mar2SubwpnIcons;
@@ -358,6 +387,7 @@ static void MarPsxInit(u16 initParam) {
 
     // Call the actual init function
     MarInit(initParam);
+    Mar2Ultimate();
 
     // her two slots (see Mar2RicToMaria); a swap in progress is dropped.
     // Without MOD_FLAG_MARIA_SUB2 (include/game.h: a new game, or a save
@@ -381,7 +411,16 @@ static void MarPsxInit(u16 initParam) {
     g_Mar2HudSec = g_Mar2Sec;
 }
 
+#include "mar2_orbs.h"
+
 void MarMain(void);
+void MarSetFall(void); // src/maria/pl_setstep.c
+void MarSetAnimation(AnimationFrame* anim);
+void MarSetStand(s32 velocityX);
+void MarSetCrouch(s32 kind, s32 velocityX);
+void MarSetInvincibilityFrames(s32 kind, s16 invincibilityFrames);
+static u8 g_Mar2Flash __attribute__((section(".data"))) = 0;   // our tint on
+static u8 g_Mar2Recover __attribute__((section(".data"))) = 0; // stagger cut
 static void MarPsxMain() {
     u32 other = g_Status.subWeapon;
 
@@ -391,7 +430,152 @@ static void MarPsxMain() {
     if (other != g_Mar2SecRic) {
         Mar2HudPickup();
     }
+    Mar2Orbs();
+    // a door opening holds the pad (EntityRedDoor: demo_timer, padSim 0)
+    // but not her run's speed (8 px a frame, PL_S_RUN, one of the steps
+    // that open a door): she slid on through the doorway into the next
+    // room's wall art until the door put her back. Her run stops as the
+    // door takes over, as her walk does (the PSP's too; user bug 2,
+    // 2026-12-05). Her air dash is that step too, with no gravity: in the
+    // air she falls (her fall step) to the floor while the door opens
+    // (user: she stayed in the air)
+    if (PLAYER.step == PL_S_RUN && g_Player.demo_timer && !g_Player.padSim) {
+        if (!(g_Player.vram_flag & TOUCHING_GROUND)) {
+            MarSetFall();
+        }
+        PLAYER.velocityX = 0;
+    }
+    // her stagger on the ground (the hit step's 6 standing, 7 crouching,
+    // ~22 frames, invincible): in its last two poses any input ends it,
+    // still invincible for its remaining frames and the usual 16 after,
+    // flashing all along,
+    // as Richter's (src/ric/pl_steps.c; 2026-12-06: moving early left
+    // her only the 16). Ultimate balance only, as his
+    g_Mar2Recover = 0;
+    if (PLAYER.step == PL_S_HIT && (PLAYER.step_s == 6 || PLAYER.step_s == 7) &&
+        !MOD_PS1_BALANCE() && g_Status.hp > 0 &&
+        PLAYER.pose >= 7 && // (its last two poses, as his hold)
+        ((g_Player.padPressed & (PAD_LEFT | PAD_RIGHT | PAD_DOWN)) ||
+         (g_Player.padTapped &
+          (PAD_CROSS | PAD_SQUARE | PAD_TRIANGLE | PAD_CIRCLE)))) {
+        AnimationFrame* a = PLAYER.anim;
+        s32 left = PLAYER.poseTimer > 0 ? PLAYER.poseTimer : 0;
+        s32 i;
+
+        for (i = PLAYER.pose + 1; a[i].duration && a[i].duration < 0xFFFE;
+             i++) {
+            left += a[i].duration;
+        }
+        MarSetInvincibilityFrames(1, left + 16);
+        if (PLAYER.step_s == 7) {
+            MarSetCrouch(0, PLAYER.velocityX);
+        } else {
+            MarSetStand(PLAYER.velocityX);
+        }
+        g_Mar2Recover = 1;
+    }
+    // her divekick: the stage's hit check keeps an enemy's touch off her only
+    // the frame her kick lands (src/st/collision.h), and her bounce off it
+    // (4 px a frame) still overlaps it, or another of a group, the next
+    // frames: a touch hit her 1-2 frames into the bounce (2026-12-06,
+    // GDB). The frame she bounces (her kick landed: unk44 0x80), 12
+    // invincible frames, the bounce's first rise (no blink: not a hit)
+    if (PLAYER.step == PL_S_JUMP && PLAYER.step_s == 0x70 &&
+        (g_Player.unk44 & 0x80)) {
+        MarSetInvincibilityFrames(1, 12);
+    }
+    // her run (dash) at the screen's edge: MarStepRun sets its speed back to
+    // 2 px a frame there each frame (meant to slow it), but it ends only at
+    // speed 0 or a wall tile, and a room's edge with no wall tile is neither:
+    // she ran in place forever (2026-12-06, Dracula's room, x 255).
+    // Running into the edge, her speed is 0: the run ends as at a wall
+    if (PLAYER.step == PL_S_RUN &&
+        ((PLAYER.posX.i.hi >= STAGE_WIDTH - 4 && PLAYER.velocityX > 0) ||
+         (PLAYER.posX.i.hi <= 4 && PLAYER.velocityX < 0))) {
+        PLAYER.velocityX = 0;
+    }
+    // a hit in her air dash (the run step) took the standing recoil (the
+    // mod's default for the run: src/maria/pl_steps.c MarStepHit), which in
+    // the air gave up at once for a fall: no recoil, and she could dash on
+    //. Taken as from a fall: the air recoil (knocked up
+    // and back). Only when the hit is taken (MarMain's own conditions)
+    if (PLAYER.step == PL_S_RUN && PLAYER.hitParams &&
+        !(g_Player.vram_flag & TOUCHING_GROUND) &&
+        !(g_Player.timers[PL_T_INVINCIBLE_SCENE] |
+          g_Player.timers[PL_T_INVINCIBLE]) &&
+        g_Player.grabState < GRAB_START) {
+        PLAYER.step = PL_S_FALL;
+    }
+    // ...and any hit whose ground recoil (the hit step's 6 standing / 7
+    // crouching) finds her off the ground (a ground dash's hit carrying her
+    // off an edge or a step, the floor flag gone that frame: Dracula's room,
+    // 2026-12-06): MarStepHit gives that recoil up for a plain fall (no
+    // knock back). It becomes the air recoil instead (its step 1, as from a
+    // fall: up 3 and her knock-back speed, already set)
+    if (PLAYER.step == PL_S_HIT && (PLAYER.step_s == 6 || PLAYER.step_s == 7) &&
+        !(g_Player.vram_flag & TOUCHING_GROUND)) {
+        PLAYER.step_s = 1;
+        PLAYER.velocityY = FIX(-3);
+        MarSetAnimation(D_pspeu_092C0790);
+    }
+    // the Outer Wall's doors (src/st/no1, rno1 e_red_door.c) also turn on
+    // the "on the ground" override (g_unkGraphicsStruct.unk20: no floor
+    // check) as they open, so from her air dash she walked through in the
+    // air at its height: while it holds her she goes down
+    // to the floor under her feet, 4 px a frame
+    if (g_unkGraphicsStruct.unk20 && g_Player.demo_timer) {
+        Collider col;
+        s32 i;
+        s16 fx = PLAYER.posX.i.hi +
+                 g_MarSensorsFloor[1].x; // (her feet; [0] probes 4 lower)
+        s16 fy = PLAYER.posY.i.hi + g_MarSensorsFloor[1].y;
+
+        for (i = 0; i < 4; i++) {
+            g_api.CheckCollision(fx, fy + i, &col, 0);
+            if (col.effects & EFFECT_SOLID) {
+                break;
+            }
+        }
+        PLAYER.posY.i.hi += i;
+        PLAYER.velocityY = 0;
+    }
+    // her heal handler (MarMain) plays no sound, as on the PSP: a heal like
+    // food's (healKind 1) gets Alucard's heal sound, as DRA's handler plays
+    // (not the crash's heal, which plays its own: unk28 set, unk2C 0)
+    // (2026-12-05)
+    if (g_Player.healKind == 1 && !(g_Player.unk28 && !g_Player.unk2C)) {
+        g_api.PlaySfx(SFX_HEALTH_PICKUP);
+    }
     MarMain(); // Circle swaps the two
+    // the attack flag (g_Player.unk46: 1 whip, 3 subweapon) outlives its
+    // attack when a held direction turns its last frames into a walk (or the
+    // walk's into a stand): MarStepStand / MarStepWalk only clear it at the
+    // animation's end, and the walk's own step_s 0 never does. Left set, it
+    // blocks the blade dash (and the crouch's jump / crash) until a later
+    // attack ends in place (the PSP's bug; tester 2026-12-09). The attacks
+    // all run in step_s 0x40-0x42: outside them it is stale
+    if ((g_Player.unk46 == 1 || g_Player.unk46 == 3) && PLAYER.step_s < 0x40 &&
+        (PLAYER.step == PL_S_STAND || PLAYER.step == PL_S_WALK ||
+         PLAYER.step == PL_S_CROUCH || PLAYER.step == PL_S_JUMP ||
+         PLAYER.step == PL_S_FALL)) {
+        g_Player.unk46 = 0;
+    }
+    // the blink after a hit (her timer PL_T_4, 16 frames, still invincible):
+    // DRA tints only player-format sprites with it (g_PlayerDraw colour
+    // blend, src/dra/4B758.c), and her frames here are sprite parts, so she
+    // never flashed. The parts' own tint (ENTITY_OPACITY)
+    // with the same pulse as Richter's (src/ric/pl_main.c)
+    if (g_Mar2Recover) { // (the hit's end set the blink to 16)
+        g_Player.timers[PL_T_4] = g_Player.timers[PL_T_INVINCIBLE];
+    }
+    if (g_Player.timers[PL_T_4]) {
+        PLAYER.drawFlags |= ENTITY_OPACITY;
+        PLAYER.opacity = (rsin((g_GameTimer & 0xF) * 256) + 0x1000) / 64 + 0x60;
+        g_Mar2Flash = 1;
+    } else if (g_Mar2Flash) {
+        PLAYER.drawFlags &= ~ENTITY_OPACITY;
+        g_Mar2Flash = 0;
+    }
     g_Mar2Pri = g_Status.subWeapon;
     g_Mar2Sec = g_Status.D_80097C40;
     if (g_Mar2Swap < 0) {

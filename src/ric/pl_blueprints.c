@@ -632,9 +632,9 @@ void MarDecodeSprites(void) {
 }
 
 // her attacks: Square shot, charge, kick, dive kick
-#include "../../mods/sotn-ultimate/src/maria_saturn/mar_attacks.h"
+#include "../../mods/sotn-ultimate/src/characters/maria_saturn/mar_attacks.h"
 // her command specials
-#include "../../mods/sotn-ultimate/src/maria_saturn/mar_specials.h"
+#include "../../mods/sotn-ultimate/src/characters/maria_saturn/mar_specials.h"
 
 // her palette in PAL_RICHTER (RAM copy and VRAM), as DRA's
 // ModRicCostumeApply does for Richter's coat
@@ -887,7 +887,7 @@ void RicEntityFactory(Entity* self) {
             self->posY.val = self->ext.factory.parent->posY.val;
             break;
         }
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
         // Saturn 060AC554: the axe crash's blueprint (row 41) has origin 10:
         // follow the player and keep FLAG_UNK_20000, so a room change during
         // its 32-frame delay does not destroy it (func_8011A9D8) before the
@@ -1040,6 +1040,15 @@ void func_80160D2C(Entity* self) {
         self->hitboxWidth = self->hitboxHeight = 9;
         self->ext.subweapon.subweaponId = PL_W_23;
         RicSetSubweaponParams(self);
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
+        // the slide's hitboxes (RicEntitySlideKick) took id 2 too
+        // (func_8015F9F0: id 2 is never recounted), so an enemy the slide hit
+        // in the last 32 frames (a chained second slide) ignored the kick:
+        // no damage, no bounce. Ultimate balance only (Classic: retail's)
+        if (!MOD_PS1_BALANCE() && self->enemyId == 2) {
+            self->enemyId = 3;
+        }
+#endif
         self->step++;
     }
 
@@ -3142,7 +3151,9 @@ void RicEntityTeleport(Entity* self) {
     bool var_s5;
 
     upperParams = self->params & 0xFE00;
+#if !defined(MOD_ULTIMATE) // (debug text: never shown on a US disc)
     FntPrint("pl_warp_flag:%02x\n", g_Player.warp_flag);
+#endif
     showParticles = false;
     var_s5 = false;
     switch (self->step) {

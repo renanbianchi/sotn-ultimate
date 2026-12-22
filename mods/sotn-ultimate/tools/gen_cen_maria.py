@@ -4,8 +4,8 @@
 
 The Saturn's STAGE_14 (CEN) has Maria fight Alucard before she gives him the
 Holy Glasses (entities 0x1D-0x25, 060E2F8C-060E69B8; ported to C in
-mods/sotn-ultimate/src/maria_saturn/mod_maria_boss.h). This writes the tables that code reads,
-mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h (rodata, included from e_maria.c):
+mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss.h). This writes the tables that code reads,
+mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h (rodata, included from e_maria.c):
 
   - her body: bank 0x060E9448 (317 images, 5 palettes), frame table
     0x060EAA2C (289 frames, up to 5 parts each). Each frame is composited
@@ -37,7 +37,7 @@ from saturn_sprites import SaturnStage, PsxSpriteSheet  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 SAT = os.path.join(ROOT, "disks/saturn")
-OUT = os.path.join(ROOT, "mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h")
+OUT = os.path.join(ROOT, "mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h")
 B = 0x060DC000
 
 BODY_BANK, BODY_FRAMES, NFRAMES = 0x060E9448, 0x060EAA2C, 289
@@ -147,6 +147,51 @@ def narrow(rows):
     return out
 
 
+# her palette 0's colours (as the playable Saturn Maria's, gen_mar_assets):
+# skin and gloves, the skirt's grey line beside its green
+MB_HAND = (2, 3, 4, 10)
+MB_GREY = (13, 14, 15)
+MB_GREEN = (5, 6, 7)
+
+
+def mnarrow(rows, x0, body):
+    """as the playable Saturn Maria (gen_mar_assets.knarrow, 
+    2026-12-14): a fixed grid from her origin, column x0 + c with
+    (x0 + c) % 5 == 4 dropped, so every frame drops the same columns (no
+    shimmer); a dropped pixel no neighbour in its row would cover, and (her
+    palette 0) a hand pixel or the skirt's grey line, goes into the kept
+    column beside it that is see-through or another colour, outer side
+    first. Her PS1 x of column x: x - x // 5"""
+    w = rows.shape[1]
+    keep = [c for c in range(w) if (x0 + c) % 5 != 4]
+    out = rows[:, keep].copy()
+    pos = {c: k for k, c in enumerate(keep)}
+    z = np.zeros(rows.shape[0], np.uint8)
+    for c in range(w):
+        if c in pos:
+            continue
+        nl = rows[:, c - 1] if c > 0 else z
+        nr = rows[:, c + 1] if c + 1 < w else z
+        v = rows[:, c]
+        lost = (v != 0) & (nl == 0) & (nr == 0)
+        if body:
+            hand = (np.isin(v, MB_HAND) | (np.isin(v, MB_GREY) & (np.isin(nl, MB_GREEN) | np.isin(nr, MB_GREEN)))) \
+                & (v != nl) & (v != nr)
+        else:
+            hand = z.astype(bool)
+        kl = max([pos[cc] for cc in range(c) if cc in pos], default=None)
+        kr = min([pos[cc] for cc in range(c + 1, w) if cc in pos], default=None)
+        for y in np.nonzero(lost | hand)[0]:
+            for dst in ((kl, kr) if c < w // 2 else (kr, kl)):
+                if dst is None:
+                    continue
+                cur = out[y, dst]
+                if lost[y] or (cur != 0 and cur not in MB_HAND and cur not in MB_GREY and cur != v[y]):
+                    out[y, dst] = v[y]
+                    break
+    return out
+
+
 def composite(st, parts, pals, cluts):
     """one PS1 image of the given parts -> (packed, raw size, x, y, clut
     offset, raw) or None. Parts of one palette keep it; several get a merged
@@ -203,7 +248,7 @@ def composite(st, parts, pals, cluts):
     idx = np.zeros(canvas.shape, np.uint8)
     for c, k in lut.items():
         idx[canvas == c] = k
-    nar = narrow(idx)
+    nar = mnarrow(idx, x0, clut == 0)
     ys, xs = np.nonzero(nar)
     if not len(ys):
         return None
@@ -219,7 +264,7 @@ def composite(st, parts, pals, cluts):
     raw = bytes([w, h, 0, 0]) + px
     packed = lzss(raw)
     assert unlzss(packed, len(raw)) == raw
-    px0 = int(round(x0 * 4 / 5)) + int(cx0)
+    px0 = x0 - x0 // 5 + int(cx0)
     return (packed, len(raw), px0, int(y0 + cy0), clut)
 
 
@@ -292,6 +337,10 @@ def fx(st):
             frames.append(sheet.frame(st, FIRE_BANK, FIRE_FRAMES, f))
         return frames
 
+    # her effects (the orb the four spirits tint, the flame streaks) by the
+    # columns that lose the least, as her playable beasts
+    import saturn_sprites
+    saturn_sprites.COLUMN_PICK.add(FX_BANK)
     probe = PsxSpriteSheet(FX_QUADS * 2, 0)
     fill(probe)
     sheet = PsxSpriteSheet(FX_QUADS, 0)
@@ -330,7 +379,7 @@ NEW_POST = [
 ]
 # (the US disc keeps these four as Japanese recordings, XA files 0x50-0x51
 # and 0x13-0x14 of the voice stream: the Saturn's lines; PS1 id = Saturn + 2)
-# The PS1 dub with the PSP boss (CENP.BIN only; user, 2026-11-13): the PSP
+# The PS1 dub with the PSP boss (CENP.BIN only; 2026-11-13): the PSP
 # English takes of the same ids (src/dra sound_mod_music.h routes 0x3C1-0x3C3
 # to the PSP table then) with the PSP script's text; 0x3C4 has no PSP take
 # and is cut, as the PSP script does. Maria's "I know." before it stays the
@@ -556,8 +605,9 @@ def main():
     w("    " + ", ".join(post))
     w("};")
     pre, post = scripts(PSP_PRE, PSP_POST)
-    w("#if defined(MOD_CENP)")
-    w("// the PS1 dub with the PSP boss: the PSP lines (PSP_PRE / PSP_POST)")
+    w("#if !defined(MOD_PTBR)")
+    w("// the PS1 dub's Missing lines English, either boss: the PSP lines")
+    w("// (PSP_PRE / PSP_POST; src/st/cen/cutscene.c)")
     w("u8 g_MbScriptPrePsp[] MOD_RO = {")
     w("    " + ", ".join(pre))
     w("};")

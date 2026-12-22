@@ -5,9 +5,9 @@
 #define STAGE_IS_CEN
 
 #include <stage.h>
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Richter and both Marias see the Castle Center as after Maria's scene: no
-// Maria, no scene, the Holy Glasses chamber done (user, 2026-11-14)
+// Maria, no scene, the Holy Glasses chamber done
 #define CEN_MARIA_DONE() (g_CastleFlags[MET_MARIA_IN_CEN] || MOD_RIC_ULTIMATE())
 #else
 #define CEN_MARIA_DONE() (g_CastleFlags[MET_MARIA_IN_CEN])
@@ -127,8 +127,8 @@ enum MarEntities {
 void EntityExplosionVariants(Entity* entity);
 void EntityGreyPuff(Entity* entity);
 
-#if defined(MOD_SATURN) && VERSION == VER_US
-#include "../../../mods/sotn-ultimate/src/maria_saturn/cen_mod_maria_boss.h"
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+#include "../../../mods/sotn-ultimate/src/characters/maria_saturn/cen_mod_maria_boss.h"
 #endif
 
 /*** Initializers ***/
@@ -186,14 +186,14 @@ enum MarAnimset {
 };
 
 #define MAR_SFX_OFFSET 21
-#include "../../../mods/sotn-ultimate/src/maria_psp/cen_mod_psp_weapons.h"
+#include "../../../mods/sotn-ultimate/src/characters/maria_psp/cen_mod_psp_weapons.h"
 #define MARIA g_Entities[STAGE_ENTITY_START]
 #define MARIA_AFTERIMAGE_1 g_Entities[STAGE_ENTITY_START + E_AFTERIMAGE_1]
 #define MARIA_AFTERIMAGE_2 g_Entities[STAGE_ENTITY_START + E_AFTERIMAGE_2]
 #define MARIA_AFTERIMAGE_3 g_Entities[STAGE_ENTITY_START + E_AFTERIMAGE_3]
 extern PlayerState g_Maria;
 #if defined(MOD_CENP_BOSS)
-#include "../../../mods/sotn-ultimate/src/maria_psp/mod_cenp.h"
+#include "../../../mods/sotn-ultimate/src/characters/maria_psp/mod_cenp.h"
 #endif
 #endif
 

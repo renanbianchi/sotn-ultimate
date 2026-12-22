@@ -9,7 +9,7 @@ SD_RIH (its VB is exactly vab1Len, 0xE190) with the clips on programs 1/2;
 upstream then patches DRA's g_SfxData for Richter's 16 voice ids. Here
 nothing in DRA is patched: the clips go into the vab 1 slots that those 16
 ids already name (retail prog / tone / note, so the centre note plays each
-at its own rate), and mods/sotn-ultimate/src/maria_psp/mar2.c MarPlaySfx maps her ids to them
+at its own rate), and mods/sotn-ultimate/src/characters/maria_psp/mar2.c MarPlaySfx maps her ids to them
 (SLOTS below = its g_Mar2SfxSlot).
 
 The file has MARIA_SD.BIN's layout (gen_mar_sounds.py; src/dra/cd.c moves
@@ -117,6 +117,12 @@ def build(clips, out, what=None):
         vab.tones[prog][tone] = dict(
             template, prog=prog, vag=len(vab.vags), vol=127, pan=64,
             center=c, shift=f, min=0, max=127, adsr1=ADSR[0], adsr2=ADSR[1])
+        # tone + 1: voice 21's (DRA keys channels 20/21 as a pair; her lines
+        # play there, src/disc/cd_mod_files.h ModMarSfxPrio). The silent blank
+        # at the clip's note, pitch 1.0: its end flag releases voice 21 (at
+        # the blank's own centre it keyed at pitch 0 and stayed held)
+        assert tone + 1 < 16 and vab.tones[prog][tone + 1]["vag"] == 1, (name, "pair")
+        vab.tones[prog][tone + 1] = dict(vab.tones[prog][tone + 1], center=e["note"], shift=0)
     vh1, vb1 = finish(vab, 1)
     # vab 2: the retail prologue Maria bank, padded to vab2Len
     vh2, vb2 = finish(load_vab(TEMPLATE[2]), 2)

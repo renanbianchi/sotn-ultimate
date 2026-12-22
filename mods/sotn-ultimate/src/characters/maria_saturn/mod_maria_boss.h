@@ -21,14 +21,14 @@
 #include "sfx.h"
 
 extern s16** spriteBanks[];
-#include "../../../../src/dra/mod_xa_music.h"
+#include "../../../../../src/dra/mod_xa_music.h"
 // the fight's music: the Saturn's 0xE0000123, SD/SD23.PCM, a Saturn-only
 // track (mods/sotn-ultimate/tools/gen_saturn_music.py)
 #define MOD_MB_MUSIC MU_MOD_MARIA_BOSS
 
 #define MOD_MB_TABLES
 #include "mod_maria_boss_data.h"
-#include "../../../../src/st/cen/mod_cen_sfx.h"
+#include "../../../../../src/st/cen/mod_cen_sfx.h"
 
 // Saturn entity ids -> sub-entity numbers (params >> 8)
 enum {
@@ -966,7 +966,7 @@ static void MbBody(Entity* self) {
     }
 
     // 060E4F4A: afterimages while dashing / breathing fire (steps 18, 19);
-    // as the user saw on the Saturn, her trail is on whenever she moves
+    // as the author saw on the Saturn, her trail is on whenever she moves
     // (walk, run, slide, jump): one every 5 frames once she has moved
     absX = self->posX.i.hi + g_Tilemap.scrollX.i.hi;
     d = self->posY.i.hi + g_Tilemap.scrollY.i.hi;

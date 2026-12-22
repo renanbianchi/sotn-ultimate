@@ -4,7 +4,7 @@
 #include <sfx.h>
 
 #define RIC_SPRITE_COUNT 197 // useful to sync PSX and PSP
-#include "../../mods/sotn-ultimate/src/maria_saturn/ric_mod_maria.h"
+#include "../../mods/sotn-ultimate/src/characters/maria_saturn/ric_mod_maria.h"
 
 #define GAME_OVER 0x80000
 
@@ -308,7 +308,7 @@ extern AnimationFrame ric_anim_press_up[];
 extern AnimationFrame ric_anim_stop_run[];
 extern AnimationFrame ric_anim_stand[];
 extern AnimationFrame ric_anim_stand_relax[];
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
 extern AnimationFrame ric_anim_stairs_up[];
 extern AnimationFrame ric_anim_stairs_down[];
 AnimationFrame* RicStairsAnim(void);

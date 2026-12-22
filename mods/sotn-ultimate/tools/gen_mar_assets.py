@@ -47,7 +47,7 @@ SAT_Y = -1
 # her walk (Saturn 060C29B0) isn't level in its Saturn data (PS1 Richter's
 # walk is): 26-28 and 32-34 end one row below her standing frame (lifted 1
 # px), 24 one row above it (lowered 1 px), so she neither sinks into the
-# floor mid-stride nor floats (user report, 2026-11-13). {frame: dy}, + down
+# floor mid-stride nor floats. {frame: dy}, + down
 WALK_FIX = {24: 1, 26: -1, 27: -1, 28: -1, 32: -1, 33: -1, 34: -1}
 STAND = 0x060C28E8  # her idle (Saturn 060A9210 off a ledge)
 
@@ -69,7 +69,7 @@ ANIM_MAP = {
     "D_801555E8": 0x060C2ED8,
     "D_80155638": 0x060C2F00,
     "ric_anim_run": 0x060C2A18,
-    # her skid after a run (Saturn 060A6A94; user report 2026-11-19)
+    # her skid after a run (Saturn 060A6A94; player report 2026-11-19)
     "ric_anim_stop_run": 0x060C2A40,
     "ric_anim_stun": 0x060C2C28,
     "D_8015569C": 0x060C2D84,
@@ -118,7 +118,7 @@ EXTRA_ANIMS = {
     "mar_anim_throw_b": 0x060C2EA8,  # same, vram_flag & 0x20
     "mar_anim_stop_run_b": 0x060C2A74,  # her skid, vram_flag & 0x20
     # hit in the air (060A7870: damage kinds but 2, 4, 5, while jumping or
-    # falling; user report 2026-11-20, never seen in the port)
+    # falling; player report 2026-11-20, never seen in the port)
     "mar_anim_hit_air": 0x060C2DA8,
     # her command specials (060A9F54 table; 060A9064 runs steps 0x30-0x35).
     # Their POSE_JUMPs (into the Saturn's own group) end the animation here;
@@ -218,8 +218,182 @@ def mapcol(c):
     return c - (c - PHASE + 4) // 5 if PHASE != 4 else c - (c + 1) // 5
 
 
+# Her own frames (not the effects or summons): one set of absolute Saturn
+# columns kept for every frame (frames share her origin, so every animation
+# narrows alike and nothing shimmers frame to frame), chosen by least loss
+# over all her images at their places instead of the fixed 1-in-5 phase: a
+# column is cheap to drop where it repeats its neighbour. Her hands weigh
+# more (skin 2-4, gloves 10: her face too), so the cuts go round them
+#. One drop in every 5-column block, as the phase: her
+# width and her images' size stay as they were (a looser spread made her
+# 2 px wider at the middle and overflowed MAR).
+HAND_COLOURS = (2, 3, 4, 10)
+HAND_WEIGHT = 3
+# the grey line down her skirt (grey 13-15 with the skirt's green 5-7 beside
+# it): it tells her poses apart, so it weighs as her hands and is kept the
+# same way
+SKIRT_GREY = (13, 14, 15)
+SKIRT_GREEN = (5, 6, 7)
+# a block keeps the phase's column unless another saves more than this
+# much loss. For now every block keeps it: moving a block's cut re-pairs
+# the 4bpp pixels of every image across it and costs about 2 KB packed
+# each, and MAR has none to spare. Her hands and
+# the skirt line are kept by knarrow's rescue instead.
+# Lower it if MAR gets room (her summon art loaded on demand, ~23 KB).
+PHASE_BIAS = 10 ** 9
+KEEP = None  # (first absolute x, last + 1, frozenset of kept x)
+
+
+def choose_keep(placed):
+    """placed: [(image, left)] -> KEEP"""
+    global KEEP
+    lo = min(l for _, l in placed) - 1
+    hi = max(l + im.shape[1] for im, l in placed) + 1
+    W = hi - lo
+    loss = np.zeros(W)
+    for im, l in placed:
+        a = np.zeros((im.shape[0], W + 2), np.int16)
+        a[:, l - lo + 1:l - lo + 1 + im.shape[1]] = im
+        mid, lef, rig = a[:, 1:-1], a[:, :-2], a[:, 2:]
+        skirt = np.isin(mid, SKIRT_GREY) & (np.isin(lef, SKIRT_GREEN) | np.isin(rig, SKIRT_GREEN))
+        wt = np.where(np.isin(mid, HAND_COLOURS) | np.isin(lef, HAND_COLOURS)
+                      | np.isin(rig, HAND_COLOURS) | skirt, HAND_WEIGHT, 1)
+        dl = ((mid != lef) * wt).sum(axis=0)
+        dr = ((mid != rig) * wt).sum(axis=0)
+        loss += np.minimum(dl, dr)
+    # exactly one column dropped in every 5-column block (the blocks the
+    # phase drops one from: x // 5), so any stretch of her keeps the width
+    # it had (her proportions and her images' size don't change); in each
+    # block the column that loses least, never next to the previous block's
+    lo5, hi5 = (lo // 5) * 5, -(-hi // 5) * 5
+    lossx = {x: (loss[x - lo] if lo <= x < hi else 0.0) for x in range(lo5, hi5)}
+    nb = (hi5 - lo5) // 5
+    INF = float("inf")
+    best = [[INF] * 5 for _ in range(nb)]
+    back = [[0] * 5 for _ in range(nb)]
+    def bias(x):
+        return 0 if x % 5 == PHASE else PHASE_BIAS
+    for i in range(5):
+        best[0][i] = lossx[lo5 + i] + bias(lo5 + i)
+    for k in range(1, nb):
+        for i in range(5):
+            for p in range(5):
+                if p == 4 and i == 0:
+                    continue  # side by side across the blocks' edge
+                v = best[k - 1][p] + lossx[lo5 + 5 * k + i] + bias(lo5 + 5 * k + i)
+                if v < best[k][i]:
+                    best[k][i], back[k][i] = v, p
+    i = min(range(5), key=lambda i: best[nb - 1][i])
+    total = best[nb - 1][i]
+    dropped = set()
+    for k in range(nb - 1, -1, -1):
+        dropped.add(lo5 + 5 * k + i)
+        i = back[k][i]
+    kept = set(x for x in range(lo5, hi5) if x not in dropped)
+    lo, hi = lo5, hi5
+    phase_loss = sum(lossx[x] for x in range(lo, hi) if x % 5 == PHASE)
+    print("mar: her columns least-loss: loss %d against the phase's %d" % (
+        total, phase_loss))
+    KEEP = (lo, hi, frozenset(kept))
+
+
+def kept_col(x):
+    lo, hi, kept = KEEP
+    return x in kept if lo <= x < hi else x % 5 != PHASE
+
+
+def _kcount(c):
+    if c >= 0:
+        return sum(1 for x in range(0, c) if kept_col(x))
+    return -sum(1 for x in range(c, 0) if kept_col(x))
+
+
+KOFF = None
+
+
+def kmapcol(c):
+    """PS1 column of a kept absolute Saturn column (KEEP), shifted so her
+    middle (absolute -12..12, her body) lands where the phase put it: her
+    art stays centred on her hitbox and origin"""
+    global KOFF
+    if KOFF is None:
+        d = [mapcol(x) - _kcount(x) for x in range(-12, 13) if kept_col(x) and x % 5 != PHASE]
+        KOFF = round(sum(d) / len(d))
+        print("mar: her columns placed %+d px to stay centred" % KOFF)
+    return _kcount(c) + KOFF
+
+
+# Her idle (frames 47-61): the skirt's lower-right step (a column of two
+# greens over its grey hem, one past the skirt's edge) sits on a dropped
+# column in most of them (Saturn x 9), so it went; it stays, one PS1 column
+# past the skirt's narrowed edge, in its Saturn colours (2026-12-21,
+# from a tester's screenshot; previewed and approved)
+SKIRT_STEP_FRAMES = range(47, 62)
+SKIRT_STEP_COLOURS = (5, 6, 0xC, 0xD, 0xE)  # the skirt's greens and greys
+
+
+def skirt_step(img, nar, left, top):
+    """nar (knarrow's) with the step kept: in rows y -4..9 of her frame,
+    where the skirt's last pixel (x 2..13) is on a dropped column, that
+    pixel goes just past the narrowed row's last skirt pixel"""
+    w = img.shape[1]
+    cols = [c for c in range(w) if kept_col(left + c)]
+    for yy in range(img.shape[0]):
+        if not -4 <= top + yy < 10:
+            continue
+        xs = [c for c in range(w) if 2 <= left + c < 14 and img[yy, c] in SKIRT_STEP_COLOURS]
+        if not xs or kept_col(left + max(xs)):
+            continue
+        ks = [k for k, c in enumerate(cols) if 2 <= left + c < 14 and nar[yy, k] in SKIRT_STEP_COLOURS]
+        if ks and ks[-1] + 1 < nar.shape[1] and nar[yy, ks[-1] + 1] == 0:
+            nar[yy, ks[-1] + 1] = img[yy, max(xs)]
+    return nar
+
+
+def knarrow(img, left):
+    """b.narrow with KEEP: a dropped pixel with no neighbour in its row
+    keeps its place, and so does a hand pixel (HAND_COLOURS) its row would
+    lose (unlike both neighbours): it goes into the kept column beside it
+    that is see-through or another colour, outer side first"""
+    w = img.shape[1]
+    cols = [c for c in range(w) if kept_col(left + c)]
+    out = img[:, cols].copy()
+    pos = {c: k for k, c in enumerate(cols)}
+    for c in range(w):
+        if c in pos:
+            continue
+        nl = img[:, c - 1] if c > 0 else np.zeros(img.shape[0], np.uint8)
+        nr = img[:, c + 1] if c + 1 < w else np.zeros(img.shape[0], np.uint8)
+        v = img[:, c]
+        lost = (v != 0) & (nl == 0) & (nr == 0)
+        hand = (np.isin(v, HAND_COLOURS) | (np.isin(v, SKIRT_GREY) & (np.isin(nl, SKIRT_GREEN)
+                                                                       | np.isin(nr, SKIRT_GREEN)))) & (v != nl) & (v != nr)
+        # destinations: the kept columns left and right of it
+        kl = max([pos[cc] for cc in range(c) if cc in pos], default=None)
+        kr = min([pos[cc] for cc in range(c + 1, w) if cc in pos], default=None)
+        for y in np.nonzero(lost | hand)[0]:
+            for dst in ((kl, kr) if c < w // 2 else (kr, kl)):
+                if dst is None:
+                    continue
+                cur = out[y, dst]
+                if lost[y] or (cur != 0 and not np.isin(cur, HAND_COLOURS) and not np.isin(cur, SKIRT_GREY)
+                               and cur != v[y]):
+                    out[y, dst] = v[y]
+                    break
+    return out
+
+
 def lzss(data):
-    """flag byte (LSB first): 1 = literal, 0 = match u16 (off-1) | (len-3)<<12"""
+    """flag byte (LSB first): 1 = literal, 0 = match u16 (off-1) | (len-3)<<12.
+    Optimal parse: the longest match at every position
+    (3-byte hash chains, 4 KB window, up to 18), then the cheapest mix of
+    literals (9 bits) and matches (17 bits) from the end; same format, the
+    overlay's unpacker is unchanged, about 1.4 KB smaller than greedy"""
+    return _lzss_opt(data)
+
+
+def _lzss_greedy(data):
+    """the first packer: the longest match at each step"""
     out = bytearray()
     i = 0
     n = len(data)
@@ -248,6 +422,59 @@ def lzss(data):
                 out.append(data[i])
                 i += 1
         out[flag_pos] = flags
+    return bytes(out)
+
+
+def _lzss_opt(data):
+    n = len(data)
+    heads = {}
+    M = [0] * n
+    O = [0] * n
+    for i in range(n):
+        if i + 3 <= n:
+            key = data[i:i + 3]
+            best, boff = 0, 0
+            for j in reversed(heads.get(key, ())):
+                if i - j > 4096:
+                    break
+                k = 3
+                while k < 18 and i + k < n and data[j + k] == data[i + k]:
+                    k += 1
+                if k > best:
+                    best, boff = k, i - j
+                    if k == 18:
+                        break
+            M[i], O[i] = best, boff
+            heads.setdefault(key, []).append(i)
+    INF = 1 << 60
+    cost = [INF] * (n + 1)
+    choice = [0] * (n + 1)
+    cost[n] = 0
+    for i in range(n - 1, -1, -1):
+        cost[i] = 9 + cost[i + 1]
+        choice[i] = 1
+        for L in range(3, M[i] + 1):
+            c = 17 + cost[i + L]
+            if c < cost[i]:
+                cost[i], choice[i] = c, L
+    out = bytearray()
+    i = 0
+    while i < n:
+        fp = len(out)
+        out.append(0)
+        flags = 0
+        for bit in range(8):
+            if i >= n:
+                break
+            L = choice[i]
+            if L >= 3:
+                out += struct.pack("<H", (O[i] - 1) | ((L - 3) << 12))
+                i += L
+            else:
+                flags |= 1 << bit
+                out.append(data[i])
+                i += 1
+        out[fp] = flags
     return bytes(out)
 
 
@@ -518,12 +745,102 @@ SP_PAL_SLOT = 0x143
 # Too big for the slot alone: packed into the slot block and SP_FLAME_VRAM
 # (MarSpLoad(4) at her third Byakko animation)
 SP_TRANSPOSE = {(12, 3)}  # the dragon's head, stored on its side (u = y)
+# banks drawn with rotated quads, which sample a texel past an image's edge:
+# a transparent 1-px border round each of their images in the atlas (the
+# dragon's head sat on its scales' top row: blue dots by its face, 
+# 2026-12-14)
+SP_PAD = {"mar_fxbank_seiryu"}
 SP_CHUNK = 4816  # sizeof(mar_buf)
 
 
-def sp_narrow(img):
-    keep = [c for c in range(img.shape[1]) if c % 5 != 4]
-    return img[:, keep]
+def sp_narrow(img, pal=None):
+    """a special move's image narrowed to 4/5 (2026-12-14, after
+    Maria's own): in each 5-column block the column that loses least (its
+    pixels most like a neighbour's; reds/oranges, the eyes, count 8), never
+    two side by side; an image mirror-symmetric about its content's middle
+    (85% of its pixels) drops mirrored pairs instead (the dragon's eyes and
+    nose stayed uneven), its empty margins as before; a dropped pixel no
+    neighbour in its row would cover moves into a see-through column beside"""
+    W = img.shape[1]
+    wt = np.zeros(16, bool)
+    if pal is not None:
+        for i, c in enumerate(pal[:16]):
+            R, G, B = (c & 31) << 3, (c >> 5 & 31) << 3, (c >> 10 & 31) << 3
+            wt[i] = i and R > 120 and R > 2 * B and R > G
+    a = np.zeros((img.shape[0], W + 2), np.int16)
+    a[:, 1:-1] = img
+    mid, lef, rig = a[:, 1:-1], a[:, :-2], a[:, 2:]
+    w = np.where(wt[mid] | wt[lef] | wt[rig], 8, 1) * (mid != 0)
+    loss = np.minimum(((mid != lef) * w).sum(0), ((mid != rig) * w).sum(0)).astype(float)
+    cols = np.nonzero((img != 0).any(0))[0]
+    axis = _sp_axis(img) if len(cols) else None
+    if axis is not None and abs(axis - (cols[0] + cols[-1])) > 1:
+        axis = None
+    if axis is None:
+        n = len([c for c in range(W) if c % 5 == 4])
+        blocks = [list(range(5 * k, min(W, 5 * k + 5))) for k in range(-(-W // 5))]
+        blocks = [b for b in blocks if any(c % 5 == 4 for c in b)]
+        drop = _sp_pick(blocks, lambda c: loss[c])[:n] if blocks else []
+    else:
+        c0, c1 = int(cols[0]), int(cols[-1])
+        a2 = c0 + c1
+        right = [c for c in range(c0, c1 + 1) if 2 * c > a2 + 1]
+        npair = min(round((c1 - c0 + 1) * 0.2 / 2), len(right) // 2)
+        k = len(right)
+        half = _sp_pick([right[i * k // npair:(i + 1) * k // npair] for i in range(npair)],
+                        lambda c: loss[c] + loss[a2 - c]) if npair else []
+        drop = half + [a2 - c for c in half]
+        drop += list(range(0, c0 - round(c0 * 0.8)))
+        rm = W - 1 - c1
+        drop += list(range(W - (rm - round(rm * 0.8)), W))
+    drop = set(drop)
+    keep = [c for c in range(W) if c not in drop]
+    out = img[:, keep].copy()
+    pos = {c: k for k, c in enumerate(keep)}
+    for c in sorted(drop):
+        nl = img[:, c - 1] if c > 0 else np.zeros(img.shape[0], np.uint8)
+        nr = img[:, c + 1] if c + 1 < W else np.zeros(img.shape[0], np.uint8)
+        lost = (img[:, c] != 0) & (nl == 0) & (nr == 0)
+        for y in np.nonzero(lost)[0]:
+            for dst in (c - 1, c + 1):
+                if dst in pos and out[y, pos[dst]] == 0:
+                    out[y, pos[dst]] = img[y, c]
+                    break
+    return out
+
+
+def _sp_pick(blocks, loss):
+    """one column from each block, least total loss, no two side by side"""
+    best = [{c: (loss(c), None) for c in blocks[0]}]
+    for b in blocks[1:]:
+        cur = {}
+        for c in b:
+            opts = [(v + loss(c), q) for q, (v, _) in best[-1].items() if abs(q - c) > 1]
+            cur[c] = min(opts) if opts else (float("inf"), None)
+        best.append(cur)
+    c = min(best[-1], key=lambda k: best[-1][k][0])
+    out = []
+    for k in range(len(best) - 1, -1, -1):
+        out.append(c)
+        c = best[k][c][1]
+    return sorted(out)
+
+
+def _sp_axis(im):
+    """a2 (column c mirrors a2 - c) of a mirror-symmetric image, or None"""
+    H, W = im.shape
+    best = (0, None)
+    for a2 in range(W // 2, 3 * W // 2):
+        n = m = 0
+        for c in range(W):
+            v = im[:, c] != 0
+            n += v.sum()
+            d = a2 - c
+            if 0 <= d < W:
+                m += ((im[:, c] == im[:, d]) & v).sum()
+        if n and m / n > best[0]:
+            best = (m / n, a2)
+    return best[1] if best[0] >= 0.85 else None
 
 
 def shared_bank(i):
@@ -571,7 +888,7 @@ def gen_sp(prg):
     pk["S4"] = (d_imgs, [d_pals[9]],
                 [[]] + [[(0, 0, 0, 3 + k)] for k in range(1, 11)])
     W = FX_VRAM_W * 4
-    cache_path = os.path.join(OUT, "sp_cache.pkl")
+    cache_path = os.path.join(OUT, "sp_cache_opt.pkl")  # (optimal packer: a greedy one's results must not come back)
     try:
         cache = pickle.load(open(cache_path, "rb"))
     except (OSError, EOFError, pickle.UnpicklingError):
@@ -591,14 +908,17 @@ def gen_sp(prg):
         assert ytop, ("v 0: see u_first", block)
         # every image the frames use, narrowed (flips are part flags)
         imgs_used = {}
+        pad = {}
         for name, r, frames, _ in banks:
             imgs, _, sframes = pk[r]
+            pals_ = pk[r][1]
             for f in frames:
                 for attr, x, y, j in sframes[f]:
-                    im = sp_narrow(imgs[j])
+                    im = sp_narrow(imgs[j], pals_[min(attr >> 8, len(pals_) - 1)] if pals_ else None)
                     if (r, j) in SP_TRANSPOSE:
                         im = np.ascontiguousarray(im.T)
                     imgs_used[(r, j)] = im
+                    pad[(r, j)] = 1 if name in SP_PAD else 0
         order = sorted(imgs_used, key=lambda k: (-imgs_used[k].shape[0],
                                                   -imgs_used[k].shape[1]))
         atlas = np.zeros((256, W), np.uint8)
@@ -608,15 +928,16 @@ def gen_sp(prg):
         sky = [1] * (W - 1)
         for k in order:
             im = imgs_used[k]
-            h, w = im.shape
+            b = pad[k]
+            h, w = im.shape[0] + 2 * b, im.shape[1] + 2 * b
             best = None
             for x in range(u_first(bx), W - w):
                 top = max(sky[x:x + w])
                 if best is None or top < best[0]:
                     best = (top, x)
             top, x = best
-            atlas[top:top + h, x:x + w] = im
-            where[k] = (x, top)
+            atlas[top + b:top + h - b, x + b:x + w - b] = im
+            where[k] = (x + b, top + b)
             for c in range(x, x + w):
                 sky[c] = top + h
         H = max(sky)
@@ -796,11 +1117,18 @@ def main():
         if fr and fr[3] not in first:
             first[fr[3]] = fr
     import pickle
-    cache_path = os.path.join(OUT, "lz_cache.pkl")
+    cache_path = os.path.join(OUT, "lz_cache_opt.pkl")  # (optimal packer)
     try:
         cache = pickle.load(open(cache_path, "rb"))
     except (OSError, EOFError, pickle.UnpicklingError):
         cache = {}
+    placed = []
+    for j in range(nimg):
+        img = s.image(j)
+        fr = first.get(j)
+        placed.append((img, (fr[1] - img.shape[1] // 2) if fr else 0))
+    choose_keep(placed)
+    step_images = {frames[f][3] for f in SKIRT_STEP_FRAMES if frames[f]}
     sprites = []  # (header+packed bytes, raw size, x0, y0, left_ps1, top)
     raw_total = packed_total = 0
     maxpix = 0
@@ -809,11 +1137,13 @@ def main():
         h, w = img.shape
         fr = first.get(j)
         left = (fr[1] - w // 2) if fr else 0
-        nar = b.narrow(img, left, PHASE, True)
+        nar = knarrow(img, left)
+        if j in step_images:
+            nar = skirt_step(img, nar, left, fr[2] - h // 2)
         c, x0, y0 = b.crop(nar)
         ch, cw = c.shape
-        kept = [x for x in range(left, left + w) if x % 5 != PHASE]
-        left_ps1 = mapcol(kept[0]) if kept else 0
+        kept = [x for x in range(left, left + w) if kept_col(x)]
+        left_ps1 = kmapcol(kept[0]) if kept else 0
         px = b.pack_psx(c)
         hdr = bytes([cw, ch, 0, 0])
         packed = cache.get(px)
@@ -835,9 +1165,9 @@ def main():
         fl, x, y, j = fr
         h, w = s.image(j).shape
         left = x - w // 2
-        kept = [c for c in range(left, left + w) if c % 5 != PHASE]
+        kept = [c for c in range(left, left + w) if kept_col(c)]
         _, _, x0, y0, _ = sprites[j]
-        fr_out.append((j, mapcol(kept[0]) + x0,
+        fr_out.append((j, kmapcol(kept[0]) + x0,
                        y - h // 2 + y0 + SAT_Y + WALK_FIX.get(f, 0), 0, fl))
     # hitboxes: 4 signed bytes x, y, w, h up to the palette table
     hb = []

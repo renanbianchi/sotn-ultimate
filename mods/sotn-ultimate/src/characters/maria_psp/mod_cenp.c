@@ -21,8 +21,8 @@
 #include "mod_cenp_sfx.h"
 
 // the Saturn fight's two scripts (the PS1 scene split around the fight;
-// cut from mods/sotn-ultimate/src/maria_saturn/mod_maria_boss_data.h by
-// build_cenp.sh)
+// cut from mods/sotn-ultimate/src/characters/maria_saturn/mod_maria_boss_data.h
+// by build_cenp.sh)
 #define MOD_RO __attribute__((section(".rodata")))
 #include "mb_scripts.h"
 
@@ -226,6 +226,18 @@ void EntityMariaPsp(Entity* self) {
     // y 0x101 directly; left at 444 it drew stale VRAM)
     if (g_CenpState == 0) {
         g_PlayerDraw[MAR_UNK5A_BODY].rect0.y = 444;
+    }
+
+    // a hit's stun (the weapon's stunFrames, the Bastard Sword's 4): the
+    // stage's Update() holds an entity still while it counts down, but she
+    // is not run by it (below), so she never stopped. The PSP's fight (and
+    // its Maria Tactics demo: 4 frames off per sword hit, user test
+    // 2026-12-11) freezes her as any enemy
+    if (MARIA.stunFrames) {
+        MARIA.stunFrames--;
+        if (!(MARIA.flags & FLAG_UNK_100000)) {
+            return;
+        }
     }
 
     EntityMariaPspMain(self);

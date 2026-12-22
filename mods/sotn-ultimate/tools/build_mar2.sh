@@ -4,8 +4,8 @@
 # Chronicles) Maria, the select screen's Maria "PSP" version.
 #
 # MARIA2.BIN = src/maria (the PSP player overlay, fully decompiled) + the
-# PS1 glue mods/sotn-ultimate/src/maria_psp/mar2.c, compiled with mipsel gcc as the upstream
-# mods/mariapsp-forpsx does and linked at 0x8013C000 (mods/sotn-ultimate/src/maria_psp/mar2.ld).
+# PS1 glue mods/sotn-ultimate/src/characters/maria_psp/mar2.c, compiled with mipsel gcc as the upstream
+# mods/mariapsp-forpsx does and linked at 0x8013C000 (mods/sotn-ultimate/src/characters/maria_psp/mar2.ld).
 # src/dra/cd.c loads it instead of MARIA.BIN when MOD_MARIA_PSP().
 # MARIA2_SD.BIN = her PSP voice (tools/maria-sfx + gen_mar2_sounds.py).
 #
@@ -41,10 +41,10 @@ CC=mipsel-linux-gnu-gcc
 CFLAGS="-mno-abicalls -G0 -fno-pic -g -O2 -Iinclude -Iinclude/psxsdk -Isrc/maria -msoft-float -march=3000
  -funsigned-char -fpeephole -ffunction-cse -fpcc-struct-return -fcommon -fno-stack-protector
  -D_internal_version_us -DMARIA_SFX_MOD=1 -w"
-# her subweapon drop frames from the PSP DRA (mods/sotn-ultimate/src/maria_psp/mar2_items.h)
+# her subweapon drop frames from the PSP DRA (mods/sotn-ultimate/src/characters/maria_psp/mar2_items.h)
 python3 mods/sotn-ultimate/tools/gen_mar2_items.py
 objs="$OUT/mar2.o"
-$CC $CFLAGS -c mods/sotn-ultimate/src/maria_psp/mar2.c -o "$OUT/mar2.o"
+$CC $CFLAGS -c mods/sotn-ultimate/src/characters/maria_psp/mar2.c -o "$OUT/mar2.o"
 for c in src/maria/*.c; do
     b=$(basename "$c" .c)
     $CC $CFLAGS -c "$c" -o "$OUT/$b.o"
@@ -75,7 +75,7 @@ for s in $(for o in $objs; do mipsel-linux-gnu-nm -u "$o"; done | awk '{print $2
     fi
 done
 $CC -nostdlib -Wl,-Map="$OUT/mar2.map" -Wl,--build-id=none -Wl,--no-check-sections \
-    -T mods/sotn-ultimate/src/maria_psp/mar2.ld -T "$OUT/mod_syms.txt" \
+    -T mods/sotn-ultimate/src/characters/maria_psp/mar2.ld -T "$OUT/mod_syms.txt" \
     -T config/undefined_syms.us.txt -T "$OUT/symbols.txt" -o "$OUT/mar2.elf" $objs
 mipsel-linux-gnu-objcopy -O binary -j .data -j .rodata -j .text "$OUT/mar2.elf" build/us/MARIA2.BIN
 

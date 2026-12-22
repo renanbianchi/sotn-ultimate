@@ -432,6 +432,7 @@ def main():
         x, y = struct.unpack_from("<hh", out, q + 2)
         struct.pack_into("<hh", out, q + 2, x + fx, y + fy)
     stairs_coat_down(out, frames, sprites, new, frame_fix, syms)
+    stairs_coat_legs(out, frames, sprites, new, frame_fix, syms)
     assert len(out) == len(ric)
     open(path("build/us/RIC2.BIN"), "wb").write(out)
     bad = [r for r in report if r[2] > 0.1 * max(r[3], 1)]
@@ -476,6 +477,8 @@ def stairs_coat_up(frames, sprites, new, frame_fix):
     idle = stairs_part(frames, sprites, new, frame_fix, st.IDLE)
     img, left, top = st.compose(idle, stairs_part(frames, sprites, new,
                                                   frame_fix, st.UP))
+    from gen_ric2_stair_legs import widen_up
+    widen_up(img)  # (its boots' thin necks: 2026-12-08)
     _, x, y, _, q = frames[st.UP]
     fx, fy = frame_fix.get(q, (0, 0))
     ox, oy = min(x + fx, left), min(y + fy, top)
@@ -503,8 +506,40 @@ def stairs_coat_down(out, frames, sprites, new, frame_fix, syms):
     fx, fy = min(st.FRAME_X, left), min(st.FRAME_Y, top)
     out[spr:spr + st.BUF] = st.pack(img, left, top, fx, fy)
     struct.pack_into("<hh", out, frm + 2, fx, fy)
+    struct.pack_into("<h", out, frm + 8, fy)  # (its own y: [4])
     print("RIC2 stairs: facing down %dx%d (%d of %d bytes)" % (
         img.shape[1], img.shape[0], 4 + img.size // 2, st.BUF))
+
+
+def stairs_coat_legs(out, frames, sprites, new, frame_fix, syms):
+    """The coat's own stairs leg frames (gen_ric2_stair_legs.py) over the
+    PS1 coat's in RIC's buffers, same addresses: facing up in the buffers
+    g_RicStairUp[1..7] points at (frame 211's origin, as it ends up here),
+    facing down in g_RicStairLegs (g_RicStairFrame's origin)."""
+    import gen_ric_stairs as st
+    if "g_RicStairUp" not in syms:
+        return
+    from gen_ric2_stair_legs import coat_legs
+    idle = stairs_part(frames, sprites, new, frame_fix, st.IDLE)
+    up = stairs_part(frames, sprites, new, frame_fix, st.UP)
+    down = st.compose(idle, stairs_part(frames, sprites, new, frame_fix, st.DOWN))
+    ups, downs = coat_legs(idle, up, down)
+    q = frames[st.UP][4]
+    ux, uy = struct.unpack_from("<hh", out, q + 2)
+    tab = syms["g_RicStairUp"] - RAM
+    for k, c in enumerate(ups, 1):
+        p = struct.unpack_from("<I", out, tab + 4 * k)[0] - RAM
+        w, h = out[p], out[p + 1]  # (the PS1 coat's: the buffer's size)
+        data = st.pack(*c, ux, uy)
+        data = data[:4 + data[0] * data[1] // 2]
+        assert len(data) <= 4 + w * h // 2, ("RIC2 stairs up", k, len(data), w, h)
+        out[p:p + 4 + w * h // 2] = data + bytes(4 + w * h // 2 - len(data))
+    frm = syms["g_RicStairFrame"] - RAM
+    fx, fy = struct.unpack_from("<hh", out, frm + 2)
+    legs = syms["g_RicStairLegs"] - RAM
+    for i, c in enumerate(downs):
+        out[legs + i * st.BUF:legs + (i + 1) * st.BUF] = st.pack(*c, fx, fy)
+    print("RIC2 stairs: %d facing-up and %d facing-down leg frames" % (len(ups), len(downs)))
 
 
 def preview(ric, out, frames, syms, pals, base):

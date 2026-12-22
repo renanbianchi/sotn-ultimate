@@ -61,7 +61,7 @@ void RicSetStand(s32 velocityX) {
         RicSetAnimation(mar_anim_stand_edge);
         return;
     }
-#elif defined(MOD_SATURN)
+#elif defined(MOD_ULTIMATE)
     if (RicStairsAnim()) {
         RicSetAnimation(RicStairsAnim());
         return;
@@ -70,8 +70,8 @@ void RicSetStand(s32 velocityX) {
     RicSetAnimation(ric_anim_stand);
 }
 
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
-#include "../../mods/sotn-ultimate/src/richter_saturn/pl_setstep_mod_stairs.h"
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
+#include "../../mods/sotn-ultimate/src/characters/richter/pl_setstep_mod_stairs.h"
 #endif
 
 #if VERSION <= VER_JP10 || TARGET == TARGET_PSP
@@ -183,7 +183,7 @@ void RicSetJump(void) {
 }
 
 #if defined(MOD_MARIA_SAT)
-#include "../../mods/sotn-ultimate/src/maria_saturn/pl_setstep_mod_double_jump.h"
+#include "../../mods/sotn-ultimate/src/characters/maria_saturn/pl_setstep_mod_double_jump.h"
 #endif
 
 void RicSetHighJump(void) {
@@ -418,7 +418,7 @@ bool RicDoAttack(void) {
 }
 #endif
 
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
 extern u32 g_ModCrashWaitTimer; // pl_steps.c
 #endif
 bool RicDoCrash(void) {
@@ -464,7 +464,7 @@ bool RicDoCrash(void) {
     subWpnID = RicCheckSubweapon(&subWpn, true, true);
     g_Player.unk46 = 4;
     g_Player.unk4E = 0;
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
     // the crash's wait timeout starts over (pl_steps.c)
     g_ModCrashWaitTimer = 0;
 #endif
@@ -563,7 +563,14 @@ void RicSetSlide(void) {
 }
 
 void RicSetSlideKick(void) {
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
+    // Saturn 060A9AFC (src/saturn/ric/pl_setstep.c): 0x100 = X still held
+    // since the kick began (RicStepSlideKick). Ultimate balance only; the
+    // Classic keeps retail's
+    g_Player.unk44 = MOD_PS1_BALANCE() ? 0 : 0x100;
+#else
     g_Player.unk44 = 0;
+#endif
     RicSetStep(PL_S_SLIDE_KICK);
     RicSetAnimation(D_8015577C);
     g_CurrentEntity->velocityY = FIX(-2);

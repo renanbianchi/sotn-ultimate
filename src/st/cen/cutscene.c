@@ -13,6 +13,10 @@ enum DialogueSteps {
     DIALOGUE_OPEN_DIALOG_BOX = 5,
     DIALOGUE_CLOSE_DIALOG_BOX = 6,
     DIALOGUE_END = 7,
+#if defined(MOD_MARIA_BOSS)
+    // after the fight's second script: the area's music back (below)
+    MOD_DIALOGUE_MUSIC = 0x40,
+#endif
 };
 
 enum DialogueSubsteps {
@@ -232,6 +236,20 @@ void EntityCutscene(Entity* self) {
     DisableAutoPowerOff();
 #endif
 
+#if defined(MOD_MARIA_BOSS)
+    if (self->step == MOD_DIALOGUE_MUSIC) {
+        // her battle theme faded out (SET_UNK_90, as the boss rooms do,
+        // nz1/bossfight.c), then the Castle Center's track: the Saturn and
+        // PSP fights leave theirs playing after the scene
+        if (!g_api.func_80131F68()) {
+            // (currentMusicId is still the area track: the fight only
+            // played its theme)
+            g_api.PlaySfx(MU_THE_DOOR_TO_THE_ABYSS);
+            DestroyEntity(self);
+        }
+        return;
+    }
+#endif
     if (self->step) {
         if (g_IsCutsceneDone && !g_SkipCutscene &&
             ((g_Settings.D_8003CB04 & 0x800) || g_GameClearFlag)) {
@@ -300,16 +318,28 @@ void EntityCutscene(Entity* self) {
             break;
         }
 #else
+#if defined(MOD_MARIA_BOSS)
+        // the PSP's Maria Tactics (Librarian, demo slot 26): as the PSP's
+        // demo, no dialogues; the flags their scripts end with (SET_FLAG(1),
+        // the post-fight's SET_FLAG(3)) at once, or the dialogues ate the
+        // recorded input
+        if (g_DemoMode != Demo_None) {
+            g_CutsceneFlags |= self->params == 1 ? 0xA : 2;
+            DestroyEntity(self);
+            break;
+        }
+#endif
         if (CEN_MARIA_DONE()) {
             DestroyEntity(self);
             break;
         }
-#if defined(MOD_CENP) && !defined(MOD_PTBR)
-        // the PSP boss (CENP.BIN): with the PS1 dub, the PSP English lines
-        // (mods/sotn-ultimate/tools/gen_cen_maria.py PSP_PRE / PSP_POST)
+#if defined(MOD_MARIA_BOSS) && !defined(MOD_PTBR)
+        // either boss (CEN.BIN, CENP.BIN): with the PS1 dub's Missing lines
+        // English, the PSP English lines (mods/sotn-ultimate/tools/
+        // gen_cen_maria.py PSP_PRE / PSP_POST; game_mod.h MOD_XA_FILL)
         scriptLoaded = SetCutsceneScript(
             !MOD_MARIA_BOSS_ON() ? cutscene_data
-            : !MOD_PSP_DUB_ON()
+            : MOD_FILL_EN_PS1()
                 ? (self->params == 1 ? g_MbScriptPostPsp : g_MbScriptPrePsp)
             : self->params == 1 ? g_MbScriptPost
                                 : g_MbScriptPre);
@@ -674,6 +704,16 @@ void EntityCutscene(Entity* self) {
                     nextChar = *g_Dialogue.scriptCur++;
                     nextChar <<= 4;
                     nextChar |= *g_Dialogue.scriptCur++;
+#if defined(MOD_MARIA_BOSS)
+                    // the first script (before her fight) skipped: not its
+                    // last SET_XA_PLAYBACK (0x11), which played the area's
+                    // music again after the skip's stop until hers
+                    // (Gerardo, aquagon-drag/sotn-ultimate-v2, 4950486e1)
+                    if (g_SkipCutscene && nextChar == 0x11 &&
+                        MOD_MARIA_BOSS_ON() && self->params != 1) {
+                        continue;
+                    }
+#endif
                     g_api.PlaySfx(nextChar);
                     continue;
                 case CSOP_SCRIPT_UNKNOWN_21:
@@ -1064,7 +1104,21 @@ void EntityCutscene(Entity* self) {
             break;
         }
 #endif
-        DestroyEntity(self);
+#if defined(MOD_MARIA_BOSS)
+        // after the fight: kept (its dialogue primitives freed) until her
+        // battle theme has faded and the area's track is on (above)
+        if (MOD_MARIA_BOSS_ON()) {
+            if (self->flags & FLAG_HAS_PRIMS) {
+                g_api.FreePrimitives(self->primIndex);
+                self->flags &= ~FLAG_HAS_PRIMS;
+            }
+            if (g_api.func_80131F68()) {
+                g_api.PlaySfx(SET_UNK_90);
+            }
+            self->step = MOD_DIALOGUE_MUSIC;
+        } else
+#endif
+            DestroyEntity(self);
         g_CastleFlags[MET_MARIA_IN_CEN] = 1;
         g_api.TimeAttackController(
             TIMEATTACK_EVENT_GET_HOLYGLASSES, TIMEATTACK_SET_RECORD);

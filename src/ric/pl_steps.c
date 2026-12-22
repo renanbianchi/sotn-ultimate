@@ -52,7 +52,7 @@ void RicStepStand(void) {
         RicDecelerateX(FIX(0.125));
         switch (PLAYER.step_s) {
         case 0:
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
             // his stairs stance whenever he stands on stairs: his idles or
             // any finished pose (landings; a costume / version switch
             // reloads him in his relax idle), and his idle off them
@@ -216,7 +216,7 @@ void RicStepRun(void) {
         if (RicCheckFacing() == 0) {
 #if defined(MOD_MARIA_SAT)
             // Saturn 060A6A94: she stands with half her speed and, after a
-            // long enough run away from a wall, skids (user report
+            // long enough run away from a wall, skids (player report
             // 2026-11-19: she stopped dead)
             RicSetStand(PLAYER.velocityX >> 1);
 #else
@@ -486,8 +486,24 @@ void RicStepFall(void) {
         if (g_Player.timers[PL_T_5] && g_Player.padTapped & PAD_CROSS) {
             RicSetJump();
         } else if (RicCheckFacing()) {
-            RicSetSpeedX(FIX(0.75));
+#if defined(MOD_ULTIMATE)
+            // SOTN Ultimate (2026-12-14, as Alucard's sprint): off an
+            // edge mid-run (RicSetFall: unk44 0x10) the run's speed goes on
+            // in the air while a direction is held, as a running jump's
+            // (RicStepJump), and the landing goes back into the run
+            // (pl_collision.c; a hard landing still crouches). Letting go
+            // ends it. Classic: retail
+            if (!MOD_PS1_BALANCE() && (g_Player.unk44 & 0x10)) {
+                RicSetSpeedX(FIX(2.25));
+            } else
+#endif
+                RicSetSpeedX(FIX(0.75));
         }
+#if defined(MOD_ULTIMATE)
+        else if (!MOD_PS1_BALANCE()) {
+            g_Player.unk44 &= ~0x10;
+        }
+#endif
         break;
     }
 }
@@ -747,11 +763,32 @@ void RicStepHit(s32 damageEffect, u32 damageKind, s16 prevStep, s32 prevStepS) {
             // TODO check if this is real, i suspect not. Fix damageKind.
             switch (damageKind) {
             case 2:
+#if defined(MOD_ULTIMATE)
+                // in the air in any other step (his Spin Kick and Soul Fly
+                // are the Blade Dash step): thrown back as from a jump; the
+                // standing skid only dropped him (player report, v1.6 beta);
+                // the Saturn's Maria too, so her air pose (2026-12-15:
+                // she took the ground skid's in the air)
+                if (prevStep != PL_S_CROUCH &&
+                    !(g_Player.vram_flag & TOUCHING_GROUND)) {
+                    prevStep = PL_S_FALL;
+                }
+#endif
                 switch (prevStep) {
-#if defined(MOD_SATURN)
-                // (the run and the slide had no case: no step_s, a frozen
-                // second until the hit ran out)
+#if defined(MOD_ULTIMATE)
                 default:
+                    // the run and the slide (retail has no case: step_s
+                    // stays 0 and the next frame's pass, on stale values,
+                    // throws him back): the knock-back bounce, as the PS1
+                    // and the Saturn show it (player report 2026-12-19; the
+                    // standing skid here before)
+                    PLAYER.velocityY = FIX(-4);
+                    func_8015CAAC(FIX(-1.25));
+                    PLAYER.step_s = 1;
+                    PLAYER.anim = ric_anim_stun;
+                    g_api.PlaySfx(
+                        RIC_OR_MAR(SFX_VO_RIC_PAIN_B, MAR_SFX_HURT_B));
+                    break;
 #endif
                 case PL_S_STAND:
                 case PL_S_WALK:
@@ -778,7 +815,8 @@ void RicStepHit(s32 damageEffect, u32 damageKind, s16 prevStep, s32 prevStepS) {
                     PLAYER.velocityY = FIX(-3);
                     func_8015CAAC(FIX(-1.25));
                     PLAYER.step_s = 1;
-                    PLAYER.anim = ric_anim_stun;
+                    // Saturn 060A7870: hers has its own pose in the air
+                    PLAYER.anim = RIC_OR_MAR(ric_anim_stun, mar_anim_hit_air);
                     g_api.PlaySfx(SFX_VO_RIC_PAIN_B);
                     break;
                 }
@@ -805,6 +843,13 @@ void RicStepHit(s32 damageEffect, u32 damageKind, s16 prevStep, s32 prevStepS) {
                     func_8015CAAC(FIX(-1.25));
                     PLAYER.step_s = 1;
                     PLAYER.anim = ric_anim_stun;
+#if defined(MOD_MARIA_SAT)
+                    // (any other step lands here: hit in the air during
+                    // one, her air pose; 2026-12-15)
+                    if (!(g_Player.vram_flag & TOUCHING_GROUND)) {
+                        PLAYER.anim = mar_anim_hit_air;
+                    }
+#endif
                     g_api.PlaySfx(
                         RIC_OR_MAR(SFX_VO_RIC_PAIN_B, MAR_SFX_HURT_B));
                     break;
@@ -1018,11 +1063,11 @@ void RicStepHit(s32 damageEffect, u32 damageKind, s16 prevStep, s32 prevStepS) {
         if (!(g_Player.vram_flag & TOUCHING_GROUND)) {
             RicSetFall();
         }
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
         // (Richter only: the Saturn Maria's overlay has no room, and her
         // stagger never showed the hold)
         // the stagger's last pose holds 32 frames (retail): any input ends
-        // it, acted on at once (user, 2026-11-15); untouched, as retail.
+        // it, acted on at once; untouched, as retail.
         // Not at the prologue's last hit (unk5C, no HP: its death follows)
         // (Ultimate balance only: Classic keeps retail's)
         if (PLAYER.poseTimer > 0 && !MOD_PS1_BALANCE() &&
@@ -1302,7 +1347,7 @@ void RicStepDead(
     }
 }
 
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
 // Saturn g_SubwpnCrashTimer (060BEDD0): how long Richter has waited for his
 // item crash to end (g_Player.unk4E). The Saturn gives up after 300 frames,
 // so a crash whose entities a room change destroyed (func_8011A9D8) cannot
@@ -1317,7 +1362,7 @@ void RicStepStandInAir(void) {
             PLAYER.velocityY = 0;
             PLAYER.step_s = 1;
         }
-#if defined(MOD_SATURN) && !defined(MOD_MARIA_SAT)
+#if defined(MOD_ULTIMATE) && !defined(MOD_MARIA_SAT)
     } else if (g_Player.unk4E || ++g_ModCrashWaitTimer > 300) { // 060A7FD4
         g_ModCrashWaitTimer = 0;
 #else
@@ -1380,7 +1425,7 @@ void RicStepHydrostorm(void) {}
 
 #if !defined(MOD_MARIA_SAT)
 void RicStepGenericSubwpnCrash(void) {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn 060A81C4
     if (g_Player.unk4E || ++g_ModCrashWaitTimer > 300) {
         g_ModCrashWaitTimer = 0;
@@ -1675,8 +1720,10 @@ void RicStepSlide(void) {
 
     RicDecelerateX(FIX(0.125));
 #if TARGET == TARGET_PSP
+#if !defined(MOD_ULTIMATE) // (debug text: never shown on a US disc)
     FntPrint("pl_pose = %d\n", PLAYER.pose);
     FntPrint("pl_ptimer = %d\n", PLAYER.poseTimer);
+#endif
 #endif
     switch (PLAYER.step_s) {
     case 0:
@@ -1797,6 +1844,16 @@ void RicStepSlideKick(void) {
     // Saturn 060A8C14: she bounces back off an enemy unless the kick button
     // (Saturn C, here MAR_PAD_KICK) is held, which lets her slide through
     if (!(g_Player.padPressed & MAR_PAD_KICK) && g_Player.unk44 & 0x80) {
+#elif defined(MOD_ULTIMATE)
+    // Ultimate balance: the Saturn's rule (src/saturn/ric/pl_steps.c): he
+    // bounces back off an enemy once X is let go; holding X slides through.
+    // Classic: retail's, only while Square is held
+    if (!(g_Player.padPressed & PAD_CROSS)) {
+        g_Player.unk44 &= ~0x100;
+    }
+    if ((MOD_PS1_BALANCE() ? g_Player.padPressed & PAD_SQUARE
+                           : !(g_Player.unk44 & 0x100)) &&
+        g_Player.unk44 & 0x80) {
 #else
     if (g_Player.padPressed & PAD_SQUARE && g_Player.unk44 & 0x80) {
 #endif
@@ -1891,9 +1948,11 @@ void RicStepHighJump(void) {
     bool loadAnim;
 
 #if VERSION >= VER_USPROTO && TARGET != TARGET_PSP
+#if !defined(MOD_ULTIMATE) // (debug text: never shown on a US disc)
     FntPrint("pl_vram_flag:%04x\n", g_Player.vram_flag);
     FntPrint("pl_high_jump_timer:%04x\n", g_Player.high_jump_timer);
     FntPrint("pl_step_s:%02x\n", PLAYER.step_s);
+#endif
 #endif
     loadAnim = false;
     g_Player.high_jump_timer++;

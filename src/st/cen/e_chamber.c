@@ -86,7 +86,9 @@ void EntityPlatform(Entity* self) {
 
     switch (self->step) {
     case 0:
-#if TARGET == TARGET_PSP
+#if TARGET == TARGET_PSP || defined(MOD_ULTIMATE)
+        // (SOTN Ultimate: as the PSP; it unlocks the Librarian's Maria
+        // tactics, lib/e_shop.c LIB_TACTICS)
         g_api.TimeAttackController(
             TIMEATTACK_EVENT_FIRST_MARIA_MEET, TIMEATTACK_SET_VISITED);
 #endif
@@ -451,12 +453,20 @@ void EntityPlatform(Entity* self) {
 #if defined(MOD_MARIA_BOSS)
     // Saturn port: the Saturn's Maria fight (its platform's steps 10-13)
     case 10:
-        // 060DE134: the first script's end (its SET_FLAG(1)) starts the fight
+        // 060DE134: the first script's end (its SET_FLAG(1)) starts the fight,
+        // once the camera's pan is done too: a script skipped while the
+        // elevator still moved started it with a short height, and the
+        // camera stayed below the arena (Gerardo,
+        // aquagon-drag/sotn-ultimate-v2, 7c6586aba)
         CutsceneCameraPan(0x200);
         g_Player.padSim = PAD_NONE;
         g_Player.demo_timer = 1;
-        if (g_CutsceneFlags & 2) {
+        if ((g_CutsceneFlags & 2) && g_Tilemap.height == 0x200) {
             g_PauseAllowed = true;
+            // a START that skipped the dialogue ends the script this frame:
+            // used up here, or the engine's pause check (later in the frame)
+            // opened the pause menu with it
+            g_pads[0].tapped &= ~PAD_START;
             g_unkGraphicsStruct.pauseEnemies = 0;
             g_ModMariaFight = 1;
             func_8018F8EC(1);
@@ -465,9 +475,12 @@ void EntityPlatform(Entity* self) {
         break;
     case 11:
         // the fight (her death sets step 12)
-#if defined(MOD_CENP)
         // the PSP's step 6 SetTilemap(): the camera locked on the room's
-        // middle screen (scroll 0x100) for the whole fight. Her fight logic's
+        // middle screen (scroll 0x100) for the whole fight. The Saturn locks
+        // it too: its STAGE_14 func_060DEAE4 sets the bounds to x 0x140-0x280,
+        // y 0x100-0x200 (its 320 px screen) on cutscene flag 2, the room's
+        // 0-0x3C0 back on flag 16 (player report 2026-12-10: the Saturn boss's
+        // camera followed Alucard over the whole room). The PSP Maria's logic's
         // positions (e_maria.c: 0x146/0x1B9 around 0x180) assume it; with
         // the camera following Alucard she was pushed to the screen edge
         // (her x >= 5 clamp) and he stayed 0x80 from it: never far enough
@@ -475,15 +488,13 @@ void EntityPlatform(Entity* self) {
         g_Tilemap.y = 0x100;
         g_Tilemap.x = 0x100;
         g_Tilemap.width = 0x200;
-#endif
+        g_Tilemap.height = 0x200; // (as the PSP's SetTilemap)
         break;
     case 12:
         // 060DE1D8: Alucard walks to the room's middle
-#if defined(MOD_CENP)
         g_Tilemap.y = 0; // the room's own bounds back (PS1: x 0, y 0, 0x300)
         g_Tilemap.x = 0;
         g_Tilemap.width = 0x300;
-#endif
         g_PauseAllowed = false;
         g_unkGraphicsStruct.pauseEnemies = 1;
         g_Player.padSim = PAD_NONE;
