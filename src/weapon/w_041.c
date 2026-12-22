@@ -287,7 +287,16 @@ void EntityWeaponAttack(Entity* self) {
             self->pose = 0;
             self->blendMode = BLEND_TRANSP | BLEND_ADD;
             g_api.PlaySfxVolPan(SFX_GLASS_BREAK_A, 0x50, 0);
+#if defined(MOD_ULTIMATE)
+            // (every balance, 2026-12-15: retail passed 0 here and the
+            // creature copied the vial's id a second later, from the vial
+            // then destroyed: the empty hand's attack. The spawner now
+            // gives it the vial's id: ext.factory.unkAE = equipId)
+            g_api.CreateEntFactoryFromEntity(
+                self, WFACTORY(56, 0), self->ext.weapon.equipId);
+#else
             g_api.CreateEntFactoryFromEntity(self, WFACTORY(56, 0), 0);
+#endif
             self->step++;
         }
         break;
@@ -330,9 +339,14 @@ s32 func_ptr_80170004(Entity* self) {
         self->scaleX += 4;
         if (self->scaleX >= 0x100) {
             self->scaleX = 0x100;
+#if !defined(MOD_ULTIMATE) // (its id is its own since the spawn)
             self->ext.weapon.equipId =
                 self->ext.weapon.parent->ext.weapon.equipId;
+#endif
             SetWeaponProperties(self, 0);
+#if defined(MOD_ULTIMATE)
+            MOD_HIT_GROUP_VIAL(self);
+#endif
             self->ext.weapon.lifetime = 8;
             self->step++;
         }

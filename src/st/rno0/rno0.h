@@ -6,10 +6,12 @@
 
 #define STAGE_IS_RNO0
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: room 0 (37,27)-(42,29) gets the red door to the Soul Prison
 // (layout 1 copy, mod_layout.h; mods/sotn-ultimate/tools/gen_prs_links.py)
 #define MOD_LAYOUT_ID 1
+// (and the first-visit area name's room: layout 7 copy, mod_layout2.h)
+#define MOD_LAYOUT_ID2 7
 #endif
 #define INVERTED_STAGE
 

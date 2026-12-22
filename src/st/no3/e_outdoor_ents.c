@@ -2,7 +2,7 @@
 #include "no3.h"
 #include <scratchpad.h>
 
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 #include "../../../mods/sotn-ultimate/src/castle/e_outdoor_ents_mod_horse.h"
 #endif
 
@@ -11,7 +11,7 @@ void EntityPushAlucard(Entity* self) {
     Entity* player = &PLAYER;
     Tilemap* tilemap = &g_Tilemap;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (self->params & 0x100) {
         ModHorseRear(self);
         return;

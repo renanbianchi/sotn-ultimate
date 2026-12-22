@@ -3,7 +3,7 @@
 
 #include "../e_red_door.h"
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: layout and room table copies (rodata, after the stage's data
 // section, which must not move): the Cursed Prison's door
 #include "mod_layout.h"

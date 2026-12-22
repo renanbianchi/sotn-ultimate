@@ -283,6 +283,96 @@ STAGES = {
         "id_check": ("E_RED_DOOR", 0x05),
         "add": [{"x": 8, "y": 97, "id": "E_RED_DOOR", "slot": 0x90, "params": 0}],
     },
+    # The inverted castle's first-visit area names (mods/sotn-ultimate/tools/
+    # inv_names.py; the retail game places none there): each in the room
+    # that mirrors (180 degrees) the normal castle's banner room, at the
+    # mirrored spot. RNO0 / RNO4 already have a copy: theirs is the second.
+    "rno0#2": {
+        "bin": "disks/us/ST/RNO0/RNO0.BIN",
+        "tables": (0x80180754, 0x80180828),
+        "layout": 7,
+        "suffix": "2",
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 896, "y": 128, "id": "E_STAGE_NAME_POPUP", "slot": 0x78, "params": 0}],
+    },
+    "rno1": {
+        "bin": "disks/us/ST/RNO1/RNO1.BIN",
+        "tables": (0x80180400, 0x801804D4),
+        "layout": 7,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 504, "y": 160, "id": "E_STAGE_NAME_POPUP", "slot": 0x88, "params": 0}],
+    },
+    "rlib": {
+        "bin": "disks/us/ST/RLIB/RLIB.BIN",
+        "tables": (0x80180388, 0x8018045C),
+        "layout": 13,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 8, "y": 159, "id": "E_STAGE_NAME_POPUP", "slot": 0x80, "params": 0}],
+    },
+    "rcat": {
+        "bin": "disks/us/ST/RCAT/RCAT.BIN",
+        "tables": (0x80180D2C, 0x80180E00),
+        "layout": 18,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 8, "y": 416, "id": "E_STAGE_NAME_POPUP", "slot": 0x80, "params": 0}],
+    },
+    "rno2": {
+        "bin": "disks/us/ST/RNO2/RNO2.BIN",
+        "tables": (0x801805AC, 0x80180680),
+        "layout": 1,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 8, "y": 160, "id": "E_STAGE_NAME_POPUP", "slot": 0x80, "params": 0}],
+    },
+    "rchi": {
+        "bin": "disks/us/ST/RCHI/RCHI.BIN",
+        "tables": (0x8018034C, 0x80180420),
+        "layout": 1,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 8, "y": 927, "id": "E_STAGE_NAME_POPUP", "slot": 0x92, "params": 0}],
+    },
+    "rdai": {
+        "bin": "disks/us/ST/RDAI/RDAI.BIN",
+        "tables": (0x80180570, 0x80180644),
+        "layout": 14,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 128, "y": 128, "id": "E_STAGE_NAME_POPUP", "slot": 0x81, "params": 0}],
+    },
+    "rno4#2": {
+        "bin": "disks/us/ST/RNO4/RNO4.BIN",
+        "tables": (0x801807B8, 0x8018088C),
+        "layout": 1,
+        "suffix": "2",
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 8, "y": 2719, "id": "E_STAGE_NAME_POPUP", "slot": 0x92, "params": 0}],
+    },
+    "rare": {
+        "bin": "disks/us/ST/RARE/RARE.BIN",
+        "tables": (0x801804BC, 0x80180590),
+        "layout": 7,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 128, "y": 128, "id": "E_STAGE_NAME_POPUP", "slot": 0x91, "params": 0}],
+    },
+    "rtop": {
+        "bin": "disks/us/ST/RTOP/RTOP.BIN",
+        "tables": (0x801802FC, 0x801803D0),
+        "layout": 7,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 128, "y": 128, "id": "E_STAGE_NAME_POPUP", "slot": 0x80, "params": 0}],
+    },
+    "rnz0": {
+        "bin": "disks/us/ST/RNZ0/RNZ0.BIN",
+        "tables": (0x801806F0, 0x801807C4),
+        "layout": 10,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 8, "y": 128, "id": "E_STAGE_NAME_POPUP", "slot": 0x80, "params": 0}],
+    },
+    "rnz1": {
+        "bin": "disks/us/ST/RNZ1/RNZ1.BIN",
+        "tables": (0x80180840, 0x80180914),
+        "layout": 10,
+        "id_check": ("E_STAGE_NAME_POPUP", 0x09),
+        "add": [{"x": 120, "y": 256, "id": "E_STAGE_NAME_POPUP", "slot": 0x9E, "params": 0}],
+    },
 }
 
 
@@ -331,7 +421,7 @@ def write(stage, spec, xs, ys):
         f.write(f"// {stage.upper()} entity layout {spec['layout']} plus the mod's entities\n")
         f.write("// clang-format off\n")
         # define checks in the stage header can silently drop out (e.g.
-        # tested before stage.h defines MOD_SATURN), so insist on them
+        # tested before stage.h defines MOD_ULTIMATE), so insist on them
         f.write("#if !defined(MOD_LAYOUT_ID%s)\n#error the stage header must define MOD_LAYOUT_ID%s\n#endif\n"
                 % (sfx, sfx))
         drops = [e for e in spec["add"] if e["id"] == "E_PERSISTENT_ITEM_DROP"]

@@ -13,3 +13,10 @@
 #define MOD_LAYOUT_ID2 6
 #define MOD_EXTRA_PRIZE_INDEX 40
 #define MOD_EXTRA_PRIZE_DROP (0x80 + NUM_HAND_ITEMS + ITEM_GLARING_CLOTH)
+// fix (every balance): retail gave the caverns' two Heart Vessels, in
+// room (36,27) near the entrance and in the Ferryman's lake room
+// (9,42)-(21,43), the same prize index 0, so taking one removed the
+// other. The first gets its own index (its flag 0x40 + 41, in the same
+// unused byte as Glaring Cloth's)
+#define MOD_NO4_HEART2_INDEX 41
+#define MOD_NO4_HEART2_ROOM(left, top) ((left) == 36 && (top) == 27)

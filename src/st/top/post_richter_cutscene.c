@@ -4,9 +4,9 @@
 extern EInit g_EInitInteractable;
 extern u32 g_CutsceneFlags;
 
-#if defined(MOD_SATURN) && VERSION == VER_US
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
 extern u8* richter_sprites[];
-#include "../../../mods/sotn-ultimate/src/richter_saturn/mod_ric2.h"
+#include "../../../mods/sotn-ultimate/src/characters/richter/mod_ric2.h"
 #endif
 
 static AnimateEntityFrame D_us_80180DF0[] = {
@@ -47,11 +47,28 @@ void func_us_801AD11C(Entity* self) {
 
     case 1:
         if (g_CutsceneFlags & 0x40) {
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+            // Ultimate: as on the PSP, Alucard stays in the Keep (Richter
+            // and Maria can be talked to): held until the scene ends
+            if (MOD_ALU_ULTIMATE()) {
+                self->step = 6;
+                break;
+            }
+#endif
             g_Player.padSim = PAD_RIGHT;
             self->step++;
         }
         g_Player.demo_timer = 1;
         break;
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+    case 6:
+        g_Player.padSim = PAD_NONE;
+        g_Player.demo_timer = 1;
+        if (g_CutsceneFlags & 0x20) {
+            self->step = 5;
+        }
+        break;
+#endif
 
     case 2:
         g_Player.padSim = PAD_NONE;
@@ -111,7 +128,7 @@ void func_us_801AD320(Entity* self) {
         self->animCurFrame = 0x11;
         self->unk5A = 0xF;
         self->palette = PAL_FLAG(0x230);
-#if defined(MOD_SATURN) && VERSION == VER_US
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
         ModTopRic2Apply();
 #endif
         break;
@@ -213,7 +230,9 @@ void func_us_801AD400(Entity* self) {
     }
 }
 
-#if TARGET == TARGET_PSP
+// (MOD_ULTIMATE: the PSP's Keep talks, src/st/top/cutscene.c,
+// mods/sotn-ultimate/src/castle/top_mod_keep_talk.h)
+#if TARGET == TARGET_PSP || (defined(MOD_ULTIMATE) && VERSION == VER_US)
 
 void func_pspeu_092496C8(Entity* self) {
     Entity* player = &PLAYER;
@@ -232,6 +251,11 @@ void func_pspeu_092496C8(Entity* self) {
         self->animCurFrame = 0x11;
         self->unk5A = 0xF;
         self->palette = PAL_FLAG(0x230);
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+        ModTopRic2Apply(); // (as the rescue scene's Richter)
+        // behind Alucard's sub-weapons (Holy Water's flames: his depth + 2)
+        self->zPriority = PLAYER.zPriority - 4;
+#endif
         // fallthrough
     case 1:
         break;
@@ -255,16 +279,44 @@ void func_pspeu_092497B0(Entity* self) {
         self->animCurFrame = 0xC;
         self->unk5A = 0x46;
         self->palette = 0x208;
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+        self->zPriority = PLAYER.zPriority - 4; // (as Richter's, above)
+#endif
         // fallthrough
     case 1:
         break;
     }
 }
 
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+// the throne room's candle at (0x350, 0x3B0) stands where Maria now does
+// (its prize dropped behind them): gone while they are here
+void EntityBreakable(Entity* entity);
+static void ModKeepNoCandle(void) {
+    Entity* e;
+    s32 x, y;
+
+    for (e = &g_Entities[STAGE_ENTITY_START];
+         e < &g_Entities[TOTAL_ENTITY_COUNT]; e++) {
+        if (e->pfnUpdate != EntityBreakable) {
+            continue;
+        }
+        x = e->posX.i.hi + g_Tilemap.scrollX.i.hi;
+        y = e->posY.i.hi + g_Tilemap.scrollY.i.hi;
+        if (x >= 0x340 && x <= 0x360 && y >= 0x380 && y <= 0x3C0) {
+            DestroyEntity(e);
+        }
+    }
+}
+#endif
+
 void func_pspeu_09249898(Entity* self) {
     Entity* player;
     s16 offsetX;
 
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+    ModKeepNoCandle();
+#endif
     player = &PLAYER;
     offsetX = player->posX.i.hi - self->posX.i.hi;
     switch (self->step) {

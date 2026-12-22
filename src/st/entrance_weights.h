@@ -147,9 +147,9 @@ void EntityPathBlockSmallWeight(Entity* self) {
     }
 
     if (self->step < 3) {
-#if defined(MOD_SATURN) && !defined(INVERTED_STAGE)
+#if defined(MOD_ULTIMATE) && !defined(INVERTED_STAGE)
         // solid from below too, as on the Saturn: a super jump from under
-        // it went straight through (user report, 2026-11-13)
+        // it went straight through
         collision = GetPlayerCollisionWith(self, 16, 16, 7);
 #else
         collision = GetPlayerCollisionWith(self, 16, 16, 5);

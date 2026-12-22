@@ -96,7 +96,6 @@ typedef struct {
     /* 0x7E */ s16 hits;
 } ET_Thorn;
 
-
 #include "../../../../../src/weapon/shared.h"
 
 // textures a GT4 with a 4bpp image of this hand's half of the art page

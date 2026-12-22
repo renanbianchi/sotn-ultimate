@@ -169,6 +169,7 @@ static const char* actor_names[] = {_S("Alucard"), _S("Maria"), _S("Richter")};
 
 #define CUTSCENE_TILEMAP_SCROLL
 #include "../cutscene_events.h"
+#include "../../../mods/sotn-ultimate/src/castle/top_mod_keep_talk.h"
 #include "../cutscene_skip.h"
 #include "../cutscene_scale_avatar.h"
 
@@ -260,6 +261,38 @@ void EntityCutscene(Entity* self) {
         }
         // fallthrough
 #else
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+        // Ultimate: the PSP's talks (top_mod_keep_talk.h): Richter's or
+        // Maria's, by castle flag TOP_FIGHT_CS_UNK1
+        g_ModKeepTalking = 0;
+        if (g_CastleFlags[INVERTED_CASTLE_UNLOCKED] &&
+            g_PlayableCharacter == PLAYER_ALUCARD && ModKeepTalkOn()) {
+            g_ModKeepTalking = 1;
+            if (!self->step_s) { // (on entering, and after each talk)
+                ModKeepTalkSpawn();
+                g_CutsceneFlags = 0;
+                self->step_s = 1;
+            }
+            // the script once Up is pressed (the talk spot sets flag 1):
+            // picked then, for the dub in use then (its text and timing go
+            // with the voice the line plays)
+            if (!(g_CutsceneFlags & 1)) {
+                break;
+            }
+            if (SetCutsceneScript(g_CastleFlags[TOP_FIGHT_CS_UNK1]
+                                      ? MOD_KEEP_TALK(Maria)
+                                      : MOD_KEEP_TALK(Richter))) {
+                g_CutsceneHasControl = true;
+                g_CutsceneFlags = 1; // (the script waits on Up's flag)
+                g_IsCutsceneDone = 0;
+                g_SkipCutscene = 0;
+                self->flags |= FLAG_HAS_PRIMS | FLAG_UNK_2000;
+                self->primIndex = g_Dialogue.primIndex[2];
+                self->step++;
+            }
+            break;
+        }
+#endif
         if (g_CastleFlags[INVERTED_CASTLE_UNLOCKED] ||
             g_PlayableCharacter != PLAYER_ALUCARD) {
             DestroyEntity(self);
@@ -958,6 +991,20 @@ void EntityCutscene(Entity* self) {
             DestroyEntity(self);
         }
 #else
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+        // a talk over (as the PSP): Richter's leads Shaft to the other
+        // opening; the next visit's talk is the other one's
+        if (g_ModKeepTalking) {
+            g_CutsceneHasControl = 0;
+            if (!g_CastleFlags[TOP_FIGHT_CS_UNK1]) {
+                g_CastleFlags[TOP_FIGHT_CS_UNK2] = 1;
+            }
+            g_CastleFlags[TOP_FIGHT_CS_UNK1] ^= 1;
+            SetStep(0);
+            break;
+        }
+        g_CastleFlags[TOP_FIGHT_CS_UNK1] = 0; // (Richter's talk first)
+#endif
         g_CastleFlags[INVERTED_CASTLE_UNLOCKED] = 1;
         g_CutsceneHasControl = 0;
         g_Settings.D_8003CB04 |= 0x800000;

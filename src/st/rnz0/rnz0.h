@@ -6,6 +6,12 @@
 
 #define STAGE_IS_RNZ0
 
+#if defined(MOD_ULTIMATE)
+// the first-visit area name's room (layout 10 copy with the banner,
+// mod_layout.h; mods/sotn-ultimate/tools/gen_mod_layouts.py)
+#define MOD_LAYOUT_ID 10
+#endif
+
 enum Palettes {
     PAL_NONE,
     PAL_FIREDEMON_15E = 0x15E,

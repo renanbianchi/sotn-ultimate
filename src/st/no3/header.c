@@ -7,7 +7,7 @@ extern SpriteParts* spriteBanks[];
 extern u_long* cluts[];
 extern RoomDef rooms_layers[];
 extern GfxBank* gfxBanks[];
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 #include "../../../mods/sotn-ultimate/src/castle/no3/header_mod_shaft.h"
 #else
 #define MOD_ROOMS rooms

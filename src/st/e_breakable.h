@@ -16,12 +16,12 @@ void EntityBreakable(Entity* entity) {
     u16 breakableType = entity->params >> 12;
     if (entity->step) {
         AnimateEntity(g_eBreakableAnimations[breakableType], entity);
-#if defined(MOD_SATURN) && defined(MOD_SATURN_CANDLES)
+#if defined(MOD_ULTIMATE) && defined(MOD_ULTIMATE_CANDLES)
         ModCandleGlowUpdate(entity);
 #endif
         if (entity->hitParams) { // If the candle is destroyed
             Entity* entityDropItem;
-#if defined(MOD_SATURN) && defined(MOD_SATURN_CANDLES)
+#if defined(MOD_ULTIMATE) && defined(MOD_ULTIMATE_CANDLES)
             g_api.PlaySfx(g_ModBreakableSfx[breakableType]);
 #elif VERSION < VER_BETA_MAD
             if (breakableType == 1) {
@@ -32,7 +32,7 @@ void EntityBreakable(Entity* entity) {
 #else
             g_api.PlaySfx(SFX_BREAKABLE_HIT);
 #endif
-#if defined(MOD_SATURN) && defined(MOD_SATURN_CANDLES)
+#if defined(MOD_ULTIMATE) && defined(MOD_ULTIMATE_CANDLES)
             // the entity becomes the drop, which doesn't own the glow
             ModCandleGlowFree(entity);
             // Saturn port: the stand stays on the wall (Saturn entity 0x12;
@@ -96,7 +96,7 @@ void EntityBreakable(Entity* entity) {
     defined(STAGE_IS_PRS) || defined(STAGE_IS_RPRS)
         // Saturn port stages: the scenery under every enemy part (their
         // torches covered the Hell Garden's Venus Weed, which draws down to
-        // 0x7E), above the decorations (0x60-0x6A); user, 2026-11-13
+        // 0x7E), above the decorations (0x60-0x6A); 2026-11-13
         entity->zPriority = g_unkGraphicsStruct.g_zEntityCenter - 0x20;
 #else
         entity->zPriority = g_unkGraphicsStruct.g_zEntityCenter - 20;
@@ -104,7 +104,7 @@ void EntityBreakable(Entity* entity) {
         entity->blendMode = blend_modes[breakableType];
         entity->hitboxHeight = g_eBreakableHitboxes[breakableType];
         entity->animSet = g_eBreakableanimSets[breakableType];
-#if defined(MOD_SATURN) && defined(MOD_SATURN_CANDLES)
+#if defined(MOD_ULTIMATE) && defined(MOD_ULTIMATE_CANDLES)
         // the Saturn's hitbox sits on the flame, above the entity (its
         // candle configs' hitboxOffY)
         entity->hitboxOffY = g_ModBreakableHitboxOffY[breakableType];

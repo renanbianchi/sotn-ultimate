@@ -2,7 +2,7 @@
 #include "stage.h"
 
 #define STAGE_IS_NO4
-#if defined(MOD_SATURN_ITEMS)
+#if defined(MOD_ULTIMATE_ITEMS)
 #include "../../../mods/sotn-ultimate/src/items/no4_mod_glaring_cloth.h"
 #endif
 

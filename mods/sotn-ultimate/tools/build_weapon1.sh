@@ -71,12 +71,41 @@ for l in open("build/us/config/undefined_syms_auto.us.weapon.txt"):
         -T build/us/config/undefined_syms_auto.us.weapon.txt -o "$OUT/w1_$id.elf" \
         $OBJS $DEFSYMS
     mipsel-linux-gnu-objcopy -O binary "$OUT/w1_$id.elf" "$OUT/w1_$id.bin"
+    # pointers the link cannot move: the decomp's data .s (assembled as is)
+    # spells some table entries as raw bytes, which only the first entry of
+    # a table gets as a symbol (e.g. w_001's punch animations,
+    # D_B000_8017AF44: entries 1-4 kept hand 0's 0x8017AF28 / 0x8017AEF8,
+    # so a left punch took its hitboxes from the right hand's weapon). Any
+    # data word pointing into hand 0 (0x8017A000-0x8017CFFF) is one of
+    # them: the hand-1 copy has it 0x3000 higher
+    python3 - "$OUT/w1_$id.map" "$OUT/w1_$id.bin" <<'EOF'
+import re, struct, sys
+mapf, binf = sys.argv[1:]
+d = bytearray(open(binf, "rb").read())
+# (weapon1.ld: one section, .data and .rodata first, then .text: the data
+# ends where the first code does)
+code = [int(m.group(1), 16) for m in re.finditer(
+    r"^ \.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)", open(mapf).read(), re.M)
+    if int(m.group(2), 16)]
+n = 0
+for k in range(0, min(code) - 0x8017D000, 4):
+    v = struct.unpack_from("<I", d, k)[0]
+    if 0x8017A000 <= v < 0x8017D000:
+        struct.pack_into("<I", d, k, v + 0x3000)
+        n += 1
+open(binf, "wb").write(d)
+if n:
+    print("weapon %s hand 1: %d hand-0 pointers moved" % (mapf.split("w1_")[-1][:3], n))
+EOF
     size=$(stat -c %s "$OUT/w1_$id.bin")
     if [ "$size" -gt 12288 ]; then echo "FAIL weapon $id hand 1 code is $size bytes (> 0x3000)"; exit 1; fi
     truncate -c -s 12288 "$OUT/w1_$id.bin"
     slot=$((10#$id * 0x7000))
-    # (only the code: the slot keeps WEAPON1's own graphics, which the mod
-    # leaves alone and which differ from WEAPON0's for some weapons)
+    # the graphics: upstream's WEAPON1 ones (assets/weapon1, which differ
+    # from WEAPON0's for some weapons), with the mod's edits (e.g. weapon
+    # 21's Saturn foods, port_saturn_food.py)
+    gfx=build/us/assets/weapon1/f1_$id.bin
+    [ "$(stat -c %s "$gfx")" = 16384 ] || { echo "FAIL $gfx is not 0x4000 bytes"; exit 1; }
     if [ $CHECK = 1 ]; then
         if cmp -s <(tail -c +$((slot + 0x4000 + 1)) disks/us/BIN/WEAPON1.BIN | head -c 12288) "$OUT/w1_$id.bin"; then
             echo "OK   weapon $id hand 1 code matches retail WEAPON1"
@@ -86,6 +115,7 @@ for l in open("build/us/config/undefined_syms_auto.us.weapon.txt"):
         fi
         continue
     fi
+    dd if="$gfx" of="$OUT/WEAPON1.BIN" bs=1 seek=$slot conv=notrunc status=none
     dd if="$OUT/w1_$id.bin" of="$OUT/WEAPON1.BIN" bs=1 seek=$((slot + 0x4000)) conv=notrunc status=none
     echo "weapon $id: hand 1 copy spliced into WEAPON1.BIN"
 done

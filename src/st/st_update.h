@@ -38,11 +38,22 @@ s32 Random(void) {
 #define UPDATE_FLAGS flags
 #endif
 
+#if defined(MOD_ULTIMATE) && (defined(STAGE_IS_NO3) || defined(STAGE_IS_NP3))
+void ModTrapDoorShaft(void); // ../e_trapdoor.h
+#endif
+
 void Update(void) {
     s16 x, y;
     Entity* e;
     s32 flags;
     s16 iFramePalette;
+
+#if defined(MOD_ULTIMATE) && (defined(STAGE_IS_NO3) || defined(STAGE_IS_NP3))
+    ModTrapDoorShaft(); // (the Entrance's shaft, before the player)
+#endif
+#if defined(MOD_ULTIMATE) && defined(STAGE_IS_NO3)
+    ModForestBar(); // (the intro forest's height in Full, screen/forest_bar.h)
+#endif
 
     for (x = 0; x < LEN(g_ItemIconSlots); x++) {
         if (g_ItemIconSlots[x]) {

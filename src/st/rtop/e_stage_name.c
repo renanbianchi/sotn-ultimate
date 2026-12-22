@@ -5,6 +5,7 @@
 
 #include "../e_stage_name_jp.h"
 #else
-#include <stage.h>
+// (rtop.h, not just stage.h: STAGE_IS_RTOP picks the inverted banner)
+#include "rtop.h"
 #include "../e_stage_name_us.h"
 #endif

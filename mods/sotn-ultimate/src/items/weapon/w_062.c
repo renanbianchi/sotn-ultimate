@@ -20,7 +20,6 @@
 #include "mod/w_062_data.h"
 #define g_Animset w_062_1
 
-
 #include "../../../../../src/weapon/shared.h"
 
 // the special's raised dagger (Saturn 0x060D6AA0): sprite frames 55-68

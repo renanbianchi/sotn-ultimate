@@ -17,7 +17,7 @@ static u8 blend_modes[8] = {
 // Stripped on PSP
 static u8 unused[] = {0, 0, 0, 0, 0, 0, 0, 0};
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the shaft's candelabras (type 2), as the Saturn's inverted
 // Entrance draws them (RSTAGE01 candle type 3): the Saturn's tall candelabra
 // with its glow, hanging from the ceiling (drawn turned around like RNO3's
@@ -30,7 +30,7 @@ void EntityModBreakable(Entity* entity);
 
 void EntityBreakable(Entity* entity) {
     u16 breakableType = entity->params >> 12;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     if (breakableType == MOD_CANDLE_TYPE) {
         if (entity->step && entity->hitParams) {
             // it becomes the drop, which is drawn upright
@@ -71,6 +71,6 @@ void EntityBreakable(Entity* entity) {
     }
 }
 
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 #include "../../../mods/sotn-ultimate/src/castle/rno3/e_breakable_mod_sconce.h"
 #endif

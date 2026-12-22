@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SOTN Ultimate: included by src/dra/dra.h (at file scope, in place)
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: familiar stats, the JP-only familiars' included (5D5BC.c)
 void ModGetFamiliarStats(s32 i, FamiliarStats* out);
 void ModSetFamiliarStats(s32 i, FamiliarStats* in);

@@ -24,7 +24,6 @@
 #include "mod/w_060_data.h"
 #define g_Animset w_060_1
 
-
 #include "../../../../../src/weapon/shared.h"
 
 // the sparks (Saturn 0x060D6A80): sprite frames 65-68, looping

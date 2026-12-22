@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "rnz1.h"
+// SOTN Ultimate: the area's track as the stage table holds it (the
+// Music order option, mods/sotn-ultimate/src/audio/inv_music.c)
+#if defined(MOD_ULTIMATE)
+#define MOD_AREA_MUSIC MOD_STAGE_MUSIC(STAGE_RNZ1)
+#else
+#define MOD_AREA_MUSIC MU_FINAL_TOCATTA
+#endif
 
 extern EInit g_EInitInteractable;
 extern EInit g_EInitEnvironment;
@@ -91,7 +98,7 @@ void EntityBossFightManager(Entity* self) {
             g_api.TimeAttackController(
                 TIMEATTACK_EVENT_DARKWING_BAT_DEFEAT, TIMEATTACK_SET_RECORD);
             g_api.PlaySfx(SET_UNK_90);
-            currentMusicId = MU_FINAL_TOCATTA;
+            currentMusicId = MOD_AREA_MUSIC;
             self->step++;
         }
         break;
@@ -105,7 +112,7 @@ void EntityBossFightManager(Entity* self) {
                 entity->params = 0x14;
                 g_bossDoorsLocked = 0;
                 stopMusicFlag = true;
-                currentMusicId = MU_FINAL_TOCATTA;
+                currentMusicId = MOD_AREA_MUSIC;
                 self->step++;
             }
         }
@@ -171,7 +178,17 @@ void EntityBossDoors(Entity* self) {
         }
 
         MoveEntity();
+#if defined(MOD_ULTIMATE)
+        // door smoke every other frame (slowdown: a 37-frame translucent puff
+        // a frame, up to 32); from the SOTN Ultimate add-on (Gerardo, aquagon)
+        // (every frame in a demo, as retail: each puff draws Random(), and the
+        // Librarian's tactics replay retail's sequence; 2026-12-17)
+        entity = (g_Timer & 1) && g_DemoMode == Demo_None
+                     ? NULL
+                     : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#else
         entity = AllocEntity(&g_Entities[224], &g_Entities[256]);
+#endif
         if (entity != NULL) {
             CreateEntityFromEntity(E_INTENSE_EXPLOSION, self, entity);
             entity->params = 0x10;
@@ -231,7 +248,17 @@ void EntityBossDoors(Entity* self) {
             self->velocityX = FIX(-0.75);
         }
         MoveEntity();
+#if defined(MOD_ULTIMATE)
+        // door smoke every other frame (slowdown: a 37-frame translucent puff
+        // a frame, up to 32); from the SOTN Ultimate add-on (Gerardo, aquagon)
+        // (every frame in a demo, as retail: each puff draws Random(), and the
+        // Librarian's tactics replay retail's sequence; 2026-12-17)
+        entity = (g_Timer & 1) && g_DemoMode == Demo_None
+                     ? NULL
+                     : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#else
         entity = AllocEntity(&g_Entities[224], &g_Entities[256]);
+#endif
         if (entity != NULL) {
             CreateEntityFromEntity(E_INTENSE_EXPLOSION, self, entity);
             entity->params = 0x10;

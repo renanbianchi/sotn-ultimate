@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "rno1.h"
 
+#if defined(MOD_ULTIMATE)
+// the area name banner room's layout copy (rodata, after the stage's
+// data section, which must not move)
+#include "mod_layout.h"
+#endif
+
 extern EInit g_EInitCommon;
 
 extern s16 g_RedDoorTiles[2][8];
@@ -147,7 +153,7 @@ void EntityRedDoor(Entity* self) {
         break;
     case 1:
         if ((PLAYER.step != 0x19 || g_PlayableCharacter == PLAYER_ALUCARD) &&
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             !MOD_SPRINTING() &&
 #endif
             PLAYER.step != 1) {

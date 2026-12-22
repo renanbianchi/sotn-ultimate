@@ -108,7 +108,7 @@ void func_us_801A269C(Entity* self) {
             }
             break;
         case 3:
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // Saturn port: Richter / the Marias have no dialogue here, both
             // bosses start once faded in (not after the lock's 256 frames)
             if (g_PlayableCharacter != PLAYER_ALUCARD) {

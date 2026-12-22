@@ -8,7 +8,7 @@ extern u_long* cluts[];
 extern RoomDef rooms_layers[];
 extern GfxBank* gfxBanks[];
 void UpdateStageEntities(void);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: room tables with the Soul Prison's doorway, loading room and
 // transition (src/st/rno4/mod_rooms.h,
 // mods/sotn-ultimate/tools/gen_prs_links.py; rodata copies in e_red_door.c)

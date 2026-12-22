@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Saturn port: the Saturn stages' candles (MOD_SATURN_CANDLES), shared by
+// Saturn port: the Saturn stages' candles (MOD_ULTIMATE_CANDLES), shared by
 // the Underground Garden and the Cursed Prison. The stage's e_breakable.c
 // includes its mod_candle_glow.h (mods/sotn-ultimate/tools/*_assets.py) and
 // defines g_ModCandleRemnantFrames, g_ModBreakableHitboxOffY and

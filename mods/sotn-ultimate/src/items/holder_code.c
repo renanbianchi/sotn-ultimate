@@ -2,7 +2,7 @@
 // Saturn port mod: the third hand's use and its food entity (see
 // mod_holder.h, which keeps the filter and DRA's two stubs). DRA has no
 // room for this: it is built into the Alucard-only code after his sprites
-// (ARC_F2.BIN, with src/menu/sysopt.c) by tools/build_sysopt.sh, which
+// (ARC_F2.BIN, with src/pause_menu/sysopt.c) by tools/build_sysopt.sh, which
 // writes their addresses into the table at MOD_HOLDER_TBL. The third hand is
 // Alucard's only, and that code is loaded in Alucard games.
 #include "dra.h"

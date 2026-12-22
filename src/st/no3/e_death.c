@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "no3.h"
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 #include "../../dra/mod_xa_music.h" // MU_MOD_* (the Saturn tracks)
 #endif
 
@@ -103,7 +103,7 @@ void EntityDeathCutsceneManager(Entity* self) {
             DestroyEntity(&g_Entities[208]);
             g_BgLayers[0].flags |= 1;
             g_api.PlaySfx(SET_RELEASE_RATE_HIGH_20_21);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             // Saturn port: the characters' own Entrance themes (Saturn
             // game.c func_060727DC; DRA's ModStageMusic)
             // (the PSP Maria and the PS1-costume Richter: Alucard's)

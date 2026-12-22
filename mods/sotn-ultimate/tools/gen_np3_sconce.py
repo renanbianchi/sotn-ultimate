@@ -31,6 +31,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from saturn_sprites import SaturnStage, PsxSpriteSheet  # noqa: E402
+import saturn_sprites  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 SAT = os.path.join(ROOT, "disks/saturn")
@@ -53,6 +54,12 @@ EXTRA_SPRITES = {14: "g_ModSaveRoomSprites"}
 SCLUT_BASE = 0x2F4
 COMMENT = "the Saturn's tall candelabra (Cursed Prison art) for the shaft's candles"
 GLOW_FLIP = 0
+# the candle entity is drawn rotated (ENTITY_ROTATE): its bank's images then
+# get a border column (saturn_sprites.BLEED_BANKS), or the PSX's rotated
+# quads sample the column past a part's texture, the next image's edge: the
+# inverted hanging candelabra showed stray pixels floating beside it
+# (2026-12-05)
+ROTATED = False
 
 # The first visit's Entrance (NO3) has the same shaft (gen_mod_rooms.py):
 # the same candelabra, from STAGE_01's bank (the Saturn's STAGE_0X draws the
@@ -85,7 +92,19 @@ RNO3 = {
     # Saturn, whose records place it so: the glow sprite is stored turned
     # around
     "GLOW_FLIP": 3,
+    # (src/castle/rno3/e_breakable_mod_sconce.h: ROT(180))
+    "ROTATED": True,
 }
+
+
+def flame_palette(pal):
+    """the flame's palette (the sheet's first: frames 1-4): its near-black
+    reds (red <= 8 of 31, no green or blue) are the sparks around the flame,
+    which drawn opaque showed as dark specks round a lit candle on the shaft's
+    flat walls (the inverted castle's maroon most, 2026-12-05): clear"""
+    out = [0 if c and not (c & 0x7FE0) and (c & 31) <= 8 else c for c in pal]
+    assert out != list(pal), "the flame's palette has no near-black reds"
+    return out
 
 
 def table(text, start):
@@ -106,6 +125,19 @@ def main():
                 for dx, dy, img in glow_recs]
         return frames, glow
 
+    # the same art as the Cursed Prison's candelabra (bank 16 images 0-6,
+    # checked identical): its columns learned from Soldjermon's sheet, its
+    # flames least-loss, its stand one pixel right (prs_assets.py)
+    import prs_assets
+    learned = prs_assets.deco_columns()
+    for img in (1, 3, 6):
+        saturn_sprites.COLUMN_KEEP[BANK16[0], img] = learned[img]
+    saturn_sprites.COLUMN_PICK.update((BANK16[0], i) for i in prs_assets.FLAME_IMAGES)
+    saturn_sprites.PART_DX[BANK16[0], prs_assets.STAND_IMAGE] = prs_assets.STAND_DX
+    if ROTATED:
+        saturn_sprites.BLEED_BANKS.add(BANK16[0])
+    else:
+        saturn_sprites.BLEED_BANKS.discard(BANK16[0])
     probe = PsxSpriteSheet([(0, 0)] * 4, SCLUT_BASE)
     fill(probe)
     sheet = PsxSpriteSheet([QUADRANT], SCLUT_BASE)
@@ -186,7 +218,9 @@ def main():
                                   else EXTRA_SPRITES.get(k, s)))
         f.write("};\n")
         f.write("u16 g_ModSconcePals[] MOD_RO = {\n")
-        for pal in sheet.cluts:
+        for k, pal in enumerate(sheet.cluts):
+            if k == 0:
+                pal = flame_palette(pal)
             f.write("    " + ", ".join("0x%04X" % c for c in pal) + ",\n")
         f.write("};\nu_long* g_ModPalDef[] MOD_RO = {\n")
         for p in pals[:-1]:

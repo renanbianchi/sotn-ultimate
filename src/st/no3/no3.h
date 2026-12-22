@@ -2,13 +2,13 @@
 #include "stage.h"
 
 #define STAGE_IS_NO3
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the first room's entity list (layout 1, mod_layout.h) with the
 // Power of Wolf orb in its own slot: it shared the trapdoor's, which the
 // Saturn rule keeps alive (mods/sotn-ultimate/tools/gen_mod_layouts.py)
 #define MOD_LAYOUT_ID 1
 #endif
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 #include "../../../mods/sotn-ultimate/src/castle/no3/no3_mod_shaft.h"
 #endif
 

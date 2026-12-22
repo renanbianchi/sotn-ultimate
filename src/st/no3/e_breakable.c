@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "no3.h"
 
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 // Saturn port: the retail tables stay as they are (NO3's data section must
 // not change, see mods/sotn-ultimate/tools/check_stage_data.py; not static, so
 // that they are kept although only the copies below are used)
@@ -25,7 +25,7 @@ STATIC_RETAIL u8 blend_modes[8] = {
 // Stripped on PSP
 static u8 unused[] = {0, 0, 0, 0, 0, 0, 0, 0};
 
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 // the shaft's candelabras, as NP3's
 #include "../../../mods/sotn-ultimate/src/castle/np3/e_breakable_mod_sconce.h"
 #endif

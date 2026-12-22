@@ -9,7 +9,7 @@ extern u_long* cluts[];
 extern RoomDef rooms_layers[];
 extern GfxBank* gfxBanks[];
 void UpdateStageEntities(void);
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 #include "../../../mods/sotn-ultimate/src/castle/rno3/header_mod_shaft.h"
 #else
 #define MOD_ROOMS rooms

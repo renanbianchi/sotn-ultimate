@@ -167,3 +167,9 @@ extern EInit D_us_80180B18;
 extern EInit g_EInitSkeletonApe;
 extern EInit g_EInitSkeletonApeBarrel;
 extern EInit g_EInitSkeletonApePunch;
+
+#if defined(MOD_ULTIMATE)
+// the elevator cord renders its strip again (unk_3B5E0.c; called by the
+// relic orb, ../e_collect.h)
+void ModNo1CordRedraw(void);
+#endif

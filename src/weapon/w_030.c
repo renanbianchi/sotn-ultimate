@@ -550,6 +550,9 @@ void func_ptr_80170008(Entity* self) {
             self->hitEffect = 1;
             self->entityRoomIndex = 0;
             g_api.func_80118894(self);
+#if defined(MOD_ULTIMATE)
+            MOD_HIT_GROUP_SWORD(self);
+#endif
             self->posY.i.hi++;
             a0 = temp_s4;
             if (a0 == 5) {
@@ -833,6 +836,9 @@ void func_ptr_8017000C(Entity* self) {
         self->hitEffect = 1;
         self->entityRoomIndex = 0;
         g_api.func_80118894(self);
+#if defined(MOD_ULTIMATE)
+        MOD_HIT_GROUP_SWORD(self);
+#endif
         self->hitboxWidth = 8;
         self->hitboxHeight = 4;
         self->step++;
@@ -928,6 +934,9 @@ s32 func_ptr_80170010(Entity* self) {
         self->entityRoomIndex = 0;
         self->posY.i.hi -= 0x27;
         g_api.func_80118894(self);
+#if defined(MOD_ULTIMATE)
+        MOD_HIT_GROUP_SWORD(self);
+#endif
         self->ext.weapon.vol = 0x30;
         self->step++;
         break;

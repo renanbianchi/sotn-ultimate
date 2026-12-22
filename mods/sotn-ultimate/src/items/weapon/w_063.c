@@ -11,7 +11,6 @@
 #include "mod/w_063_data.h"
 #define g_Animset w_063_1
 
-
 #include "../../../../../src/weapon/shared.h"
 
 void EntityWeaponAttack(Entity* self) {

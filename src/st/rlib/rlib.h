@@ -6,6 +6,12 @@
 
 #define STAGE_IS_RLIB
 
+#if defined(MOD_ULTIMATE)
+// the first-visit area name's room (layout 13 copy with the banner,
+// mod_layout.h; mods/sotn-ultimate/tools/gen_mod_layouts.py)
+#define MOD_LAYOUT_ID 13
+#endif
+
 enum Palettes {
     PAL_NONE,
     PAL_LION = 0x200,

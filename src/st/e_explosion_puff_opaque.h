@@ -22,7 +22,8 @@ static EntityConfig puff_config[] = {
 
 void EntityExplosionPuffOpaque(Entity* self) {
     EntityConfig* obj;
-#if defined(STAGE_IS_NZ1) || defined(STAGE_IS_RNZ1) || defined(STAGE_IS_GDN)
+#if defined(STAGE_IS_NZ1) || defined(STAGE_IS_RNZ1) ||                         \
+    defined(STAGE_IS_GDN) || defined(STAGE_IS_SLB)
     s16 rotate;
 #endif
     s32 params;
@@ -136,7 +137,8 @@ void EntityExplosionPuffOpaque(Entity* self) {
     case 4:
 // Saturn port: the Garden boss's death fire (Saturn func_060DECE0 step 4)
 // is this spreading fire
-#if defined(STAGE_IS_NZ1) || defined(STAGE_IS_RNZ1) || defined(STAGE_IS_GDN)
+#if defined(STAGE_IS_NZ1) || defined(STAGE_IS_RNZ1) ||                         \
+    defined(STAGE_IS_GDN) || defined(STAGE_IS_SLB)
         if (!self->step_s) {
             self->drawFlags = ENTITY_OPACITY;
             self->drawFlags |= ENTITY_ROTATE;

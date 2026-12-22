@@ -18,6 +18,10 @@ u16 boss_drops[] = {
 };
 SVECTOR clearRotation = {ROT(0), ROT(0), ROT(0)};
 
+#if defined(MOD_ULTIMATE_CASTLE)
+#include "../../mods/sotn-ultimate/src/castle/e_life_up_mod_sparkles.h"
+#endif
+
 void EntityLifeUpSpawn(Entity* self) {
     long p, flag;
     Collider collider;
@@ -132,6 +136,9 @@ void EntityLifeUpSpawn(Entity* self) {
                     MATRIX matrix;
                     SVECTOR vertex;
 
+#if defined(MOD_ULTIMATE_CASTLE) // (the GTE-free maths: castle/)
+                    ModLifeUpCorners(prim, self, XY_var);
+#else
                     rotation.vx = prim->next->x3;
                     rotation.vy = prim->next->y3;
                     rotation.vz = LOH(prim->next->tpage);
@@ -168,6 +175,7 @@ void EntityLifeUpSpawn(Entity* self) {
                     RotTransPers4(
                         &v0, &v1, &v2, &v3, (long*)&prim->x0, (long*)&prim->x1,
                         (long*)&prim->x2, (long*)&prim->x3, &p, &flag);
+#endif
 
                     prim->next->x2 = prim->next->y2 -= 0x10;
                     LOH(prim->next->tpage) += 8;
@@ -189,6 +197,13 @@ void EntityLifeUpSpawn(Entity* self) {
         if (p > 0x100) {
             p = 0xE0;
         }
+#if defined(MOD_ULTIMATE_CASTLE)
+        // the translucent glow capped at 192 px (was up to 448: slowdown on
+        // top of the door smoke); from the SOTN Ultimate add-on (aquagon)
+        if (p > 0x60) {
+            p = 0x60;
+        }
+#endif
 
         prim->x0 = prim->x2 = XY_var - p;
         prim->x1 = prim->x3 = XY_var + p;
@@ -225,6 +240,13 @@ void EntityLifeUpSpawn(Entity* self) {
         if (p > 0xE0) {
             p = 0xE0;
         }
+#if defined(MOD_ULTIMATE_CASTLE)
+        // the translucent glow capped at 192 px (was up to 448: slowdown on
+        // top of the door smoke); from the SOTN Ultimate add-on (aquagon)
+        if (p > 0x60) {
+            p = 0x60;
+        }
+#endif
         prim->x0 = prim->x2 = XY_var - p;
         prim->x1 = prim->x3 = XY_var + p;
         XY_var = self->posY.i.hi;

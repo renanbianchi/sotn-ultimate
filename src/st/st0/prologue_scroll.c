@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "st0.h"
 #include "disk.h"
-#if defined(MOD_SATURN) && VERSION == VER_US
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
 #include "../../dra/mod_xa_music.h" // MU_MOD_PROLOGUE_JP / _EN
 #endif
 

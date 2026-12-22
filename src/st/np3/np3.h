@@ -3,7 +3,7 @@
 
 #define STAGE_IS_NP3
 
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 #include "../../../mods/sotn-ultimate/src/castle/np3/np3_mod_shaft.h"
 #endif
 

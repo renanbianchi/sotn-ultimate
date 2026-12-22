@@ -6,6 +6,12 @@
 
 #define STAGE_IS_RDAI
 
+#if defined(MOD_ULTIMATE)
+// the first-visit area name's room (layout 14 copy with the banner,
+// mod_layout.h; mods/sotn-ultimate/tools/gen_mod_layouts.py)
+#define MOD_LAYOUT_ID 14
+#endif
+
 extern EInit g_EInitSpectralSwordAura;
 
 enum Palettes {

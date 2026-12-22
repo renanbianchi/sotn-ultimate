@@ -286,7 +286,15 @@ void func_us_8019F5F0(Entity* self) {
         prim->r0 = prim->r1 = prim->r2 = prim->r3 = prim->g0 = prim->g1 =
             prim->g2 = prim->g3 = prim->b0 = prim->b1 = prim->b2 = ++prim->b3;
         if (prim->r0 == 0xFF) {
+#if defined(MOD_ULTIMATE)
+            // Richter / the Marias on Ultimate go on to Shaft and Dracula as
+            // Alucard does (RBO6 skips its scenes for them; DRA's
+            // HandleEnding keeps their ending: 2026-12-01); Classic
+            // ends here as retail
+            if (g_PlayableCharacter != PLAYER_ALUCARD && MOD_PS1_BALANCE()) {
+#else
             if (g_PlayableCharacter != PLAYER_ALUCARD) {
+#endif
                 g_EndingVariant = ENDING_RICHTER;
                 g_GameState = Game_Ending;
                 g_GameStep = 0;

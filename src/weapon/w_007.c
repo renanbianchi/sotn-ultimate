@@ -198,6 +198,13 @@ void EntityWeaponAttack(Entity* self) {
     s32 hand;
     s32 temp;
 
+#if defined(MOD_ULTIMATE)
+    // Saturn port: the Saturn Shield Rod: hitbox 38 is 8 wide (the Saturn's
+    // 10 in its 5/4 units, retail 10; weapons/compare.py, 2026-11-30). With
+    // the Saturn weapons (game_mod.h MOD_PS1_WEAPONS clear; 2026-12-07)
+    D_35000_8017AB58[38 * 4 + 2] = MOD_PS1_WEAPONS() ? 10 : 8;
+#endif
+
     self->posX.val = PLAYER.posX.val;
     self->posY.val = PLAYER.posY.val;
     self->facingLeft = PLAYER.facingLeft;

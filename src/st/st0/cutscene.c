@@ -626,6 +626,22 @@ void EntityCutscene(Entity* self) {
                     }
                     continue;
                 case CSOP_SCRIPT_UNKNOWN_20:
+#if defined(MOD_ULTIMATE)
+                    // Saturn port: a START skip's XA fade (SET_UNK_80: DRA
+                    // CdSoundCommand10) queues its stop (FADE_OUT_1) only
+                    // once the volume is down: the fight music started
+                    // meanwhile (a skip as the glass shatters) was queued
+                    // before that stop and cut by it. Skipped, the music
+                    // waits for the fade and the stop. Not in a demo (the
+                    // Librarian's Dracula tactics): skipped from the start,
+                    // no fade, the prologue's music plays on: it waited for
+                    // ever, Richter frozen, no fight music (player report)
+                    if (g_SkipCutscene && g_DemoMode == Demo_None &&
+                        g_api.func_80131F68()) {
+                        g_Dialogue.scriptCur--;
+                        return;
+                    }
+#endif
                     nextByte = *g_Dialogue.scriptCur++;
                     nextByte <<= 4;
                     nextByte |= *g_Dialogue.scriptCur++;

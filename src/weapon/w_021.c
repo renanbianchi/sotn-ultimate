@@ -234,7 +234,7 @@ void EntityWeaponAttack(Entity* self) {
         // Testing for meal ticket
         if (((self->params >> 8) & 0x7F) == 41) {
             self->params &= 0x80FF;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             {
                 // Saturn port: as on the Saturn, the pool includes its two
                 // new foods. Their equip ids don't fit the pickup's 7-bit
@@ -284,7 +284,16 @@ void EntityWeaponAttack(Entity* self) {
     case 1:
         if (func_97000_8017AF2C(self, 0) != 0) {
             // Testing for toadstool!
+#if defined(MOD_ULTIMATE)
+            // Saturn port: the Saturn's Smelly rice (its food 41, the
+            // mod's 42: mods/sotn-ultimate/tools/gen_saturn_items.py)
+            // knocks Alucard down as the Toadstool does (Saturn
+            // alucard.c food_got), instead of healing
+            if (((self->params >> 8) & 0x7F) == 7 ||
+                ((self->params >> 8) & 0x7F) == 42) {
+#else
             if (((self->params >> 8) & 0x7F) == 7) {
+#endif
                 self->ext.food.timer = 12;
                 self->step = 4;
                 self->animCurFrame = 0;
@@ -368,7 +377,16 @@ void EntityWeaponAttack(Entity* self) {
         self->posX.val += self->velocityX;
         if (func_97000_8017AF2C(self, 1) != 0) {
             // Toadstool logic
+#if defined(MOD_ULTIMATE)
+            // Saturn port: the Saturn's Smelly rice (its food 41, the
+            // mod's 42: mods/sotn-ultimate/tools/gen_saturn_items.py)
+            // knocks Alucard down as the Toadstool does (Saturn
+            // alucard.c food_got), instead of healing
+            if (((self->params >> 8) & 0x7F) == 7 ||
+                ((self->params >> 8) & 0x7F) == 42) {
+#else
             if (((self->params >> 8) & 0x7F) == 7) {
+#endif
                 self->ext.food.timer = 12;
                 self->step = 4;
                 self->animCurFrame = 0;
@@ -438,7 +456,7 @@ void EntityWeaponAttack(Entity* self) {
 s32 func_ptr_80170004(Entity* self) {
     Collider sp10;
     u32 upperParams;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     s32 newFoodFrame;
 #endif
     s16 xShift;
@@ -448,7 +466,7 @@ s32 func_ptr_80170004(Entity* self) {
     s16 yVar;
 
     upperParams = (self->params >> 8) & 0x7F;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the Meal ticket's codes for the Saturn's new foods (food
     // ids 42 and 43, see mods/sotn-ultimate/tools/port_saturn_food.py)
     if (upperParams >= MOD_MEAL_TICKET_NEW) {
@@ -471,7 +489,7 @@ s32 func_ptr_80170004(Entity* self) {
         self->zPriority = PLAYER.zPriority + 2;
         self->facingLeft = PLAYER.facingLeft;
         self->flags = FLAG_POS_CAMERA_LOCKED;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         if (upperParams >= NUM_HAND_ITEMS) {
             self->animCurFrame = newFoodFrame;
         } else

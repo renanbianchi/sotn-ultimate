@@ -133,7 +133,7 @@ void EntitySecretAreaDoor(Entity* self) {
         }
         break;
     }
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port fix (retail bug, as src/st/rnz1/e_gear_puzzle.c): parked
     // open past the room's edge (step 2) it stayed solid and could stop the
     // player at the exit: solid only while closed or moving

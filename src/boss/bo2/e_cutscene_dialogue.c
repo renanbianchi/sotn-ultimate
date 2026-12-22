@@ -30,7 +30,7 @@ INCLUDE_RODATA("boss/bo2/nonmatchings/e_cutscene_dialogue", D_us_801A1F78);
 
 INCLUDE_ASM("boss/bo2/nonmatchings/e_cutscene_dialogue", EntityCutsceneDialogue);
 
-#ifdef MOD_SATURN
+#ifdef MOD_ULTIMATE
 // the PSP English script: room for the lines that do not fit the retail
 // script's bytes (mods/sotn-ultimate/tools/psp_script.py; empty when not
 // needed)

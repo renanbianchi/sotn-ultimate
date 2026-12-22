@@ -6,7 +6,7 @@
 
 #define STAGE_IS_RWRP
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the sixth warp room (61,18), next to the Hell Garden, gets its
 // entities from layout 6 (mod_layout.h; mod_rooms.h has the rooms)
 #define MOD_LAYOUT_ID 6

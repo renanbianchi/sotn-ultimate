@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "rbo1.h"
+// SOTN Ultimate: the area's track as the stage table holds it (the
+// Music order option, mods/sotn-ultimate/src/audio/inv_music.c)
+#if defined(MOD_ULTIMATE)
+#define MOD_AREA_MUSIC MOD_STAGE_MUSIC(STAGE_RNZ0)
+#else
+#define MOD_AREA_MUSIC MU_FINAL_TOCATTA
+#endif
 
 typedef struct {
     s16 x;
@@ -77,7 +84,7 @@ void EntityBossFightManager(Entity* self) {
             g_api.TimeAttackController(
                 TIMEATTACK_EVENT_BEELZEBUB_DEFEAT, TIMEATTACK_SET_RECORD);
             g_api.PlaySfx(SET_UNK_90);
-            currentMusicId = MU_FINAL_TOCATTA;
+            currentMusicId = MOD_AREA_MUSIC;
             self->step++;
         }
         break;
@@ -98,7 +105,7 @@ void EntityBossFightManager(Entity* self) {
             entity->posY.i.hi = offsetY;
             entity->params = 5;
             stopMusicFlag = true;
-            currentMusicId = MU_FINAL_TOCATTA;
+            currentMusicId = MOD_AREA_MUSIC;
             g_BossMgrState |= BOSS_MGR_DOORS_OPEN;
             self->step++;
         }

@@ -43,7 +43,7 @@ static char richter_mist_label[] =
 void EntityMistDoor(Entity* self) {
     Entity* messageBox;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Richter and both Marias: no grate here (game_handlers_mod_access.h
     // takes the mist tiles out), so no hint box either; Ultimate balance
     // only (Classic: the retail grate and box)

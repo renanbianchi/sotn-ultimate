@@ -183,7 +183,18 @@ void EntityBossDoor(Entity* self) {
                 PlaySfxPositional(SFX_EXPLODE_B);
                 g_BossMgrState |= 0x10;
             }
+#if defined(MOD_ULTIMATE)
+            // door smoke every other frame (slowdown: a 37-frame translucent
+            // puff a frame, up to 32); from the SOTN Ultimate add-on (Gerardo,
+            // aquagon)
+            // (every frame in a demo, as retail: each puff draws Random(), and
+            // the Librarian's tactics replay retail's sequence; 2026-12-17)
+            newEntity = (g_Timer & 1) && g_DemoMode == Demo_None
+                            ? NULL
+                            : AllocEntity(&g_Entities[224], &g_Entities[256]);
+#else
             newEntity = AllocEntity(&g_Entities[224], &g_Entities[256]);
+#endif
             if (newEntity != NULL) {
                 CreateEntityFromEntity(E_INTENSE_EXPLOSION, self, newEntity);
                 newEntity->posX.i.hi += ((Random() & 7) * 2) - 8;

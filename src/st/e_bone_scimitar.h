@@ -289,6 +289,13 @@ void EntityBoneScimitar(Entity* self) {
                 newEntity->params = ITEM_SHORT_SWORD;
             } else {
                 newEntity->params = ITEM_RED_RUST;
+#if defined(MOD_ULTIMATE)
+                // (the Bone Scimitar's rare drop: seen in the Bestiary and
+                // the Librarian's list as when it drops at random, its
+                // g_testCollEnemyLookup value 9, src/st/collision.h;
+                // 2026-12-18)
+                newEntity->ext.equipItemDrop.castleFlag = 9;
+#endif
             }
             newEntity->params |= 0x8000;
             spawn_special |= self->params;

@@ -412,7 +412,7 @@ void EntityPrizeDrop(Entity* self) {
 #endif
             itemId = self->params = 0;
         }
-#if defined(MOD_SATURN_MARIA) && STAGE != STAGE_ST0
+#if defined(MOD_ULTIMATE_MARIA) && STAGE != STAGE_ST0
         if (MOD_MARIA_PSP_NO_SUBWPN(itemId)) {
             itemId = 0; // Saturn port: as the PSP (include/game.h)
             self->params &= 0x8000;
@@ -455,6 +455,12 @@ void EntityPrizeDrop(Entity* self) {
         }
 #else
         if (itemId >= 14 && itemId < 23 &&
+#if defined(MOD_ULTIMATE_MARIA) && STAGE != STAGE_ST0
+            // the PSP Maria: her repeated subweapon shows as it is, and only
+            // turns into a heart (jumping out) when she takes it, as the
+            // PSP's (CollectSubweapon)
+            !MOD_MARIA_PSP() &&
+#endif
             itemId == aluric_subweapons_id[g_Status.subWeapon]) {
             itemId = 1;
             self->params = 1;
@@ -832,7 +838,7 @@ void EntityEquipItemDrop(Entity* self) {
 #if VERSION >= VER_BETA_HD && STAGE != STAGE_ST0
         self->ext.equipItemDrop.iconSlot = i;
 #endif
-#if defined(MOD_SATURN) && defined(MOD_NEW_HAND_DROPS)
+#if defined(MOD_ULTIMATE) && defined(MOD_NEW_HAND_DROPS)
         // Saturn port: new hand items drop as combined ids from
         // MOD_DROP_HAND_BASE (include/game.h)
         if (itemId >= MOD_DROP_HAND_BASE) {
@@ -932,7 +938,7 @@ void EntityEquipItemDrop(Entity* self) {
             g_unkGraphicsStruct.BottomCornerTextTimer = 0;
         }
         g_api.PlaySfx(SFX_ITEM_PICKUP);
-#if defined(MOD_SATURN) && defined(MOD_NEW_HAND_DROPS)
+#if defined(MOD_ULTIMATE) && defined(MOD_NEW_HAND_DROPS)
         if (itemId >= MOD_DROP_HAND_BASE) {
             itemId -= MOD_DROP_HAND_BASE - NUM_HAND_ITEMS;
             name = g_api.equipDefs[itemId].name;
@@ -1066,7 +1072,7 @@ void EntityRelicOrb(Entity* self) {
 #if defined(MOD_GODSPEED) && defined(STAGE_IS_TOP)
         // Saturn port: the Castle Keep's God Speed Shoes are relic 30, whose
         // flags live outside g_Status.relics (include/game.h); only Alucard
-        // gets them (Richter and both Marias already run: user, 2026-11-13)
+        // gets them (Richter and both Marias already run: 2026-11-13)
         if ((MOD_RELIC_FLAGS(relicId) & RELIC_FLAG_FOUND) ||
             (relicId == RELIC_GODSPEED_SHOES &&
              g_PlayableCharacter != PLAYER_ALUCARD)) {
@@ -1404,6 +1410,12 @@ void EntityRelicOrb(Entity* self) {
 #else
         if (self->ext.relicOrb.unk7C > 0x60) {
 #endif
+#if defined(MOD_ULTIMATE) &&                                                   \
+    defined(STAGE_IS_NO1) // (STAGE_NO1 is an enum: #if reads 0)
+            // the text was over the elevator cord's strip (src/st/no1/
+            // unk_3B5E0.c ModNo1CordRedraw)
+            ModNo1CordRedraw();
+#endif
             DestroyEntity(self);
             return;
         }
@@ -1524,6 +1536,12 @@ void EntityPersistentItemDrop(Entity* self) {
     PfnEntityUpdate update;
 
     if (!self->step) {
+#if defined(MOD_ULTIMATE) && defined(MOD_NO4_HEART2_INDEX)
+        if (self->params == 0 &&
+            MOD_NO4_HEART2_ROOM(g_Tilemap.left, g_Tilemap.top)) {
+            self->params = MOD_NO4_HEART2_INDEX;
+        }
+#endif
         index = self->ext.persistentDrop.unkB4 =
             self->params + HEART_DROP_CASTLE_FLAG;
 #if VERSION < VER_BETA_MAD
@@ -1538,10 +1556,15 @@ void EntityPersistentItemDrop(Entity* self) {
         }
 
         index -= HEART_DROP_CASTLE_FLAG;
-#if defined(MOD_SATURN) && defined(MOD_EXTRA_PRIZE_INDEX)
+#if defined(MOD_ULTIMATE) && defined(MOD_EXTRA_PRIZE_INDEX)
         // Saturn port: one extra drop past PrizeDrops[] (see the stage header)
         if (index == MOD_EXTRA_PRIZE_INDEX) {
             index = MOD_EXTRA_PRIZE_DROP;
+        } else
+#endif
+#if defined(MOD_ULTIMATE) && defined(MOD_NO4_HEART2_INDEX)
+            if (index == MOD_NO4_HEART2_INDEX) {
+            index = PrizeDrops[0];
         } else
 #endif
             index = PrizeDrops[index];

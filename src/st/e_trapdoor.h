@@ -5,7 +5,7 @@ static u8 trapdoor_anim[] = {1, 27, 6, 28, 6, 29, 129, 30, 255};
 
 // trap door that leads to underground garden in saturn version.
 // also opens the one leading to the save room
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn rule (STAGE_01 0x060DF308 / STAGE_0X 0x060E24A4): the door is open
 // in NP3 always, and in NO3 once Death has robbed Alucard. Closed doors open
 // from below only; there is no hit check.
@@ -16,6 +16,36 @@ static s32 ModTrapDoorIsOpen(void) {
     return g_CastleFlags[IVE_BEEN_ROBBED] &&
            g_PlayableCharacter == PLAYER_ALUCARD;
 #endif
+}
+
+// The Entrance's shaft under the trapdoor (moved from the resident,
+// mods/sotn-ultimate/src/castle/trapdoor.c, 2026-12-16: resident room):
+// the trapdoor opens its two collision tiles (fg words 0xA8E / 0xA90 of its
+// room, (2,38)-(3,40)) when its entity first runs with the player below it,
+// and in NP3 always. Those words are the stage's own room data in RAM, so
+// after a stage load they are closed again until then: a super jump up the
+// shaft below ((2,41)-(2,44), mods/sotn-ultimate/src/castle/*_mod_shaft.h)
+// reached them on the room's first frame, before the entity had run, and
+// Alucard hit his head on an invisible ceiling, once per stage load (player
+// report; GDB-checked 2026-11-28). With the player in the shaft, they are
+// opened here first, as the entity itself would (player below: open).
+// Called by the stage's Update (src/st/st_update.h), which runs twice as a
+// room loads, before the player's first update in it.
+void ModTrapDoorShaft(void) {
+    RoomHeader* r;
+    u16* fg;
+
+    if (g_Tilemap.left != 2 || g_Tilemap.top != 41) {
+        return;
+    }
+    for (r = g_api.o.rooms; r->left != 0x40; r++) {
+        if (r->left == 2 && r->top == 38) {
+            fg = g_api.o.tileLayers[r->load.tileLayoutId].fg->layout;
+            fg[0xA8E / 2] = 0x6C8;
+            fg[0xA90 / 2] = 0x6C9;
+            return;
+        }
+    }
 }
 
 static void ModTrapDoorSetColl(s32 open) {

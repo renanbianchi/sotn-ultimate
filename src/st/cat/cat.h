@@ -7,8 +7,8 @@
 
 #include "stage.h"
 
-// Saturn port (needs MOD_SATURN from stage.h)
-#if defined(MOD_SATURN)
+// Saturn port (needs MOD_ULTIMATE from stage.h)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the small dead-end room (20,51), layout 6, holds the Song
 // Lyrics Card (mod_layout.h) as prize index 0x15, as on the Saturn (CAT has
 // 21 PrizeDrops; collected flag 0x80 + 0x15 = 0x95, below CHI's 0xB0).

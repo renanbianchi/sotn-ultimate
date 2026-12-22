@@ -982,6 +982,14 @@ void EntityFireDemon(Entity* self) {
             }
             break;
         case 2:
+#if defined(MOD_ULTIMATE)
+            // its scratch area (sp30, where it draws itself to dissolve) is
+            // empty in retail; here the mod's first-visit area name card
+            // (MOD_LAYOUT_ID, tpages 16-17) waits there, and the dissolve's
+            // first frame showed it as a block behind him (player report and
+            // VRAM dumps, 2026-12-08): cleared first, as retail finds it
+            ClearImage(&sp30, 0, 0, 0);
+#endif
             primIndex = g_api.AllocPrimitives(PRIM_GT4, 3);
             if (primIndex == -1) {
                 DestroyEntity(self);

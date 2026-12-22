@@ -126,7 +126,7 @@ u16* func_801B11E8(u8 ch) {
         jCh = SJIS_APOSTROPHE;
     } else if (ch == ' ') {
         return NULL;
-#if defined(MOD_SATURN) && VERSION == VER_US
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
     } else if (ch == '-') {
         // Saturn port: the PSP scroll's "full-moon" (retail's text has no
         // hyphen: the arithmetic below lands it on an empty code, 0x824C).

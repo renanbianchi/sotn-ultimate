@@ -87,11 +87,12 @@ void EntityBackgroundBlock(Entity* self) {
     }
 
     AnimateEntity(init->animFrames, self);
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // the mist door's grille (params 11): Richter and both Marias walk
-    // through the grate in Ultimate (src/menu/game_handlers_mod_access.h):
-    // hidden there, not destroyed, so a switch to Classic in their pause
-    // menu shows it at once with its collision (user, 2026-11-19)
+    // through the grate in Ultimate
+    // (src/pause_menu/game_handlers_mod_access.h): hidden there, not destroyed,
+    // so a switch to Classic in their pause menu shows it at once with its
+    // collision
     if (self->params == 11 && MOD_RIC_ULTIMATE()) {
         // (and the animation from its start: its one frame is set only when
         // the animation starts, so a Classic frame shows it again)

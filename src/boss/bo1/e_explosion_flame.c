@@ -10,6 +10,9 @@ typedef struct {
 } EInitUnk22;
 
 extern EInit g_EInitParticle;
+#if defined(MOD_ULTIMATE_CASTLE)
+extern s32 g_BossMgrState; // unk_210A8.c
+#endif
 
 static AnimateEntityFrame anim0[] = {
     POSE(3, 1, 0),  POSE(3, 2, 0),  POSE(3, 3, 0),  POSE(3, 4, 0),
@@ -192,7 +195,19 @@ void EntityExplosionFlame(Entity* self) {
         MoveEntity();
         self->velocityY += (s32)self->ext.et_801A518C.acceleration;
         self->opacity -= 1;
+#if defined(MOD_ULTIMATE_CASTLE)
+        // SOTN Ultimate: each burn flame (params 6) spawns the next at pose
+        // 8, so the fire filled slots 64-255 and kept going over the Max HP
+        // Up light: slowdown. Granfaloon sets g_BossMgrState idle as the
+        // reward spawns: no new flames from then, the last ones fade
+        // (Gerardo, aquagon-drag/sotn-ultimate-v2, 1866836e5)
+        // (and in a demo the retail flames: the Librarian's tactics replay
+        // retail's entity slots, 2026-12-17)
+        if (self->pose == 8 && !self->poseTimer &&
+            (g_BossMgrState || g_DemoMode != Demo_None)) {
+#else
         if (self->pose == 8 && !self->poseTimer) {
+#endif
             newEntity = AllocEntity(&g_Entities[64], &g_Entities[256]);
             if (newEntity != NULL) {
                 CreateEntityFromEntity(E_ID(EXPLOSION_FLAME), self, newEntity);

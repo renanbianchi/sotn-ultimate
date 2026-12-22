@@ -5,7 +5,7 @@
 #include <stage.h>
 
 #define STAGE_IS_NZ1
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: the two vessels' room (49,8)-(53,9), layout 5, also holds
 // Rainbow Mantle (mod_layout.h) as prize index 12, as on the Saturn.
 #define MOD_LAYOUT_ID 5

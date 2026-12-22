@@ -302,9 +302,9 @@ void EntitySpikes(Entity* self) {
             tileType = g_Tilemap.fg[tileIdx];
             collisionType = g_Tilemap.tileDef->collision[tileType];
             if (collisionType > 243 && collisionType < 248) {
-#if defined(MOD_SATURN)
-                // every room for Richter and both Marias (user,
-                // 2026-11-14): spikes break for them as with the Spike
+#if defined(MOD_ULTIMATE)
+                // every room for Richter and both Marias
+                // (2026-11-14): spikes break for them as with the Spike
                 // Breaker (game_handlers_mod_access.h)
                 if (MOD_RIC_ULTIMATE() ||
                     g_api.CheckEquipmentItemCount(
@@ -318,20 +318,20 @@ void EntitySpikes(Entity* self) {
 #elif defined(HAS_ORIENTATIONS)
                     g_Tilemap.fg[tileIdx] = 0;
 #else
-                    switch (tileType) {
-                    case 0x6AE:
-                        newTileType = 0x6B1;
-                        break;
+                switch (tileType) {
+                case 0x6AE:
+                    newTileType = 0x6B1;
+                    break;
 
-                    case 0x6AF:
-                        newTileType = 0x6B2;
-                        break;
+                case 0x6AF:
+                    newTileType = 0x6B2;
+                    break;
 
-                    case 0x6B0:
-                        newTileType = 0x6B3;
-                        break;
-                    }
-                    g_Tilemap.fg[tileIdx] = newTileType;
+                case 0x6B0:
+                    newTileType = 0x6B3;
+                    break;
+                }
+                g_Tilemap.fg[tileIdx] = newTileType;
 #endif
                     SpikesBreak(tileIdx);
                     g_api.PlaySfx(SFX_EXPLODE_FAST_A);

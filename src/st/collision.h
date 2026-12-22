@@ -115,7 +115,7 @@ static u16 g_testCollEnemyLookup[] = {
 
 #endif
 
-#if defined(MOD_SATURN_ENEMIES)
+#if defined(MOD_ULTIMATE_ENEMIES)
 #include "../../mods/sotn-ultimate/src/enemies/collision_mod_saturn_enemies.h"
 #else
 #define COLL_ENEMY_LOOKUP(id) g_testCollEnemyLookup[id]
@@ -516,7 +516,7 @@ void HitDetection(void) {
                 miscVar1 &= 0x3FFF;
                 if (entityHit->flags & FLAG_UNK_10) {
                     // Different on PSP vs PSX
-#if defined(MOD_SATURN_MARIA) && TARGET != TARGET_PSP
+#if defined(MOD_ULTIMATE_MARIA) && TARGET != TARGET_PSP
                     // Saturn func_0606E0D0: the Saturn Maria's hits sound by
                     // attack (0x100 without 0x80 is her bank's 0x726)
                     if (g_PlayableCharacter == PLAYER_MARIA) {

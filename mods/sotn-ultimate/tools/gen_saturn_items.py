@@ -44,7 +44,7 @@ def desc(text):
 
 # --- body items -------------------------------------------------------------
 
-# Retail records replaced in place (none: the user keeps every PSX item)
+# Retail records replaced in place (none: the author keeps every PSX item)
 ACCESSORIES = {}
 
 # New Saturn accessories, appended after the retail ones. The Saturn replaced
@@ -266,7 +266,7 @@ assert NEW_SPECIAL[1]["playerAnim"] == 96
 NEW_SPECIAL[1]["playerAnim"] = 104
 # 224, Alucard spear's back-forward special: the Saturn's new player
 # animations 224/225 (the swing with a longer windup) are PSX 247/248,
-# appended to D_800B01B8 (src/dra/d_E294.c, MOD_SATURN)
+# appended to D_800B01B8 (src/dra/d_E294.c, MOD_ULTIMATE)
 assert NEW_SPECIAL[0]["playerAnim"] == 224
 NEW_SPECIAL[0]["playerAnim"] = 247
 

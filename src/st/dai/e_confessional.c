@@ -71,7 +71,7 @@ extern EInit g_EInitConfessionalGhost;
 extern EInit g_EInitConfessionalBlades;
 extern bool g_confessionalChimeActive;
 
-#if defined(MOD_SATURN_CASTLE) && TARGET != TARGET_PSP
+#if defined(MOD_ULTIMATE_CASTLE) && TARGET != TARGET_PSP
 // SOTN Ultimate: the PSP's stop of the priest's prayer (UNK_4E7), but sent
 // once: the PSP sends it every frame while the stream still plays, and here
 // the stops piled up in DRA's CD queue while it faded out, then ran after
@@ -185,7 +185,7 @@ void EntityConfessionalGhost(Entity* self) {
         }
         break;
 #else
-#ifdef MOD_SATURN_CASTLE
+#ifdef MOD_ULTIMATE_CASTLE
         self->ext.confessionalGhost.activateChime = false; // ModStopPrayer
 #endif
         if (self->params & CONFESSIONAL_GHOST_PARISHIONER) {
@@ -218,7 +218,7 @@ void EntityConfessionalGhost(Entity* self) {
                 SetStep(CONFESSIONAL_GHOST_BAD_SIT);
             } else {
                 SetStep(CONFESSIONAL_GHOST_GOOD_SIT);
-#if TARGET == TARGET_PSP || defined(MOD_SATURN_CASTLE)
+#if TARGET == TARGET_PSP || defined(MOD_ULTIMATE_CASTLE)
                 if (!(self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
                     g_api.PlaySfx(UNK_4E7);
                 }
@@ -236,7 +236,7 @@ void EntityConfessionalGhost(Entity* self) {
         if (!(self->params & CONFESSIONAL_GHOST_PARISHIONER)) {
             switch (self->step_s) {
             case CONFESSIONAL_GHOST_GOOD_INIT:
-#if TARGET == TARGET_PSP || defined(MOD_SATURN_CASTLE)
+#if TARGET == TARGET_PSP || defined(MOD_ULTIMATE_CASTLE)
                 if (g_api.func_80131F68() == 1) {
                     self->ext.confessionalGhost.timer = 288;
                     self->step_s++;
@@ -260,7 +260,7 @@ void EntityConfessionalGhost(Entity* self) {
                 if (g_api.func_80131F68()) {
                     g_api.PlaySfx(SET_UNK_90);
                 }
-#elif defined(MOD_SATURN_CASTLE)
+#elif defined(MOD_ULTIMATE_CASTLE)
                 ModStopPrayer(self);
 #endif
                 SetStep(CONFESSIONAL_GHOST_GOOD_DEPART);
@@ -271,7 +271,7 @@ void EntityConfessionalGhost(Entity* self) {
             if (g_api.func_80131F68()) {
                 g_api.PlaySfx(SET_UNK_90);
             }
-#elif defined(MOD_SATURN_CASTLE)
+#elif defined(MOD_ULTIMATE_CASTLE)
             ModStopPrayer(self);
 #endif
             SetStep(CONFESSIONAL_GHOST_GOOD_DEPART);
@@ -284,7 +284,7 @@ void EntityConfessionalGhost(Entity* self) {
         if ((self->ext.confessionalGhost.timer) && (g_api.func_80131F68())) {
             g_api.PlaySfx(SET_UNK_90);
         }
-#elif defined(MOD_SATURN_CASTLE)
+#elif defined(MOD_ULTIMATE_CASTLE)
         if (self->ext.confessionalGhost.timer) {
             ModStopPrayer(self);
         }

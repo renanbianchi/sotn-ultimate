@@ -15,7 +15,7 @@ void EntityWeaponAttack(Entity* self) {
     WeaponAnimation* anim;
     s16 animIndex;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the Saturn Basilard: its second swing's last frame uses
     // hitbox 5 (retail 4); hitbox 15 reaches 22 forward (Saturn 27,
     // retail 17)
@@ -23,7 +23,7 @@ void EntityWeaponAttack(Entity* self) {
     {
         extern u8 D_DD000_8017A7DC[];
         extern s8 D_DD000_8017A848[];
-        s32 sat = !MOD_PS1_BALANCE();
+        s32 sat = !MOD_PS1_WEAPONS();
         D_DD000_8017A7DC[0x11] = sat ? 0x0A : 0x08;
         D_DD000_8017A848[15 * 4] = sat ? 22 : 17;
     }

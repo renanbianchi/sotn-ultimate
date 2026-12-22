@@ -12,7 +12,7 @@ extern u_long* cluts[];
 extern RoomDef rooms_layers[];
 extern GfxBank* gfxBanks[];
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: room tables with the sixth warp room (src/st/wrp/mod_rooms.h,
 // mods/sotn-ultimate/tools/gen_mod_rooms.py)
 extern RoomHeader g_ModRooms[];
@@ -24,7 +24,7 @@ Overlay g_Overlay = {
     .HitDetection = HitDetection,
     .UpdateRoomPosition = UpdateRoomPosition,
     .InitRoomEntities = InitRoomEntities,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     .rooms = g_ModRooms,
 #else
     .rooms = rooms,
@@ -32,7 +32,7 @@ Overlay g_Overlay = {
     .spriteBanks = spriteBanks,
     .cluts = cluts,
     .objLayoutHorizontal = NULL,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     .tileLayers = g_ModRoomsLayers,
 #else
     .tileLayers = rooms_layers,

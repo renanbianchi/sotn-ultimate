@@ -92,7 +92,7 @@ static u16 D_us_80180E90[] = {
     0x148, 0x11C, 0x151, 0x144, 0x0E0, 0x0D9, 0x0E5, 0x133, 0x068, 0x0C6, 0x18C,
     0x164, 0x15F, 0x17B};
 
-#if defined(MOD_SATURN_ENEMIES)
+#if defined(MOD_ULTIMATE_ENEMIES)
 #include "../../../mods/sotn-ultimate/src/enemies/e_shop_mod_bestiary.h"
 #else
 #define LIB_BIT(i) (i)
@@ -133,7 +133,7 @@ static const char* D_us_80180FB4[] = {
     "Well armored axe knight．",
     "Fire and ice demon．@Seems reluctant to fight．",
     "Skeleton archer equipped @with bow．",
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // the PSP port's text (mods/sotn-ultimate/tools/gen_menu_text.py lists the
     // menu changes)
     "Pillar built from bleached@skull of dragon．",
@@ -203,7 +203,7 @@ static const char* D_us_80180FB4[] = {
     "Gravestones possessed by @evil spirits of dead．",
     "Watered with human blood．",
     "The cowardly lion．",
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     "Impaled man looking for brains．",
 #else
     "Impaled man looking for brain．",
@@ -251,7 +251,7 @@ static const char* D_us_80180FB4[] = {
     "New−half ice spirit．@Servant of Galamoth．",
     "Young female witch．",
     "Master Vampire hunter．",
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     "Rare bird．@Runs when it sees people．",
 #else
     "Rare bird．@Runs when sees people．",
@@ -308,7 +308,13 @@ extern u8** D_psp_092A5F98;
 #define BUTTON_CANCEL g_CancelButton
 #else
 #define BUTTON_CONFIRM PAD_CROSS
+#if defined(MOD_ULTIMATE)
+// SOTN Ultimate: Circle backs out too, as Triangle (2026-11-23;
+// Circle has no other use in these menus)
+#define BUTTON_CANCEL (PAD_TRIANGLE | PAD_CIRCLE)
+#else
 #define BUTTON_CANCEL PAD_TRIANGLE
+#endif
 #endif
 
 // bss
@@ -785,6 +791,12 @@ static u8 D_us_80181328[] = {4, 0, 5, 1, 4};
 static u8 D_us_80181330[] = {5, 0, 5, 1, 2, 4};
 static u8 D_us_80181338[] = {6, 0, 5, 1, 2, 3, 4};
 static u8* D_us_80181340[] = {D_us_80181328, D_us_80181330, D_us_80181338};
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+// the "Interviews" row (mods/sotn-ultimate/src/audio/lib_sound_test_cast.h)
+#define MOD_LIB_ROW_MESSAGES 6
+static const char* ModLibMenuStr(s32 i);
+static void ModLibMenuRows(Entity* self);
+#endif
 
 static InventoryItem D_us_8018134C[] = {
     // clang-format off
@@ -1213,8 +1225,16 @@ void func_us_801B12D0(Entity* self, u16 arg1) {
         posX = (g_CurrentEntity->ext.et_801B15C0.unk7C * -0x98) / 24;
 #endif
     } else {
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+        // (Interviews: up under its window, the subtitles' box below; the
+        // others to y 0xA0, retail)
+        posY = (g_CurrentEntity->ext.et_801B15C0.unk7C *
+                ((s_3 + (arg1 & 0x20 ? 0x18 : 0x40)) - s_4)) /
+               24;
+#else
         posY = (g_CurrentEntity->ext.et_801B15C0.unk7C * ((s_3 + 0x40) - s_4)) /
                24;
+#endif
         posX = 0;
     }
 #if TARGET == TARGET_PSP
@@ -1290,6 +1310,9 @@ void func_us_801B15C0(Entity* self) {
             for (i = 0; i < self->ext.et_801B15C0.unk84; i++) {
                 self->ext.et_801B15C0.unk88[i] = *ptr++;
             }
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+            ModLibMenuRows(self);
+#endif
             self->ext.et_801B15C0.unk86 = (self->ext.et_801B15C0.unk84 * 8) + 4;
             i = 0;
             prim = &g_PrimBuf[primIndex];
@@ -1351,7 +1374,11 @@ void func_us_801B15C0(Entity* self) {
 
     case 1:
         for (i = 0; i < self->ext.et_801B15C0.unk84; i++) {
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+            ptr = ModLibMenuStr(self->ext.et_801B15C0.unk88[i]);
+#else
             ptr = D_us_80181310[self->ext.et_801B15C0.unk88[i]];
+#endif
             tempVar = *ptr++;
             func_us_801B0FBC(ptr, tempVar, 0x108 + i * 16);
         }
@@ -1495,6 +1522,17 @@ void func_us_801B15C0(Entity* self) {
                 g_api.PlaySfx(SFX_UI_CONFIRM);
                 break;
 
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+            case 6: // "Interviews": the Sound test's window with the cast's
+                g_CutsceneFlags |= 0x400;
+                tempEntity = self + 1;
+                CreateEntityFromCurrentEntity(E_ID(ID_48), tempEntity);
+                tempEntity->params = 1;
+                SetStep(5);
+                g_api.PlaySfx(SFX_UI_CONFIRM);
+                break;
+#endif
+
             case 5:
                 g_CutsceneFlags |= 0x400;
                 tempEntity = self + 1;
@@ -1556,6 +1594,12 @@ void func_us_801B15C0(Entity* self) {
 #if TARGET != TARGET_PSP
                 if (self->ext.et_801B15C0.unk80 < 3) {
                     self->ext.et_801B15C0.unk82 |= 0x10;
+                }
+#endif
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+                if (self->ext.et_801B15C0.unk88[self->ext.et_801B15C0.unk80] ==
+                    MOD_LIB_ROW_MESSAGES) {
+                    self->ext.et_801B15C0.unk82 |= 0x20; // (its label up)
                 }
 #endif
                 SetStep(9);
@@ -3431,7 +3475,7 @@ static char D_us_801816A4[] = {
     CH('S'), CH('O'), CH('L'), CH('D'), CH(' '), CH('O'), CH('U'), CH('T')};
 static const char* D_us_801816AC[] = {_S("Jewel of Open")};
 static const char* D_us_801816B0[] = {
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // the PSP port's capitals
     _S("Castle Map"),     _S("Magic Scroll 1"), _S("Magic Scroll 2"),
     _S("Magic Scroll 3"), _S("Magic Scroll 4"), _S("Magic Scroll 5")};
@@ -3800,6 +3844,53 @@ static const char* D_us_801816C8[] = {
     _S("Shaft"),
     _S("Lord Dracula")};
 
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+// SOTN Ultimate: with the PSP dub, the Tactics list's two names the PSP's
+// list differs in (its lib.bin; after Gerardo (aquagon)'s add-on,
+// 2026-12-11)
+static const char* ModLibTacticsName(u16 id) {
+    // the PSP's Maria tactics (LIB_TACTICS below); US has a filler name
+    if (id == MARIA_TACTICS) {
+        return _S("Maria Renard");
+    }
+    // the JP dub: the names its Bestiary shows (the JP text pack's enemy
+    // names, mods/sotn-ultimate/tools/gen_jp_retrans.py; tester report,
+    // user OK 2026-12-16)
+    if (MOD_JP_DUB_ON()) {
+        switch (id) {
+        case SLO_GAI_TACTICS:
+            return _S("Berigan&Gaibon");
+        case DOPPLEGANGER10_TACTICS:
+            return _S("Doppelganger10");
+        case KARASUMAN_TACTICS:
+            return _S("Malphas");
+        case GRANFALOON_TACTICS:
+            return _S("Legion");
+        case DARKWING_BAT_TACTICS:
+            return _S("Giant Bat");
+        case AKMODAN_II_TACTICS:
+            return _S("Mummy Man");
+        case THE_CREATURE_TACTICS:
+            return _S("Franken");
+        case DOPPLEGANGER40_TACTICS:
+            return _S("Doppelganger40");
+        }
+    }
+    if (MOD_PSP_DUB_ON()) {
+        if (id == TREVOR_GRANT_SYPHA_TACTICS) {
+            return _S("Trevor Grant Sypha");
+        }
+        if (id == LORD_DRACULA_TACTICS) {
+            return _S("True Dracula");
+        }
+    }
+    return D_us_801816C8[id];
+}
+#define LIB_TACTICS_NAME(id) ModLibTacticsName(id)
+#else
+#define LIB_TACTICS_NAME(id) D_us_801816C8[id]
+#endif
+
 static ShopItem D_us_8018173C[] = {
     // clang-format off
     {0, DRACULA_TACTICS,            200},
@@ -3828,6 +3919,40 @@ static ShopItem D_us_8018173C[] = {
     // clang-format on
 };
 
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+// SOTN Ultimate: the PSP's list, Maria Renard's tactics (its demo, slot 26:
+// BIN/DEMOKEY.BIN from the PSP disc, mods/sotn-ultimate/tools/
+// gen_psp_tactics.py) after Granfaloon at 3000 as the PSP's; shown once
+// Maria was met (event 0x1A, FIRST_MARIA_MEET, as the PSP). Built in .bss
+// from the retail table when the list opens: LIB's .data and .rodata keep
+// their layout (psp_script.py finds the retail scripts by it)
+static ShopItem g_ModLibTactics[LEN(D_us_8018173C) + 1];
+static void ModLibTacticsInit(void) {
+    ShopItem* dst = g_ModLibTactics;
+    s32 i;
+
+    // a game that met Maria in the Castle Center before CEN set the event
+    // (e_chamber.c, as the PSP) has it unlocked too
+    if (g_CastleFlags[MET_MARIA_IN_CEN]) {
+        g_Settings.D_8003CB00 |= 1 << MARIA_TACTICS;
+    }
+    for (i = 0; i < LEN(D_us_8018173C); i++) {
+        *dst++ = D_us_8018173C[i];
+        if (D_us_8018173C[i].itemId == GRANFALOON_TACTICS) {
+            dst->category = 0;
+            dst->itemId = MARIA_TACTICS;
+            dst->price = 3000;
+            dst++;
+        }
+    }
+}
+#define LIB_TACTICS g_ModLibTactics
+#define LIB_TACTICS_INIT() ModLibTacticsInit()
+#else
+#define LIB_TACTICS D_us_8018173C
+#define LIB_TACTICS_INIT()
+#endif
+
 static char D_us_801817F4[] = _S("--------------");
 static char D_us_80181804[] = {
     CH('-'), CH('-'), CH('-'), CH('-'), CH('-'), CH('-'), CH('-'), CH('-')};
@@ -3849,7 +3974,7 @@ void func_us_801B6124(Primitive* prim, Entity* arg1) {
     itemIndex = arg1->ext.et_801B6F30.unk82;
     posY = 16;
     for (i = 0; i < g_CurrentEntity->ext.et_801B6F30.unk84; i++) {
-        enemyTactics = &D_us_8018173C[itemIndex];
+        enemyTactics = &LIB_TACTICS[itemIndex];
         itemId = enemyTactics->itemId;
         itemMask = g_CastleFlags[(itemId >> 3) + ENEMY_TACTICS_180];
 #if TARGET == TARGET_PSP
@@ -3873,10 +3998,11 @@ void func_us_801B6124(Primitive* prim, Entity* arg1) {
                 clut = 0x183;
             }
 #if TARGET == TARGET_PSP
-            prim =
-                func_us_801B1064(prim, 8, posY, D_us_801816C8[itemIndex], clut);
+            prim = func_us_801B1064(
+                prim, 8, posY, LIB_TACTICS_NAME(itemIndex), clut);
 #else
-            prim = func_us_801B1064(prim, 8, posY, D_us_801816C8[itemId], clut);
+            prim =
+                func_us_801B1064(prim, 8, posY, LIB_TACTICS_NAME(itemId), clut);
 #endif
             enemyTactics->category++;
         } else {
@@ -4032,8 +4158,9 @@ void func_us_801B6324(Entity* self) {
         if (g_CutsceneFlags & 0x400) {
             SetStep(2);
             var_v1 = 0;
-            for (i = 0; i < LEN(D_us_8018173C); i++) {
-                itemID = D_us_8018173C[i].itemId;
+            LIB_TACTICS_INIT();
+            for (i = 0; i < LEN(LIB_TACTICS); i++) {
+                itemID = LIB_TACTICS[i].itemId;
 #if TARGET == TARGET_PSP
                 if (g_UnlockAllTactics) {
                     g_Settings.D_8003CB00 |= (1 << itemID);
@@ -4099,17 +4226,17 @@ void func_us_801B6324(Entity* self) {
         if (pads & BUTTON_CONFIRM) {
             itemID =
                 (self->ext.et_801B6F30.unk82 + self->ext.et_801B6F30.unk80);
-            switch (D_us_8018173C[itemID].category) {
+            switch (LIB_TACTICS[itemID].category) {
             case 0:
                 g_api.PlaySfx(SFX_UI_ERROR);
                 break;
 
             case 1:
-                if (g_Status.gold < D_us_8018173C[itemID].price) {
+                if (g_Status.gold < LIB_TACTICS[itemID].price) {
                     g_api.PlaySfx(SFX_UI_ERROR);
                 } else {
-                    g_Status.gold -= D_us_8018173C[itemID].price;
-                    itemID = D_us_8018173C[itemID].itemId;
+                    g_Status.gold -= LIB_TACTICS[itemID].price;
+                    itemID = LIB_TACTICS[itemID].itemId;
                     g_CastleFlags[(itemID >> 3) + ENEMY_TACTICS_180] |=
                         (1 << (itemID & 7));
                     SetStep(4);
@@ -4156,8 +4283,8 @@ void func_us_801B6324(Entity* self) {
         D_psp_08C630DC =
             self->ext.et_801B6F30.unk82 + self->ext.et_801B6F30.unk80;
 #endif
-        D_80097C98 = D_us_8018173C[self->ext.et_801B6F30.unk82 +
-                                   self->ext.et_801B6F30.unk80]
+        D_80097C98 = LIB_TACTICS[self->ext.et_801B6F30.unk82 +
+                                 self->ext.et_801B6F30.unk80]
                          .itemId -
                      0x80000000;
         break;
@@ -4666,14 +4793,14 @@ const char* func_us_801B7C94(u16 itemId) {
     const char* name;
     if (itemId >= 0x80) {
         itemId -= 0x80;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
         // Saturn port: the new hand items drop as combined ids from
         // MOD_DROP_HAND_BASE (Man Eater: Woodland Shield, Gargoyle: Double
         // Blade Axe); read as body ids they named a string past the list
         if (itemId >= MOD_DROP_HAND_BASE) {
-            name = g_api.equipDefs[itemId - (MOD_DROP_HAND_BASE -
-                                             NUM_HAND_ITEMS)]
-                       .name;
+            name =
+                g_api.equipDefs[itemId - (MOD_DROP_HAND_BASE - NUM_HAND_ITEMS)]
+                    .name;
         } else
 #endif
             if (itemId < NUM_HAND_ITEMS) {
@@ -4711,12 +4838,12 @@ void func_us_801B7DF8(Primitive* prim, Entity* arg1, s16 enemyId) {
     EnemyDef* enemyDef;
     u8 params;
     u16 clut;
-#ifdef MOD_SATURN
+#ifdef MOD_ULTIMATE
     u16 strengths, immunes, level;
 #endif
 
     enemyDef = &g_api.enemyDefs[enemyId];
-#ifdef MOD_SATURN
+#ifdef MOD_ULTIMATE
     strengths = enemyDef->strengths;
     immunes = enemyDef->immunes;
     level = enemyDef->level;
@@ -5005,7 +5132,7 @@ void func_us_801B8234(Entity* self) {
         case 1:
             // (Saturn port: bits >= MOD_LIB_RETAIL_ENEMIES load from
             // BIN/MONSTER2.BIN, src/dra/cd.c)
-#ifdef MOD_SATURN
+#ifdef MOD_ULTIMATE
             if (g_api.LoadMonsterLibrarianPreview(LIB_PIC(self->params))) {
                 self->step_s++;
             }
@@ -5034,7 +5161,7 @@ void func_us_801B8234(Entity* self) {
             func_us_801B0C40(pix, s3, 0, 0x1C0, 0x6E);
             s3 = D_psp_092A5F40[self->params];
             func_us_801B0C40(pix, s3, 0, 0x1D0, 0x6E);
-#elif defined(MOD_SATURN)
+#elif defined(MOD_ULTIMATE)
             if (LIB_BIT(self->params) >= MOD_LIB_RETAIL_ENEMIES) {
                 s3 = g_ModLibDesc[LIB_BIT(self->params) -
                                   MOD_LIB_RETAIL_ENEMIES];
@@ -5097,7 +5224,7 @@ void func_us_801B8234(Entity* self) {
 #if TARGET == TARGET_PSP
             for (enemyIndex = self->params + 1; enemyIndex < 0x94;
                  enemyIndex++) {
-#elif defined(MOD_SATURN)
+#elif defined(MOD_ULTIMATE)
             for (enemyIndex = self->params + 1;
                  enemyIndex < MOD_LIB_NUM_ENEMIES; enemyIndex++) {
 #else
@@ -5254,10 +5381,22 @@ static u16 D_us_80181978[] = {
     MU_STAFF_CREDITS,
 };
 
+#if defined(MOD_ULTIMATE)
+// the Japanese cast's messages in the Sound test, with the JP dub
+#include "../../../mods/sotn-ultimate/src/audio/lib_sound_test_cast.h"
+#endif
+#if !defined(MOD_LIB_LAST)
+#define MOD_LIB_LAST 0x1A // (retail: 33 tracks, 7 rows)
+#endif
+
 void func_us_801B8958(Primitive* prim, Entity* self) {
     s16 posY;
     s32 i, j;
 
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+    ModLibDraw(prim, self);
+    return;
+#endif
     posY = 16;
     j = self->ext.et_801B6F30.unk82;
     for (i = 0; i < 7; i++, j++) {
@@ -5414,6 +5553,9 @@ void func_us_801B8A00(Entity* self) {
 #if TARGET == TARGET_PSP
             self->ext.et_801B6F30.unk84 = 0;
 #endif
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+            ModLibInit(self);
+#endif
         }
         break;
 
@@ -5482,7 +5624,7 @@ void func_us_801B8A00(Entity* self) {
             if (self->ext.et_801B6F30.unk80 < 6) {
                 g_api.PlaySfx(SFX_UI_MOVE);
                 self->ext.et_801B6F30.unk80++;
-            } else if (self->ext.et_801B6F30.unk82 < 0x1A) {
+            } else if (self->ext.et_801B6F30.unk82 < MOD_LIB_LAST) {
                 g_api.PlaySfx(SFX_UI_MOVE);
                 self->ext.et_801B6F30.unk82++;
             }
@@ -5499,11 +5641,11 @@ void func_us_801B8A00(Entity* self) {
             if (self->ext.et_801B6F30.unk80 < 6) {
                 g_api.PlaySfx(SFX_UI_MOVE);
                 self->ext.et_801B6F30.unk80 = 6;
-            } else if (self->ext.et_801B6F30.unk82 < 0x1A) {
+            } else if (self->ext.et_801B6F30.unk82 < MOD_LIB_LAST) {
                 g_api.PlaySfx(SFX_UI_MOVE);
                 self->ext.et_801B6F30.unk82 += 7;
-                if (self->ext.et_801B6F30.unk82 > 0x1A) {
-                    self->ext.et_801B6F30.unk82 = 0x1A;
+                if (self->ext.et_801B6F30.unk82 > MOD_LIB_LAST) {
+                    self->ext.et_801B6F30.unk82 = MOD_LIB_LAST;
                 }
             }
         } else if (pads & (PAD_L1 | PAD_L2)) {
@@ -5559,7 +5701,7 @@ void func_us_801B8A00(Entity* self) {
             prim->drawMode = DRAW_HIDE;
         }
         prim = prim->next;
-        if (self->ext.et_801B6F30.unk82 < 0x1A) {
+        if (self->ext.et_801B6F30.unk82 < MOD_LIB_LAST) {
             prim->drawMode = DRAW_DEFAULT;
         } else {
             prim->drawMode = DRAW_HIDE;
@@ -5614,7 +5756,11 @@ void func_us_801B8A00(Entity* self) {
             if (!g_api.func_80131F68() && (g_CutsceneFlags & 0x200) == 0) {
                 sfxIndex =
                     self->ext.et_801B6F30.unk80 + self->ext.et_801B6F30.unk82;
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+                ModLibPlay(self, sfxIndex);
+#else
                 g_api.PlaySfx(D_us_80181978[sfxIndex]);
+#endif
                 SetStep(3);
             }
             break;
@@ -5623,6 +5769,10 @@ void func_us_801B8A00(Entity* self) {
 #endif
 
     case 6:
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+        g_LibCastOn = 0;    // (a message's subtitles end with the Sound test)
+        ModLibDubRestore(); // (the player's dub, after a Nocturne)
+#endif
         if (g_api.func_80131F68()) {
             g_api.PlaySfx(SET_STOP_MUSIC);
         }

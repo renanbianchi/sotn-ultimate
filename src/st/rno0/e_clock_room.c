@@ -137,7 +137,7 @@ void EntityClockRoomController(Entity* self) {
     }
 
     self->ext.clockRoom.unk8A = g_unkGraphicsStruct.D_800973FC;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // the PSP Maria has no Stopwatch: this statue stays open for her
     if (g_PlayableCharacter == PLAYER_MARIA && MOD_MARIA_PSP()) {
         g_Statues[WATCH_STATUE] = true;
@@ -181,7 +181,13 @@ void EntityClockRoomController(Entity* self) {
         InitializeEntity(g_EInitCommon);
 #endif
 
+#if defined(MOD_ULTIMATE)
+        // Save music (mods/sotn-ultimate/src/audio/inv_music.c):
+        // suspended, so leaving resumes the stage's track
+        g_api.PlaySfx(MOD_SAVE_MUSIC_ON() ? SET_UNK_10 : SET_STOP_MUSIC);
+#else
         g_api.PlaySfx(SET_STOP_MUSIC);
+#endif
         stopMusicFlag = true;
         currentMusicId = 0;
         entity = &PLAYER;

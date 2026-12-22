@@ -234,7 +234,7 @@ void EntitySuccubus(Entity* self) {
         // (Saturn port: Richter / the Marias have no dialog here, retail
         // skips it for them, so she starts the fight as after a seen scene)
         if (g_CastleFlags[SUCCUBUS_CS] || (g_DemoMode != Demo_None)
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
             || g_PlayableCharacter != PLAYER_ALUCARD
 #endif
         ) {

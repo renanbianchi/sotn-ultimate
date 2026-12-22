@@ -521,7 +521,7 @@ void EntityCutscene(Entity* self) {
     }
 }
 
-#ifdef MOD_SATURN
+#ifdef MOD_ULTIMATE
 // the PSP English script: room for the lines that do not fit the retail
 // script's bytes (mods/sotn-ultimate/tools/psp_script.py; empty when not
 // needed)

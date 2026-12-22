@@ -7,7 +7,7 @@ extern u_long* cluts[];
 extern LayoutEntity* entityLayoutHorizontal[];
 extern RoomDef rooms_layers[];
 extern u_long** gfxBanks[];
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: room tables with the shaft extended to the Underground Garden
 // (src/st/np3/mod_rooms.h, mods/sotn-ultimate/tools/gen_mod_rooms.py)
 extern RoomHeader g_ModRooms[];
@@ -24,12 +24,12 @@ AbbreviatedOverlay g_Overlay = {
     .HitDetection = HitDetection,
     .UpdateRoomPosition = UpdateRoomPosition,
     .InitRoomEntities = InitRoomEntities,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     .rooms = g_ModRooms,
 #else
     .rooms = rooms,
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     .spriteBanks = g_ModSpriteBanks,
     .cluts = g_ModCluts,
 #else
@@ -37,12 +37,12 @@ AbbreviatedOverlay g_Overlay = {
     .cluts = cluts,
 #endif
     .objLayoutHorizontal = entityLayoutHorizontal,
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     .tileLayers = g_ModRoomsLayers,
 #else
     .tileLayers = rooms_layers,
 #endif
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     .gfxBanks = g_ModGfxBanks,
 #else
     .gfxBanks = gfxBanks,

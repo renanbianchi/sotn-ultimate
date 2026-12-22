@@ -5,6 +5,12 @@
 #include <stage.h>
 
 #define STAGE_IS_RNZ1
+
+#if defined(MOD_ULTIMATE)
+// the first-visit area name's room (layout 10 copy with the banner,
+// mod_layout.h; mods/sotn-ultimate/tools/gen_mod_layouts.py)
+#define MOD_LAYOUT_ID 10
+#endif
 #define INVERTED_STAGE
 
 enum Palettes {

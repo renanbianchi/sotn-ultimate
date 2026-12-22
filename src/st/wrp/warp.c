@@ -31,10 +31,17 @@ static Point16 WarpRoomCoords[] = {
     {0x25, 0x15}, // Olrox's Quarters
 };
 
-#if defined(MOD_SATURN_CASTLE)
+#if defined(MOD_ULTIMATE_CASTLE)
 #include "../../../mods/sotn-ultimate/src/castle/warp_mod_rooms.h"
+// SOTN Ultimate: the teleport twice as fast on the Ultimate balance, every
+// character (~2.9 s of fade to ~1.45 s, its fade-in ~1 s to ~0.5 s; Classic
+// as retail). The steps divide 96 / 0xF0 / 0xF8 evenly
+#define WARP_FADE (MOD_MINIMAP_GAME() ? 4 : 2)
+#define WARP_FADE_IN (MOD_MINIMAP_GAME() ? 8 : 4)
 #else
 #define WARP_ROOM_COORDS WarpRoomCoords
+#define WARP_FADE 2
+#define WARP_FADE_IN 4
 #endif
 
 // Mask for all of the statuses where the UP button will
@@ -182,7 +189,7 @@ void EntityWarpRoom(Entity* self) {
         g_unkGraphicsStruct.g_zEntityCenter = entity->zPriority = 0x5C;
         prim = self->ext.warpRoom.primFade;
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_TPAGE2;
-        prim->g0 = prim->b0 = prim->r0 += 2;
+        prim->g0 = prim->b0 = prim->r0 += WARP_FADE;
         if (prim->r0 > 96) {
             D_80180648 = true;
             g_api.PlaySfx(SFX_TELEPORT_BANG_B);
@@ -200,12 +207,12 @@ void EntityWarpRoom(Entity* self) {
         prim = self->ext.warpRoom.primFade;
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_TPAGE2;
         if (prim->r0 < 0xF0) {
-            prim->g0 = prim->b0 = prim->r0 += 2;
+            prim->g0 = prim->b0 = prim->r0 += WARP_FADE;
         }
         prim = prim->next;
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_TPAGE2;
         if (prim->r0 < 0xF8) {
-            prim->g0 = prim->b0 = prim->r0 += 2;
+            prim->g0 = prim->b0 = prim->r0 += WARP_FADE;
         } else {
             self->step++;
         }
@@ -261,7 +268,7 @@ void EntityWarpRoom(Entity* self) {
         prim = self->ext.warpRoom.primFade;
         prim = prim->next;
         move_room = prim->r0;
-        move_room -= 4;
+        move_room -= WARP_FADE_IN;
         if (move_room < 0) {
             move_room = 0;
             prim->drawMode = DRAW_HIDE;

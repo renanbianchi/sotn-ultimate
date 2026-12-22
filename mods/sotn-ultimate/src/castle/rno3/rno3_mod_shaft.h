@@ -9,7 +9,7 @@
 // mods/sotn-ultimate/tools/gen_np3_sconce.py). RNO3's own candles stay as they
 // are.
 #define MOD_LAYOUT_ID 2
-#define MOD_SATURN_CANDLES
+#define MOD_ULTIMATE_CANDLES
 #define MOD_ITEM_CANDLE_TYPE 0xFF
 #define MOD_CANDLE_GLOW_TYPES (1 << 2)
 #include "../../../../../src/st/rno3/mod_sconce.h"

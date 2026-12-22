@@ -76,6 +76,20 @@ void EntityPinkCavernsBlock(Entity* self) {
         prim = &g_PrimBuf[self->primIndex];
         posX = self->posX.i.hi;
         posY = self->posY.i.hi;
+#if defined(MOD_ULTIMATE)
+        // the Screen switch in place (mods' resident fullscreen.c) changes
+        // tileUVs under a block already set up: take them every frame
+        // (2026-12-07: the block's texture stayed Classic after a switch)
+        var_a0 = tileUVs;
+        while (prim != NULL) {
+            prim->u0 = prim->u2 = *var_a0++;
+            prim->u1 = prim->u3 = *var_a0++;
+            prim->v0 = prim->v1 = *var_a0++;
+            prim->v2 = prim->v3 = *var_a0++;
+            prim = prim->next;
+        }
+        prim = &g_PrimBuf[self->primIndex];
+#endif
         while (prim != NULL) {
             prim->x0 = prim->x2 = posX + *dataPtr++;
             prim->x1 = prim->x3 = posX + *dataPtr++;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#if defined(MOD_SATURN) && defined(STAGE_IS_NO3)
+#if defined(MOD_ULTIMATE) && defined(STAGE_IS_NO3)
 #include "../dra/mod_xa_music.h" // MU_MOD_* (the Saturn tracks)
 #endif
 
@@ -239,7 +239,7 @@ void EntityBackgroundLightning(Entity* self) {
             if (playerRealX > 0x300) {
                 g_api.PlaySfx(SET_UNK_90);
                 stopMusicFlag = true;
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
                 // Saturn port: the characters' own Entrance themes (Saturn
                 // game.c func_060727DC; DRA's ModStageMusic; the PSP
                 // Maria and the PS1-costume Richter: Alucard's)

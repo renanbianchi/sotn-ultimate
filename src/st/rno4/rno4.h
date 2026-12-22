@@ -6,10 +6,12 @@
 
 #define STAGE_IS_RNO4
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: room 5 (26,29)-(26,30) gets the red door to the Soul Prison
 // (layout 6 copy, mod_layout.h; mods/sotn-ultimate/tools/gen_prs_links.py)
 #define MOD_LAYOUT_ID 6
+// (and the first-visit area name's room: layout 1 copy, mod_layout2.h)
+#define MOD_LAYOUT_ID2 1
 #endif
 
 enum Palettes {

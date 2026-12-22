@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SOTN Ultimate: included by src/st/no3/no3.h (at file scope, in place)
-// Saturn port (needs MOD_SATURN from stage.h)
+// Saturn port (needs MOD_ULTIMATE from stage.h)
 // Saturn port: the first visit's Entrance has the extended shaft too, as
 // the Saturn's STAGE_0X (it reads STAGE_01.MAP, room table included): the
 // shaft (2,41)-(2,44) to the Underground Garden, the save room moved to
@@ -11,7 +11,7 @@
 // its three candles: the Saturn's candelabras with their glow, as in NP3
 // (src/st/no3/mod_sconce.h, mods/sotn-ultimate/tools/gen_np3_sconce.py);
 // NO3's own candles (types 0 and 1) stay as they are
-#define MOD_SATURN_CANDLES
+#define MOD_ULTIMATE_CANDLES
 #define MOD_ITEM_CANDLE_TYPE 0xFF
 #define MOD_CANDLE_GLOW_TYPES (1 << 2)
 #define MOD_SCONCE_H "../../../../../src/st/no3/mod_sconce.h"

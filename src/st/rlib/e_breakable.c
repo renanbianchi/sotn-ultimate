@@ -130,6 +130,15 @@ void EntityMetalLamp(Entity* self) {
         InitializeEntity(g_EInitInteractable);
         self->blendMode = BLEND_TRANSP | BLEND_ADD;
         self->animSet = ANIMSET_OVL(2);
+#if defined(MOD_ULTIMATE)
+        // Ultimate (every character): behind the items (src/st/e_collect.h:
+        // g_zEntityCenter - 0x14), so a drop at a lamp's foot shows in
+        // front of its base instead of under it (retail draws the lamp on
+        // top; player report 2026-12-11)
+        if (MOD_MINIMAP_GAME()) {
+            self->zPriority = g_unkGraphicsStruct.g_zEntityCenter - 0x15;
+        }
+#endif
     }
 
     if (!self->params) {

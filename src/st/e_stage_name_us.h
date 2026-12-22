@@ -1,5 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#if defined(MOD_ULTIMATE)
+// SOTN Ultimate: the banner over the minimap (src/minimap/minimap.c, the
+// HUD's layer 0x1F0): its text 192 / 191 to 0x1FF / 0x1FE, its band 176
+// to 0x1F8
+#define SN_PRI(p) ((p) == 176 ? 0x1F8 : (p) + 0x13F)
+#else
+#define SN_PRI(p) (p)
+#endif
 #include "stage.h"
+
+// the name's page (MOD_BANNER_* in mods/sotn-ultimate/include/mod/
+// banner_page.h: the Necromancy Laboratory's is moved off its Fire Demon's)
+#if defined(MOD_ULTIMATE) && defined(STAGE_IS_RNZ0)
+#define SN_TPAGE MOD_BANNER_RNZ0_TPAGE
+#else
+#define SN_TPAGE 17
+#endif
 
 #ifndef STAGE_FLAG
 #define STAGE_FLAG NULL_STAGE_FLAG
@@ -60,7 +76,7 @@ void EntityStageNamePopup(Entity* self) {
 
         InitializeEntity(g_EInitInteractable);
         ModPtbrStageName(self);
-#if defined(MOD_PTBR) && !defined(MOD_PTBR_NAME_NONE)
+#if defined(MOD_SN_DYN)
         SN_LOAD();
 #endif
         primIndex = g_api.AllocPrimitives(PRIM_GT4, 7 + 2 * SN_STRIPS);
@@ -78,7 +94,7 @@ void EntityStageNamePopup(Entity* self) {
         }
         prim = self->ext.stpopup.firstTextPrim;
         for (i = 0; i < 2; i++) {
-            prim->tpage = 17;
+            prim->tpage = SN_TPAGE;
             prim->clut = PAL_UNK_19F; // Black to white gradient
             prim->u0 = prim->u2 = 4;
             prim->u1 = prim->u3 = 120;
@@ -88,11 +104,11 @@ void EntityStageNamePopup(Entity* self) {
             prim->y1 = prim->y0 = SN_TOP;
             prim->x3 = prim->x1 = 128;
             prim->y3 = prim->y2 = SN_TOP + SN_ROWS;
-            prim->priority = 192 - i;
+            prim->priority = SN_PRI(192 - i);
             prim->drawMode = DRAW_HIDE;
             prim = prim->next;
 
-            prim->tpage = 17;
+            prim->tpage = SN_TPAGE;
             prim->clut = PAL_UNK_19F;
             prim->u0 = prim->u2 = 8;
             prim->u1 = prim->u3 = 124;
@@ -102,14 +118,14 @@ void EntityStageNamePopup(Entity* self) {
             prim->y1 = prim->y0 = SN_TOP;
             prim->x3 = prim->x1 = 244;
             prim->y3 = prim->y2 = SN_TOP + SN_ROWS;
-            prim->priority = 192 - i;
+            prim->priority = SN_PRI(192 - i);
             prim->drawMode = DRAW_HIDE;
             prim = prim->next;
         }
 
         i = 0;
         self->ext.stpopup.firstOutlinePrim = prim;
-        prim->tpage = 17;
+        prim->tpage = SN_TPAGE;
         prim->clut = PAL_UNK_19D; // Light grey to black gradient
         prim->u0 = prim->u2 = 4;
         prim->u1 = prim->u3 = 120;
@@ -119,11 +135,11 @@ void EntityStageNamePopup(Entity* self) {
         prim->y1 = prim->y0 = SN_TOP;
         prim->x3 = prim->x1 = 128;
         prim->y3 = prim->y2 = SN_TOP + SN_ROWS;
-        prim->priority = 191;
+        prim->priority = SN_PRI(191);
         prim->drawMode = DRAW_HIDE;
         prim = prim->next;
         prim->clut = PAL_UNK_19D;
-        prim->tpage = 17;
+        prim->tpage = SN_TPAGE;
         prim->u0 = prim->u2 = 8;
         prim->u1 = prim->u3 = 124;
         prim->v0 = prim->v1 = 64;
@@ -132,7 +148,7 @@ void EntityStageNamePopup(Entity* self) {
         prim->y1 = prim->y0 = SN_TOP;
         prim->x3 = prim->x1 = 244;
         prim->y3 = prim->y2 = SN_TOP + SN_ROWS;
-        prim->priority = 191;
+        prim->priority = SN_PRI(191);
         prim->drawMode = DRAW_HIDE;
         prim = prim->next;
         self->ext.stpopup.boxPrim = prim;
@@ -159,12 +175,12 @@ void EntityStageNamePopup(Entity* self) {
         prim->g2 = 0;
         prim->b2 = 56;
         LOW(prim->r3) = LOW(prim->r2);
-        prim->priority = 176;
+        prim->priority = SN_PRI(176);
         prim->drawMode = DRAW_TRANSP | DRAW_TPAGE | DRAW_COLORS | DRAW_HIDE;
         prim = prim->next;
         self->ext.stpopup.firstDissolvePrim = prim;
         for (i = 0; i < SN_STRIPS; i++) {
-            prim->tpage = 17;
+            prim->tpage = SN_TPAGE;
             prim->clut = PAL_UNK_19F; // Black to white gradient
             prim->v2 = prim->v3 = (i << SN_SH) + (1 << SN_SH);
             prim->y1 = prim->y0 = (i << SN_SH) + SN_TOP;
@@ -178,7 +194,7 @@ void EntityStageNamePopup(Entity* self) {
             prim->u2 = prim->u0 = 4;
             prim->u1 = prim->u3 = 120;
             primIndex = 120; // FAKE
-            prim->priority = 192;
+            prim->priority = SN_PRI(192);
             prim->drawMode = DRAW_COLORS | DRAW_HIDE;
             LOW(prim->r1) = LOW(prim->r0);
             LOW(prim->r2) = LOW(prim->r0);
@@ -186,7 +202,7 @@ void EntityStageNamePopup(Entity* self) {
             prim = prim->next;
         }
         for (i = 0; i < SN_STRIPS; i++) {
-            prim->tpage = 17;
+            prim->tpage = SN_TPAGE;
             prim->clut = PAL_UNK_19F;
             prim->y1 = prim->y0 = (i << SN_SH) + SN_TOP;
             prim->y3 = prim->y2 = (i << SN_SH) + SN_TOP + (1 << SN_SH);
@@ -199,7 +215,7 @@ void EntityStageNamePopup(Entity* self) {
             prim->r0 = 120;
             prim->g0 = 120;
             prim->b0 = 168;
-            prim->priority = 192;
+            prim->priority = SN_PRI(192);
             prim->drawMode = DRAW_COLORS | DRAW_HIDE;
             LOW(prim->r1) = LOW(prim->r0);
             LOW(prim->r2) = LOW(prim->r0);
@@ -344,7 +360,7 @@ void EntityStageNamePopup(Entity* self) {
             }
 
             prim = self->ext.stpopup.firstDissolvePrim;
-#if defined(MOD_PTBR) && !defined(MOD_PTBR_NAME_NONE)
+#if defined(MOD_SN_DYN)
             for (i = 0; i < 2 * SN_STRIPS; i++) {
                 primIndex = i < SN_STRIPS ? i : i - SN_STRIPS;
                 prim->r0 = 128;
@@ -461,7 +477,7 @@ void EntityStageNamePopup(Entity* self) {
         }
         break;
     }
-#if !defined(MOD_PTBR) || defined(MOD_PTBR_NAME_NONE)
+#if !defined(MOD_SN_DYN)
     FntPrint("t_step   %x\n", self->step);
     FntPrint("t_step_s %x\n", self->step_s);
 #endif

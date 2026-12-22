@@ -15,13 +15,13 @@ void EntityWeaponAttack(Entity* self) {
     WeaponAnimation* anim;
     s8 animIndex;
 
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
     // Saturn port: the Saturn Nunchaku: hitbox 15 is 10 wide (Saturn 13,
     // retail 18)
     // (Saturn balance; PS1 balance writes the retail value back)
     {
         extern s8 D_EB000_8017ABBC[];
-        s32 sat = !MOD_PS1_BALANCE();
+        s32 sat = !MOD_PS1_WEAPONS();
         D_EB000_8017ABBC[15 * 4 + 2] = sat ? 10 : 18;
     }
 #endif

@@ -255,6 +255,15 @@ void EntityCutscene(Entity* self) {
             D_pspeu_09269918 = (u8*)pre_fight_script_ptr1;
             *pre_fight_script_ptr2 = g_CastleFlags[TOP_FIGHT_CS_UNK2];
 #else
+#if defined(MOD_ULTIMATE) && VERSION == VER_US
+            // the script's SCRIPT_SWITCH reads the byte before it
+            // (0x801817A8, retail 0): Ultimate, as the PSP, plays the
+            // "So you are the one called Shaft?" case after Richter's talk
+            // in the Keep (mods/sotn-ultimate/src/castle/
+            // top_mod_keep_talk.h); the dub copies keep the address
+            cutscene_script[-4] =
+                MOD_ALU_ULTIMATE() && g_CastleFlags[TOP_FIGHT_CS_UNK2];
+#endif
             i = SetCutsceneScript(cutscene_script + 0x129);
 #endif
         }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SOTN Ultimate: included by src/st/np3/np3.h (at file scope, in place)
-// Saturn port (needs MOD_SATURN from stage.h)
+// Saturn port (needs MOD_ULTIMATE from stage.h)
 // Saturn port: the extended shaft (2,41)-(2,44) gets the Saturn entity list
 // (mod_layout.h): no PSX shaft-bottom pool, three candles, a red door.
 #define MOD_LAYOUT_ID 2
@@ -13,7 +13,7 @@
 // from the Cursed Prison, src/st/np3/mod_sconce.h by
 // mods/sotn-ultimate/tools/gen_np3_sconce.py). NP3's own candles (types 0 and
 // 1) stay as they are; none holds a stage item.
-#define MOD_SATURN_CANDLES
+#define MOD_ULTIMATE_CANDLES
 #define MOD_ITEM_CANDLE_TYPE 0xFF
 #define MOD_CANDLE_GLOW_TYPES (1 << 2)
 #include "../../../../../src/st/np3/mod_sconce.h"

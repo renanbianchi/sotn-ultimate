@@ -5,7 +5,7 @@
 #include <stage.h>
 
 #define STAGE_IS_BO3
-#if defined(MOD_SATURN)
+#if defined(MOD_ULTIMATE)
 // Saturn port: Crystal cloak's room (room 3, entered right after Scylla)
 // also holds Glaring Cloth (mod_layout.h). Same extra prize index and
 // collected flag as NO4's copy of the room, see src/st/no4/no4.h.

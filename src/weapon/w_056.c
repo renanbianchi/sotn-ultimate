@@ -177,6 +177,76 @@ extern s16 D_18C000_8017AFA4[];
 extern s16 D_18C000_8017AFB8[];
 extern WeaponParams D_18C000_8017AFCC[];
 
+#if defined(MOD_ULTIMATE)
+// Saturn balance (game_mod.h MOD_SATURN_WEAPON): the Saturn's wave, a red
+// crescent left where it was thrown, in place of the PS1's ring of quads
+// that follows Alucard. Its frames are W056_SAT_FRAME0 on of w_056_1 and
+// its colours clut W056_SAT_CLUT, both made from the player's Saturn disc
+// by mods/sotn-ultimate/tools/port_saturn_muramasa.py
+#include "../../mods/sotn-ultimate/src/items/weapon/mod/w_056_saturn.h"
+// (frame, duration): the Saturn's anim list
+static u8 w056_sat_anim[][2] = {
+    {81, 2}, {82, 2}, {83, 1}, {88, 2}, {89, 1}, {90, 2},
+    {91, 1}, {84, 2}, {85, 1}, {86, 2}, {87, 1}};
+
+static void W056SaturnWave(Entity* self) {
+    RECT rect;
+    u16* clut;
+    s32 i, n;
+
+    if (self->step == 0) {
+        self->facingLeft = PLAYER.facingLeft;
+        // (the Saturn's 25 ahead, 5 up or 11 down crouching)
+        self->posX.i.hi += self->facingLeft ? -20 : 20;
+        self->posY.i.hi += (g_Player.status & PLAYER_STATUS_CROUCH) ? 11 : -5;
+        self->animSet = ANIMSET_OVL(0x10);
+        self->unk5A = 0x64;
+        self->palette = PAL_UNK_110;
+        if (g_HandId != 0) {
+            self->animSet += 2;
+            self->unk5A += 2;
+            self->palette += 0x18;
+        }
+        self->zPriority = PLAYER.zPriority + 2;
+        self->flags = FLAG_POS_CAMERA_LOCKED | FLAG_UNK_20000;
+        // its colours, into the hand's clut W056_SAT_CLUT (unused by the
+        // PS1 Muramasa; LoadWeaponPalette fills the hand's 24 from 0x110)
+        n = g_HandId * N_WEAPON_PAL + PAL_UNK_110 + W056_SAT_CLUT;
+        clut = (u16*)g_Clut + n * COLORS_PER_PAL;
+        for (i = 0; i < COLORS_PER_PAL; i++) {
+            clut[i] = w056_sat_colours[i];
+        }
+        n = (n - 0x110) * COLORS_PER_PAL;
+        rect.x = n & 0xFF;
+        rect.y = 0xF1 + (n >> 8);
+        rect.w = COLORS_PER_PAL;
+        rect.h = 1;
+        LoadImage(&rect, (u_long*)clut);
+        self->ext.weapon.equipId = self->ext.weapon.parent->ext.weapon.equipId;
+        SetWeaponProperties(self, 0);
+        self->enemyId = self->ext.weapon.parent->enemyId;
+        // (the Saturn's 38 x 32, 50 ahead of it)
+        self->hitboxWidth = 30;
+        self->hitboxHeight = 32;
+        self->hitboxOffX = 40;
+        // (no sound: the swing's own is the Saturn's only one)
+        self->ext.weapon.unk7E = 0;
+        self->ext.weapon.lifetime = 0;
+        self->step++;
+    }
+    i = self->ext.weapon.unk7E;
+    if (i >= LEN(w056_sat_anim)) {
+        DestroyEntity(self);
+        return;
+    }
+    self->animCurFrame = w056_sat_anim[i][0];
+    if (++self->ext.weapon.lifetime >= w056_sat_anim[i][1]) {
+        self->ext.weapon.lifetime = 0;
+        self->ext.weapon.unk7E++;
+    }
+}
+#endif
+
 s32 func_ptr_80170004(Entity* self) {
     Primitive* prim;
     WeaponParams* config;
@@ -190,6 +260,12 @@ s32 func_ptr_80170004(Entity* self) {
 
     u32 factory;
 
+#if defined(MOD_ULTIMATE)
+    if (MOD_SATURN_WEAPON(56)) {
+        W056SaturnWave(self);
+        return;
+    }
+#endif
     params = (self->params >> 8) & 0x7F;
 
     if (g_HandId != 0) {

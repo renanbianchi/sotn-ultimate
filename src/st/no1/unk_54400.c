@@ -13,12 +13,37 @@ static s16 D_us_80183204[] = {-16, -12, 0, 12, 16, 12, 0, -12};
 #include "../../../mods/sotn-ultimate/src/castle/unk_54400_mod_ghost.h"
 #endif
 
+#if defined(MOD_OUTER_WALL_GHOST)
+// the Ghost Card's rule (the ghosts gone, it is Alucard's ally) is his
+// only: Richter's and the Marias' games have every relic flagged found, so
+// it removed them at once and their Library entry could not be filled
+// (2026-12-20, GDB). Soul of Wolf's gate is open for them that way
+#define GHOST_CARD()                                                           \
+    (g_PlayableCharacter == PLAYER_ALUCARD &&                                  \
+     (g_Status.relics[RELIC_GHOST_CARD] & RELIC_FLAG_FOUND))
+#endif
 void func_us_801D4558(Entity* self) {
     Entity* tempEntity;
     s16 tempVar;
     s16 posX, posY;
 
 #if defined(MOD_OUTER_WALL_GHOST)
+    // only on the Ultimate balance (every character; game_mod.h
+    // MOD_OUTER_WALL_GHOST): the other balances keep NO1 as retail. Checked
+    // every frame (a Balance change in Extra settings): off Ultimate it waits
+    // hidden as before it first appears (step 1: scale 0, no hitbox, no
+    // update), so back on Ultimate it fades in again when the player comes
+    // near (step 0 not run yet: it simply waits)
+    if (!MOD_MINIMAP_GAME()) {
+        if (self->step) {
+            self->step = 1;
+            self->step_s = 0;
+            self->hitboxState = 0;
+            self->scaleX = self->scaleY = 0;
+            self->drawFlags = ENTITY_SCALEX | ENTITY_SCALEY;
+        }
+        return;
+    }
     GhostLoadGfx(self->step == 0);
 #endif
     if (self->flags & FLAG_DEAD) {
@@ -47,7 +72,7 @@ void func_us_801D4558(Entity* self) {
         // rule and fades in the moment the relic is collected (unk84 = 1),
         // wherever the player is; otherwise the weather rule applies.
         // Once the Ghost Card is found the ghosts are gone (it is your ally).
-        if (g_Status.relics[RELIC_GHOST_CARD] & RELIC_FLAG_FOUND) {
+        if (GHOST_CARD()) {
             DestroyEntity(self);
             return;
         }
@@ -78,7 +103,7 @@ void func_us_801D4558(Entity* self) {
 #if defined(MOD_OUTER_WALL_GHOST)
         // dormant until Soul of Wolf is found; never with the Ghost Card
         if (!(g_Status.relics[RELIC_SOUL_OF_WOLF] & RELIC_FLAG_FOUND) ||
-            (g_Status.relics[RELIC_GHOST_CARD] & RELIC_FLAG_FOUND)) {
+            GHOST_CARD()) {
             break;
         }
         if (self->ext.et_801D4558.unk84) { // A: relic found this visit

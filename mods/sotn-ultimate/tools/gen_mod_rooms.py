@@ -6,7 +6,7 @@
 # stay byte-identical to retail (mods/sotn-ultimate/tools/check_stage_data.py). This writes
 # <dir>/mod_rooms.h with const copies (rodata, included from the stage's
 # e_red_door.c) carrying the mod's changes; the stage header points
-# g_Overlay.rooms / .tileLayers at them under MOD_SATURN (a pointer into the
+# g_Overlay.rooms / .tileLayers at them under MOD_ULTIMATE (a pointer into the
 # overlay's own rodata, which check_stage_data allows).
 #
 # Castle Entrance (NP3), as on the Saturn (STAGE_01 room 17): the shaft
