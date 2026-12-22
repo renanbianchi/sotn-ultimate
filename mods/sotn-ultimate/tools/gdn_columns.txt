@@ -1,0 +1,18 @@
+# SOTN Ultimate: the Underground Garden's narrowing, Saturn 320 -> PS1 256 px.
+# The converter (tools/saturn/assets, SOTN_MOD_COLUMN_TABLE) keeps 4 of every
+# 5 columns; this picks WHICH one each 20-px strip drops: one digit (0-4) per
+# strip from the room's left, '.' = the default 4. Lines: room layer digits
+# (Saturn STAGE_15 rooms; layer 0 foreground, 2 background).
+#
+# The choices are Soldjermon's: his PS1-proportioned rip of the Saturn
+# Underground Garden (The Spriters Resource, "Saturn - Castlevania: Symphony of
+# the Night - Stages - Underground Garden") narrows by hand, the column per
+# area chosen by eye; they were read back from his sheet strip by strip
+# (user 2026-12-12). No art is stored here: the columns are applied to the
+# player's own Saturn disc. Rooms / layers not listed (the cave's foreground,
+# the gazebo room) already match his choice, the default 4.
+0 2 333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333
+1 0 1111111111111111111111111111111111344444444444444444444444444444
+1 2 1111111111111111111111111111111111111111113311111111111111111111
+3 0 1111110000000000000000000000000000000000000000000000000000111111
+3 2 1111111000111110000110000011100033333333333333333333333333333444

@@ -273,10 +273,61 @@ static void ModGdnReloadBank(void) {
     }
 }
 
+// Saturn port: the Skeleton Leader's room is a stage of its own (the boss
+// stage, STAGE_TE5: mods/sotn-ultimate/tools/slb_assets.py): the Garden's
+// cell (21,44) is a transition cell into teleport 0x7E
+// (mods/sotn-ultimate/tools/gdn_assets.py ROOM_TRANSITIONS), the retail debug
+// teleport, unused in play. Written every frame with the way in, onto the
+// boss stage's room by its left edge; the boss stage writes the way back
+// (mods/sotn-ultimate/src/garden/slb/st_update.c), each after the arrival
+// has read it (src/dra/5087C.c Engine_Init, before the stage's first Update).
+// And the boss stage's music (its row in DRA's stage table, which Engine_Init
+// plays): none while he lives, as a retail boss stage's (his fight starts his
+// theme; Save music keeps the Garden's track for after it), else the
+// Garden's, which then carries on through the door
+#include <sfx.h> // MU_NO_AUDIO
+#include "../../../../../src/dra/mod_xa_music.h"
+extern RoomTeleport g_ModTeleports[];
+
+static void ModBossStageTeleport(void) {
+    RoomTeleport* tp = &g_ModTeleports[MOD_TP_BOSS_STAGE];
+
+    tp->x = MOD_SLB_DOOR_X;
+    tp->y = MOD_GDN_BOSS_DOOR_Y;
+    tp->roomId = 0;
+    tp->unk6 = MOD_STAGE_GDN;
+    tp->stageId = MOD_STAGE_SLB;
+    MOD_STAGE_MUSIC(MOD_STAGE_SLB) =
+        MOD_GDN_BOSS_BEATEN() ? MU_MOD_UNDERGROUND_GARDEN : MU_NO_AUDIO;
+}
+
+// Saturn port: the Garden's own room 2 (its scenery, no boss) while he is
+// beaten; while he lives its record is a transition cell into the boss stage
+// (tilesetId 0xFF, its layer byte the teleport: src/dra/5087C.c
+// SetNextRoomToLoad), set every frame from the castle flag, before the room
+// lookups of the frame's walk (the record's other bytes stay: its layout and
+// graphics bank serve the room once he is beaten)
+#define MOD_GDN_BOSS_ROOM 2
+extern RoomHeader rooms[];
+
+static void ModBossRoomRecord(void) {
+    RoomLoadDef* load = &rooms[MOD_GDN_BOSS_ROOM].load;
+
+    if (MOD_GDN_BOSS_BEATEN()) {
+        load->tileLayoutId = MOD_GDN_BOSS_ROOM;
+        load->tilesetId = 0;
+    } else {
+        load->tileLayoutId = MOD_TP_BOSS_STAGE;
+        load->tilesetId = 0xFF;
+    }
+}
+
 void ModGdnUpdate(void) {
     Primitive* prim;
 
+    ModBossRoomRecord();
     Update();
+    ModBossStageTeleport();
     ModGdnZones();
     ModGdnReloadBank();
     prim = ModBackdropPrim();
@@ -290,8 +341,18 @@ void ModGdnUpdate(void) {
     // the half-resolution mist over the whole screen
     prim->x0 = prim->x2 = 0;
     prim->x1 = prim->x3 = 256;
-    prim->y0 = prim->y1 = 0;
-    prim->y2 = prim->y3 = 240;
+    // (its art starts 16 rows down (the Saturn's mist layer
+    // leaves them flat), so with Screen "Full" the quad's top is drawn 16
+    // higher and the art reaches the top (its flat bottom rows are the
+    // backdrop's colour); 2026-12-04)
+    {
+        s32 y = MOD_FULL_SCREEN() ? -16 : 0;
+
+        // (one edge moves: the quad still reaches the screen's bottom, or the
+        // black backdrop showed there through the rocks' gaps, 2026-12-04)
+        prim->y0 = prim->y1 = y;
+        prim->y2 = prim->y3 = 240;
+    }
     prim->u0 = prim->u2 = 0;
     prim->u1 = prim->u3 = MOD_BACKDROP_W;
     prim->v0 = prim->v1 = 0;

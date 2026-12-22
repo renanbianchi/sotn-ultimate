@@ -52,6 +52,11 @@ pa.CHR = os.path.join(SAT, "RSTAGE16.CHR")
 pa.CONFIG = os.path.join(ROOT, "mods/sotn-ultimate/config/mod_rprs_assets.us.yaml")
 pa.BUILD_CONFIG = os.path.join(ROOT, "build/us/rprs_assets.us.yaml")
 pa.F_FILE = os.path.join(ROOT, "build/us/F_TE4.BIN")
+# the Cursed Prison's narrowing table turned 180 degrees (its rooms are
+# the Prison's turned around: gdn_assets.rotated_column_table)
+pa.COLUMN_ROTATE = True
+# its decorations' slots are the Prison's copies turned around
+pa.DECO_NUDGE_SIGN = -1
 # its own PS1-drawn stair tiles, in its own orientation (gdn_tile_swap.py)
 pa.PS1_TILES = "_rprs"
 # the sprites: one graphics bank per room (gfxBanks 1, 2; entityGfxId 2, 3),
@@ -82,6 +87,9 @@ ga.saturn_sprites.STP_BANKS.add(pa.WIGHT[0])
 # Saturn's VDP1 mesh, sprite flag 0x80): STP colours
 pa.WRAITH = (0x060ECFA0, 0x060ED788, 45)
 ga.saturn_sprites.STP_BANKS.add(pa.WRAITH[0])
+# its last wisp (frame 45) shrinks spinning: a transparent border round it
+# (as the Skeleton Breeder's, gdn_assets.py)
+ga.saturn_sprites.PAD_IMAGES.update((pa.WRAITH[0], i) for i in (60,))
 pa.ENEMY_SETS = [(8, "wights", pa.WIGHT, 32), (9, "wraiths", pa.WRAITH, 32)]
 pa.TEX_FRAMES = {"WIGHT_SPIRIT": (8, 71)}
 pa.PALETTE_BLOCKS = {"GARGOYLE": ("gargoyles", pa.GARGOYLE[0]),
@@ -147,6 +155,12 @@ pa.SATURN_IDS = {0x01: "E_BREAKABLE", 0x11: "E_ID_11",
                  0x23: "E_JACK_O_BONES", 0x26: "E_NOVA_SKELETON",
                  # Saturn-only
                  0x15: "E_MOD_WIGHT", 0x18: "E_MOD_WRAITH"}
+
+# the area name banners (inv_names.py; the Saturn's inverted stages have
+# none): the Prison's two banner rooms (one per entrance) turned around,
+# at their spots turned around ((640,128) in 3x3 screens, (128,128) in 5x1)
+pa.EXTRA_ENTITIES = {0: [{"x": 128, "y": 640, "id": "E_STAGE_NAME_POPUP", "flags": 0, "slot": 0x81, "spawnId": 0, "params": 0}],
+                     1: [{"x": 1152, "y": 128, "id": "E_STAGE_NAME_POPUP", "flags": 0, "slot": 0x81, "spawnId": 0, "params": 0}]}
 
 if __name__ == "__main__":
     pa.main()

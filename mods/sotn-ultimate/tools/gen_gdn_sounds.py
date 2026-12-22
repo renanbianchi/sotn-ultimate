@@ -61,9 +61,10 @@ UNCAPPED = {"GARDENER_SHEARS"}
 # func_8013572C), the same scale as the Saturn's (its sound table byte 4).
 # The ids keep the Saturn's priorities: 50 for its Garden sounds, 30 for
 # the water.
+# (the boss's two sounds, BOSS_BOMB 0x8F7 -> 0x70B and BOSS_DEATH 0x8F8 ->
+# 0x72D, and the jingle's PS1 tone are the boss stage's bank's now:
+# builder/src/stage_sounds.ts "slb", which the build runs)
 SOUNDS = [
-    ("BOSS_BOMB", 0x8F7, 0x70B),
-    ("BOSS_DEATH", 0x8F8, 0x72D),
     ("TREE_FACE_FALL", 0x8FA, 0x709),
     ("TREE_FACE_BURST", 0x8FB, 0x70A),
     ("TREE_HURT", 0x8FC, 0x713),
@@ -93,14 +94,10 @@ INSTRUMENTS = []
 # PS1 stage-bank tones copied as they are, (VAB, program, tone) into the same
 # slot: the Saturn sound is the PS1's one (same recording; user rule: keep the
 # PS1 sound then)
-PS1_TONES = [
-    # SFX_BOSS_DEFEATED's notes 69..64 (vab 3, program 1, tone 14): the
-    # Saturn's jingle instrument (SD_TEI v00) is this sample, 6 semitones up
-    # (correlation 0.88); the PS1 jingle sounds through it in every stage bank
-    # that has it (WRP, RWRP, RNZ1...)
-    # stored at half rate (the centre note an octave up): 3.8 KB, not 7.7
-    ("disks/us/ST/WRP/SD_ZKWRP", 1, 14, 2),
-]
+# (SFX_BOSS_DEFEATED's notes 69..64, vab 3 program 1 tone 14: the Saturn's
+# jingle instrument, SD_TEI v00, is this sample 6 semitones up, correlation
+# 0.88; WRP's at half rate: the boss stage's bank has it)
+PS1_TONES = []
 # also copy each PS1 tone's pair voice (tone + 1: the same sample, detuned
 # and quieter, which the game starts with it) when the source has one. Off
 # for the Garden and the Prison (their banks predate it); the inverted

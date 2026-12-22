@@ -1,0 +1,19 @@
+# Cursed Prison only, by hand (user 2026-12-13): the floor plate housing
+# drawn into the front tiles beside the plate (room 0, x 185-188 and 198,
+# rows 669-671) drew over the plate sprite (z under the front layer);
+# Soldjermon sheet has the plate there. Cleared. Lines: px R L y x - - (layer 0: the front)
+px 0 0 669 185 - -
+px 0 0 669 186 - -
+px 0 0 669 187 - -
+px 0 0 669 188 - -
+px 0 0 669 198 - -
+px 0 0 670 185 - -
+px 0 0 670 186 - -
+px 0 0 670 187 - -
+px 0 0 670 188 - -
+px 0 0 670 198 - -
+px 0 0 671 185 - -
+px 0 0 671 186 - -
+px 0 0 671 187 - -
+px 0 0 671 188 - -
+px 0 0 671 198 - -

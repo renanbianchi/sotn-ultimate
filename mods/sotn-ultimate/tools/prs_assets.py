@@ -107,6 +107,17 @@ CANDLE_FRAMES = [1, 2, 3, 4,      # 1-4 tall candelabra
                  6, 7, 8, 9,      # 5-8 short sconce
                  0x0C,            # 9 item holder
                  0x0A, 0x05]      # 10 the sconce's stand, 11 the candelabra's
+# the candles' flames in bank 16 (their columns least-loss: Soldjermon draws
+# them blended with their glow, so his sheet cannot teach them). The holders
+# (1 candelabra, 3 cage, 6 short stand, 7 ram sconce, 10 item holder) are
+# learned from his sheet (prs_deco_columns.txt)
+FLAME_IMAGES = (0, 2, 4, 5)
+# the candelabra's stand left when it breaks (frame 5, image 6): its
+# narrowing and the candelabra's (image 1) keep the same Saturn columns, but
+# its left edge rounds one pixel further left (x 1 - 12 -> -9 against
+# 0 - 16 -> -13), so the stand jumped a pixel left: one
+# pixel right puts every column where the candelabra had it
+STAND_IMAGE, STAND_DX = 6, 1
 # the flames' glow (as the Garden's, gdn_assets.CANDLE_GLOW): per PSX flame
 # frame 1-8 above, a record {dx, dy, image} (tall 0x060EA13C, short
 # 0x060EA114)
@@ -210,11 +221,60 @@ def psx_art(stage, art, pal):
     return pixels, palettes
 
 
+# the decorations' hand-picked columns (saturn_sprites.COLUMN_KEEP)
+DECO_COLUMNS = os.path.join(ROOT, "mods/sotn-ultimate/tools/prs_deco_columns.txt")
+
+
+# the Soul Prison's slots are the same copies turned around: -1 (rprs_assets.py)
+DECO_NUDGE_SIGN = 1
+
+
+def deco_columns(nudges=False):
+    out = {}
+    for line in open(DECO_COLUMNS):
+        q = line.split("#")[0].split(":")
+        if len(q) != 2:
+            continue
+        if q[0].startswith("px"):
+            continue
+        if q[0].startswith("nudge"):
+            if nudges:
+                out[int(q[0].split()[1])] = int(q[1]) * DECO_NUDGE_SIGN
+        elif not nudges:
+            out[int(q[0])] = [int(v) for v in q[1].split()]
+    return out
+
+
+def deco_pixels():
+    out = {}
+    for line in open(DECO_COLUMNS):
+        q = line.split("#")[0].split(":")
+        if len(q) == 2 and q[0].startswith("px"):
+            _, img, y, x = q[0].split()
+            v = q[1].split()
+            out.setdefault(int(img), []).append(
+                (int(y), int(x), None if v == ["-"] else (int(v[0]), int(v[1]))))
+    return out
+
+
 def sprites():
     """Writes the sprite banks, graphics banks, palettes and their headers;
     returns the asset config's cmpgfx lines"""
     st = ga.SaturnStage(PRG, CHR, os.path.join(SAT, "0.BIN"))
     bank, frames = SAT_BANK16
+    if DECO_COLUMNS:
+        for img, keep in deco_columns().items():
+            ga.saturn_sprites.COLUMN_KEEP[bank, img] = keep
+        for img, fix in deco_pixels().items():
+            ga.saturn_sprites.PIXEL_FIX[bank, img] = fix
+    # both Prisons' candles (here and not in __main__: rprs_assets.py runs
+    # main() on its own, 2026-12-14): the flames least-loss, the sconce's
+    # glow layer (8 on 7, frames 7, 9) on the sconce's columns (the
+    # candelabra's cage, 3, has its own learned ones), the broken stand one
+    # pixel right (a mirrored part the other way)
+    ga.saturn_sprites.COLUMN_PICK.update((bank, i) for i in FLAME_IMAGES)
+    ga.saturn_sprites.COLUMN_SAME[bank, 8] = ((bank, 7), 0)
+    ga.saturn_sprites.PART_DX[bank, STAND_IMAGE] = STAND_DX
     decos = []
     for v in range(DECORATIONS[1]):
         o = DECORATIONS[0] - st.base + v * 28
@@ -485,13 +545,32 @@ def stage_name_pixels():
     return bytes(img[y][x] | img[y][x + 1] << 4 for y in range(128) for x in range(0, 128, 2))
 
 
+# Soldjermon's narrowing for the Cursed Prison (his PS1-proportioned rip,
+# spriters-resource): column 0 dropped by default plus his per-tile choices
+# and touch-ups (prs_cells.txt; see gdn_assets.COLUMN_TABLE). The Soul
+# Prison is the same rooms turned around: rprs_assets.py sets COLUMN_ROTATE.
+COLUMN_TABLE = os.path.join(ROOT, "mods/sotn-ultimate/tools/prs_cells.txt")
+# (the Cursed Prison only, after it: see the file)
+COLUMN_TABLE_NEAR = os.path.join(ROOT, "mods/sotn-ultimate/tools/prs_cells_near.txt")
+# (the Cursed Prison only too: hand touch-ups, see the file)
+COLUMN_TABLE_PLATE = os.path.join(ROOT, "mods/sotn-ultimate/tools/prs_cells_plate.txt")
+COLUMN_ROTATE = False
+
+
 def converter():
     if os.path.exists(WORK):
         shutil.rmtree(WORK)
     os.makedirs(WORK)
+    env = dict(os.environ, SOTN_MOD_UNCAPPED="1")
+    env.pop("SOTN_MOD_COLUMN_TABLE", None)
+    if COLUMN_TABLE:
+        # the rotation reads the stage and writes through gdn_assets' globals
+        ga.PRG, ga.MAP, ga.WORK = PRG, MAP, WORK
+        env["SOTN_MOD_COLUMN_TABLE"] = (ga.rotated_column_table(COLUMN_TABLE) if COLUMN_ROTATE
+                                        else ":".join(filter(None, (COLUMN_TABLE, COLUMN_TABLE_NEAR,
+                                                               COLUMN_TABLE_PLATE))))
     subprocess.run([ga.TOOL, "map", "convert-psx", PRG, MAP, WORK],
-                   check=True, stdout=subprocess.DEVNULL,
-                   env=dict(os.environ, SOTN_MOD_UNCAPPED="1"))
+                   check=True, stdout=subprocess.DEVNULL, env=env)
 
 
 # the Saturn entities placed as they are (Saturn id -> PSX enum name)
@@ -501,6 +580,11 @@ SATURN_IDS = {0x01: "E_BREAKABLE", 0x09: "E_STAGE_NAME_POPUP",
               0x21: "E_MOD_GARGOYLE", 0x16: "E_MOD_PRS_SWITCH",
               0x17: "E_MOD_PRS_BLOCK", 0x20: "E_MOD_SPECTER",
               0x28: "E_MOD_WISP_SPAWNER"}
+
+
+# entities of our own per room, added after the Saturn's (rgdn_assets.py /
+# rprs_assets.py: the inverted castle's area name banners, inv_names.py)
+EXTRA_ENTITIES = {}
 
 
 def saturn_entities(room, ids):
@@ -516,7 +600,9 @@ def saturn_entities(room, ids):
         if x == 0xFFFF:
             break
         if x != 0xFFFE and eid & 0x1FFF in ids:
-            out.append({"x": x * 4 // 5, "y": y, "id": ids[eid & 0x1FFF],
+            dx = (deco_columns(True).get(slot & 0xFF, 0)
+                  if DECO_COLUMNS and room == 0 and eid & 0x1FFF == 0x11 else 0)
+            out.append({"x": x * 4 // 5 + dx, "y": y, "id": ids[eid & 0x1FFF],
                         "flags": (eid & 0xE000) >> 8, "slot": slot & 0xFF,
                         "spawnId": slot >> 8, "params": params})
     return out
@@ -707,6 +793,7 @@ def main():
             # and the enemies (the PS1's Bone Archer, Spear Guard and Slinger,
             # the Saturn's Red Gargoyle: params 1, its first colours)
             ents += saturn_entities(i, SATURN_IDS)
+        ents += [dict(e) for e in EXTRA_ENTITIES.get(i, [])]
         lists.append(layout(ents))
     json.dump({"entities": lists, "indices": list(range(len(lists)))},
               open(os.path.join(OUT, "entity_layouts.json"), "w"), indent=2)
@@ -739,4 +826,18 @@ if __name__ == "__main__":
     # added to the background. The PS1 blends only STP texels: STP colours.
     # (Here and not at import: rprs_assets.py reuses this module.)
     ga.saturn_sprites.STP_BANKS.update((SPECTER[0], WISP[0]))
+    # the Specter: a transparent border round its images (its stretched
+    # polygon sampled the neighbour's edge), and its columns least-loss
+    # (its teeth); the candles' flames least-loss
+    ga.saturn_sprites.PAD_BANKS.add(SPECTER[0])
+    ga.saturn_sprites.COLUMN_PICK.add(SPECTER[0])
+    # the sinking block (image 0) and its floor plate (1): Soldjermon's sheet
+    # draws them from these Saturn columns (17 content columns -> 14, the
+    # rivets' see-through edges kept; the even spread filled them dark and
+    # thickened the block), one pixel left of x * 4 / 5;
+    # columns 17-21 are the images' transparent rest
+    for img, keep in ((0, [0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 12, 14, 15, 16]),
+                      (1, [0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16])):
+        ga.saturn_sprites.COLUMN_KEEP[SWITCH[0], img] = keep + [17, 18, 19, 20, 21]
+        ga.saturn_sprites.PART_DX[SWITCH[0], img] = -1
     main()

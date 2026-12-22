@@ -11,7 +11,7 @@
 #define MOD_NEW_HAND_DROPS
 // the Saturn's candles (mods/sotn-ultimate/src/castle/mod_candle.h); type 2
 // holds a stage item
-#define MOD_SATURN_CANDLES
+#define MOD_ULTIMATE_CANDLES
 #define MOD_ITEM_CANDLE_TYPE 2
 
 enum Palettes {

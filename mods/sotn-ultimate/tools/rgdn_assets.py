@@ -56,6 +56,12 @@ ga.BUILD_CONFIG = os.path.join(ROOT, "build/us/rgdn_assets.us.yaml")
 ga.F_FILE = os.path.join(ROOT, "build/us/F_TE3.BIN")
 # the Garden's PS1 stair / stone tiles (gdn_tile_swap.py), turned around
 ga.TILE_SWAP_FLIP = True
+# its Saturn rooms are the Garden's turned 180 degrees, pixel for pixel
+# (checked 2026-12-12): the Garden's narrowing (Soldjermon's column choices,
+# touch-ups, the author's pillar edit) turned around, and room 2's pillars as
+# the Garden's (PILLAR_V5) on the room turned back
+ga.COLUMN_ROTATE = True
+ga.PILLAR_ROTATE = True
 # the tile pages 12-15 (the mist and the tiles past F_TE3) are gfxBanks[0],
 # which the stage loads when it starts
 ga.PAGE_BANK = 0
@@ -86,6 +92,39 @@ ga.saturn_sprites.STP_BANKS.add(IFRIT_BANK)
 # frames take 5 quadrants; trimmed, 4. Image 70 (the fire pillar, frame 69)
 # stays whole: its primitives stretch it whole, as the Saturn's
 ga.saturn_sprites.TRIM_BANKS[IFRIT_BANK] = {70}
+# Narrowing reviewed frame by frame with the 2026-12-18: the Ifrit by
+# least-loss columns that keep its rare colours (its eye); the Copper Armor
+# by shape, its touching parts lined up (JOIN_BANKS), and its blade a column
+# narrower in both of its pieces (the blade, image 8, and its base in the
+# arm, image 7: Saturn 3 px, 2 here, as the author chose)
+COPPER_BANK = 0x060EF3F4
+ga.saturn_sprites.COLUMN_PICK.add(IFRIT_BANK)
+ga.saturn_sprites.RARE_PICK.add(IFRIT_BANK)
+ga.saturn_sprites.SHAPE_BANKS.add(COPPER_BANK)
+ga.saturn_sprites.JOIN_BANKS.add(COPPER_BANK)
+# (per width: frames ask for 6 or 7 columns, but the image is stored once,
+# at its widest, 7 (NW_MAX), for every frame; 6 is only ever measured, in
+# gdn_assets.py's first pass)
+ga.saturn_sprites.COLUMN_KEEP[COPPER_BANK, 8] = {6: [0, 1, 3, 4, 5, 6], 7: [0, 1, 3, 4, 5, 6, 7]}
+# ... and the crossguard (row 7; 6 px in the stored 26-column image) 4 px, 1 each side of the 2 px blade: at 5
+# it sat off centre (player report 2026-12-21; Saturn 7 px, 2 each side of 3)
+ga.saturn_sprites.PIXEL_FIX[COPPER_BANK, 7] = [(y, 3, None) for y in range(7)] + [(7, 4, None), (7, 5, None)]
+# its death pieces (frames 53-60) are drawn from one point by separate
+# entities, so JOIN_BANKS (one frame at a time) never lines them up:
+# 53/15: a leg, to the skirt
+ga.saturn_sprites.FRAME_DX[COPPER_BANK, 53, 15] = 2
+# 56/22: the back arm, to the chest
+ga.saturn_sprites.FRAME_DX[COPPER_BANK, 56, 22] = -1
+# 57/8: the blade, over the hilt as in the living frames (the Saturn's own death data has it 1 px off: the cut the author saw, 2026-12-21); by eye, so the check skips it
+ga.saturn_sprites.FRAME_DX[COPPER_BANK, 57, 8] = -2
+ga.saturn_sprites.JOIN_BY_EYE.add((COPPER_BANK, 57, 8))
+# 58/7: the sword arm, to the shoulder
+ga.saturn_sprites.FRAME_DX[COPPER_BANK, 58, 7] = -1
+# ... and the build checks the 8 pieces still meet
+# the Skeleton Guardian's debris (frames 19-26) spins: a transparent border
+# round its images (as the Breeder's, gdn_assets.py)
+ga.saturn_sprites.PAD_IMAGES.update((0x060F2E08, i) for i in (2, 3, 8, 38, 39, 40, 41, 42))
+ga.saturn_sprites.JOIN_GROUPS[COPPER_BANK] = [list(range(53, 61))]
 # The enemies that have PS1 code come from the inverted castle's stages that
 # have them, as the Garden's PS1 enemies: (name, stage, animset there, art
 # blocks (consecutive tilesets from unk5A), palettes ((first clut, count) of
@@ -138,6 +177,10 @@ ga.SPRITE_SETS = [
 # the decorations' variants (entity 0x11, 0x060EE478): 0, 1 the statues
 # (with the candles), 2-5 room 2's scene (gdn_assets.DECORATION_GROUPS)
 ga.DECORATIONS = (0x060EE478, 6)
+# room 2's scene narrowed as the Garden's, about the turned-around centre
+ga.SCENE_SQUEEZE = (7, 10, 320 - 144)
+# room 2's pillars as the Garden's, turned over: the ceiling below
+ga.PILLAR_FIX = (2, 2, True)
 # the glow records (0x060EE416) place the glow turned around, and the Saturn
 # draws its image flipped both ways (060DC2A4: xor 0x30)
 ga.CANDLE_GLOW = (RBANK16[0], 0x060EE416, 4)
@@ -164,6 +207,8 @@ ga.SAVE_FOREGROUND = [
 # 0x100 (opening to the right; x 4/5)
 ga.RED_DOORS = [(0, 2296, 97, 0x9E, True), (0, 2296, 353, 0x9D, True)]
 ga.BOSS_DOOR = False  # no boss: room 2 holds an item
+# (its room 2 is its own: the Garden's is the boss stage's, gdn_assets.ROOM_TRANSITIONS)
+ga.ROOM_TRANSITIONS = {}
 # the ceiling water: a later step
 ga.WATER = []
 # the candles (all type 0: the Saturn's item candle, the Garden's type 1, is
@@ -214,6 +259,11 @@ ga.WATER = [
     for x in (128, 2176) for y in (384, 128)]
 # the mist, rotated: the backdrop's last 240 rows (the Garden shows its first)
 ga.BACKDROP_ROW0 = 16
+
+# the area name banner (inv_names.py; the Saturn's inverted stages have
+# none): room 0, the Garden's banner room turned around, at its spot
+# turned around (the Garden's (128,128) in a 9x2-screen room)
+ga.EXTRA_ENTITIES = {0: [{"x": 2176, "y": 384, "id": "E_STAGE_NAME_POPUP", "flags": 0, "slot": 0x9C, "spawnId": 0, "params": 0}]}
 
 if __name__ == "__main__":
     ga.main()

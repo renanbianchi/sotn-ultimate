@@ -17,7 +17,8 @@ void EntityEnemyBlood(Entity*);
 void EntityMessageBox(Entity*);
 void EntityDummy(Entity*);
 void EntityDummy(Entity*);
-void EntityBackgroundBlock(Entity*);
+void EntityModSceneBlock(
+    Entity*); // (EntityBackgroundBlock, ../mod_scene_block.h)
 void EntityLockCamera(Entity*);
 void EntityUnkId13(Entity*);
 void EntityExplosionVariants(Entity*);
@@ -59,18 +60,6 @@ void EntityModTreeLeaf(Entity*);
 void EntityModTreeBase(Entity*);
 void EntityModManEater(Entity*);
 void EntityModManEaterDebris(Entity*);
-void EntityModBossController(Entity*);
-void EntityModBossDoor(Entity*);
-void EntityModBoss(Entity*);
-void EntityModBossSword(Entity*);
-void EntityModBossBone(Entity*);
-void EntityModBossBomb(Entity*);
-void EntityModBossGhost(Entity*);
-void EntityModBossDebris(Entity*);
-void EntityModBossBeam(Entity*);
-void EntityModBossWave(Entity*);
-void EntityExplosionPuffOpaque(Entity*);
-void EntityLifeUpSpawn(Entity*);
 
 PfnEntityUpdate EntityUpdates[] = {
     EntityBreakable,
@@ -89,8 +78,8 @@ PfnEntityUpdate EntityUpdates[] = {
     EntityMessageBox,
     EntityDummy,
     EntityDummy,
-    EntityBackgroundBlock, // unused
-    EntityLockCamera,      // unused? looks debugging stuff
+    EntityModSceneBlock,
+    EntityLockCamera, // unused? looks debugging stuff
     EntityUnkId13,
     EntityExplosionVariants,
     EntityGreyPuff,
@@ -132,18 +121,6 @@ PfnEntityUpdate EntityUpdates[] = {
     EntityModTreeBase,
     EntityModManEater,
     EntityModManEaterDebris,
-    EntityModBossController,
-    EntityModBossDoor,
-    EntityModBoss,
-    EntityModBossSword,
-    EntityModBossBone,
-    EntityModBossBomb,
-    EntityModBossGhost,
-    EntityModBossDebris,
-    EntityModBossBeam,
-    EntityModBossWave,
-    EntityExplosionPuffOpaque,
-    EntityLifeUpSpawn,
 };
 
 // clang-format off

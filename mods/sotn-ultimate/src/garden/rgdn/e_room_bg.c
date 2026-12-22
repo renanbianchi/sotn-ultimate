@@ -2,6 +2,8 @@
 #include "rgdn.h"
 #define BG_BLOCK_NEEDS_SCALE
 #include "../../../../../src/st/e_room_bg.h"
+// room 2's scene: Classic or Ultimate look
+#include "../mod_scene_block.h"
 
 // Saturn port: the Blue Venus Weed (Saturn RSTAGE15 0x2C, RNO3's PS1 code;
 // its primitives from the art's tpage, its fixed cluts as RNO3's from the

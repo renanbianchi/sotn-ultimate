@@ -4,8 +4,6 @@
 // Saturn port: the Saturn-only music
 // (mods/sotn-ultimate/tools/gen_saturn_music.py)
 #include "../../../../../src/dra/mod_xa_music.h"
-#define MOD_BOSS_MUSIC MU_MOD_SKELETON_LEADER
-#define MOD_GDN_STAGE_MUSIC MU_MOD_UNDERGROUND_GARDEN
 // the Garden's own sound bank (mods/sotn-ultimate/tools/gen_gdn_sounds.py)
 #include "mod_gdn_sfx.h"
 // the Saturn's Garden bank has no Corpseweed spit sound (0x7C4)
@@ -21,7 +19,7 @@
 #define MOD_NEW_HAND_DROPS
 // the Saturn's candles (mods/sotn-ultimate/src/castle/mod_candle.h); type 1
 // holds a stage item
-#define MOD_SATURN_CANDLES
+#define MOD_ULTIMATE_CANDLES
 #define MOD_ITEM_CANDLE_TYPE 1
 #define MOD_EXTRA_PRIZE_INDEX 0
 #define MOD_EXTRA_PRIZE_DROP                                                   \
@@ -110,22 +108,9 @@ typedef enum EntityID {
     // Saturn port: the Man Eater (Saturn 0x3B-0x3C; e_mod_maneater.h)
     E_MOD_MANEATER,
     E_MOD_MANEATER_DEBRIS,
-    // Saturn port: the room-2 boss fight (Saturn 0x44, 0x45, 0x26-0x2D;
-    // e_mod_boss.h), its death puffs and the Life Max Up (PS1 entities)
-    E_MOD_BOSS_CONTROLLER,
-    E_MOD_BOSS_DOOR,
-    E_MOD_BOSS,
-    E_MOD_BOSS_SWORD,
-    E_MOD_BOSS_BONE,
-    E_MOD_BOSS_BOMB,
-    E_MOD_BOSS_GHOST,
-    E_MOD_BOSS_DEBRIS,
-    E_MOD_BOSS_BEAM,
-    E_MOD_BOSS_WAVE,
-    E_EXPLODE_PUFF_OPAQUE,
-    E_LIFE_UP_SPAWN,
+    // (the room-2 boss fight is the boss stage's: mods/sotn-ultimate/src/
+    // garden/slb)
 } EntityID;
-#define E_EXPLOSION_PUFF_OPAQUE E_EXPLODE_PUFF_OPAQUE
 
 // Saturn port: the Saturn draws the enemies in a sprite priority group above
 // room 0's ground flowers (its per-room record: flowers NBG1 = 4, Alucard's

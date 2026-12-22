@@ -9,7 +9,7 @@
 # disk prefers build/us files); its tiles go to build/us/F_TE1.BIN
 # (mods/sotn-ultimate/tools/gdn_assets.py). Stage id MOD_STAGE_GDN, see include/game.h.
 set -euo pipefail
-# Go and Rust live in the user's home; make sure they are on PATH
+# Go and Rust live in the author's home; make sure they are on PATH
 source ~/.profile
 cd "$(dirname "$0")/../../.."
 OUT=build/us/mod/gdn
@@ -45,13 +45,17 @@ for o in $objs; do
 done
 
 # D_80097904: the entity graphics bank the game reloads after the menu, which
-# the Garden's room 0 sets (mods/sotn-ultimate/src/garden/gdn/st_update.c); currentMusicId and
-# stopMusicFlag: the boss room's music (mods/sotn-ultimate/src/garden/gdn/e_mod_boss.h)
+# the Garden's room 0 sets (mods/sotn-ultimate/src/garden/gdn/st_update.c);
+# g_ModTeleports: DRA's teleport table (D_800A245C, wherever the mod's DRA
+# has it: st_update.c writes 0x7E, the way into the boss stage)
+tp=$(grep -oE '0x[0-9a-f]+ +D_800A245C$' build/us/dra.map | awk '{print $1}')
+[ -n "$tp" ] || { echo "FAIL D_800A245C not in build/us/dra.map"; exit 1; }
 mipsel-linux-gnu-ld -nostdlib --no-check-sections -Map "$OUT/stgdn.map" -T "$OUT/stgdn.ld" \
     -T config/undefined_syms.us.txt -T build/us/config/undefined_funcs_auto.us.stwrp.txt \
     -T build/us/config/undefined_syms_auto.us.stwrp.txt \
     --defsym D_80097904=0x80097904 --defsym currentMusicId=0x80097910 \
     --defsym stopMusicFlag=0x80097928 --defsym RotTransPers=0x8001824C \
+    --defsym g_ModTeleports=$tp \
     -o "$OUT/stgdn.elf"
 mipsel-linux-gnu-objcopy -O binary "$OUT/stgdn.elf" build/us/TE1.BIN
 

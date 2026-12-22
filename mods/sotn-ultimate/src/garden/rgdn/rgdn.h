@@ -21,7 +21,7 @@
 #define MOD_NEW_HAND_DROPS
 // the Saturn's candles (mods/sotn-ultimate/src/castle/mod_candle.h); none holds
 // an item (RSTAGE15 has no item candle: its candles are all type 0)
-#define MOD_SATURN_CANDLES
+#define MOD_ULTIMATE_CANDLES
 #define MOD_ITEM_CANDLE_TYPE 0xFF
 
 enum Palettes {

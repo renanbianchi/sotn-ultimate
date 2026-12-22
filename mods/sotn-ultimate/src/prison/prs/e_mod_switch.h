@@ -207,6 +207,7 @@ void EntityModPrsBlock(Entity* self) {
     Entity* e;
     u8 col;
     s32 rows;
+    s16 y0;
 
     // every frame, before the step switch: sides (1) + top (4)
     col = GetPlayerCollisionWith(self, SAT_X(10), MOD_PRS_BLOCK_HALF_H, 5);
@@ -238,6 +239,7 @@ void EntityModPrsBlock(Entity* self) {
         break;
 
     case 2:
+        y0 = self->posY.i.hi;
         self->posY.val += FIX(0.375);
         PRS_SW_EXT(self)->timer++;
         // it jiggles left and right while it sinks
@@ -250,9 +252,13 @@ void EntityModPrsBlock(Entity* self) {
             g_api.PlaySfx(MOD_PRS_SFX_STONE);
         }
         if (col & 4) {
-            // carry the player standing on top down with it
-            PLAYER.posY.i.hi++;
-            g_unkGraphicsStruct.shoveY.i.hi++;
+            // carry the player standing on top down with it, by what the
+            // block moved this frame (0 or 1 px of its 0.375): a pixel every
+            // frame took them into its top, the collision put them back,
+            // and on the frames between the block sank away and they fell
+            // 1-2 px (GDB trace, 2026-12-14)
+            PLAYER.posY.i.hi += self->posY.i.hi - y0;
+            g_unkGraphicsStruct.shoveY.i.hi += self->posY.i.hi - y0;
         }
         if (self->posY.i.hi + g_Tilemap.scrollY.i.hi >
             MOD_PRS_BLOCK_DOWN_Y - 1) {
@@ -260,10 +266,19 @@ void EntityModPrsBlock(Entity* self) {
             DestroyEntity(self + 1); // the dust
             self->step++;            // 3: idle
         }
-        // PS1 only: the rows the block's top has passed are open again
+        // PS1 only: the rows the block's top has reached are open again
+        // (as soon as it starts down a row: opened once passed, the row's
+        // solid tile held the player above the sinking block until it
+        // dropped them 16 px, every ~43 frames; the Saturn rides it
+        // smoothly, 2026-12-13)
         rows =
             self->posY.i.hi + g_Tilemap.scrollY.i.hi - PRS_SW_EXT(self)->baseY;
-        rows /= 16;
+        // and one row more: a standing player snaps down onto floor up to
+        // 4 px below (slopes), so with the next solid row that near they
+        // dropped 4 px onto it, then fell when it opened, every 16 px (GDB
+        // per-frame trace, 2026-12-14); the block's own collision
+        // holds them
+        rows = (rows + 15) / 16 + 1;
         if (self->step != 2 || rows > MOD_PRS_BLOCK_ROWS) {
             rows = MOD_PRS_BLOCK_ROWS;
         }

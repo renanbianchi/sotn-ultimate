@@ -49,6 +49,7 @@
 # them to the Hell Garden's (the inverted castle's Garden, Saturn RSTAGE15)
 # and runs main() for it.
 import json
+import math
 import re
 import os
 import shutil
@@ -69,6 +70,19 @@ OUT = os.path.join(ROOT, "assets/st/gdn")
 WORK = work_dir("gdn")
 TOOL_TARGET = work_dir("saturn-assets-target")
 TOOL = os.path.join(TOOL_TARGET, "release/saturn-assets")
+# which column each 20-px strip drops when the art is narrowed (the
+# converter's SOTN_MOD_COLUMN_TABLE): Soldjermon's choices for the Garden
+# (gdn_columns.txt), then his per-tile choices and touch-ups (gdn_cells.txt,
+# later lines win), then the outer pillar as the author redrew it (room 2,
+# gdn_pillar_edit.txt); None keeps the converter's default (column 4)
+COLUMN_TABLE = ":".join(os.path.join(ROOT, "mods/sotn-ultimate/tools", f)
+                        for f in ("gdn_columns.txt", "gdn_cells.txt", "gdn_pillar_edit.txt"))
+# The Hell Garden (rgdn_assets.py): its Saturn rooms are the Garden's turned
+# 180 degrees, pixel for pixel (checked 2026-12-12), so the Garden's tables
+# are used turned around (rotated_column_table) and room 2's pillars are
+# made on the room turned back (PILLAR_ROTATE)
+COLUMN_ROTATE = False
+PILLAR_ROTATE = False
 # the stage's sources (generated headers), Saturn files and outputs
 SRC = os.path.join(ROOT, "mods/sotn-ultimate/src/garden/gdn")
 PRG = os.path.join(SAT, "STAGE_15.PRG")
@@ -96,6 +110,20 @@ SPECIAL_CELLS = None
 # transition cells next to the loading rooms
 LOADING_TPS = {4: TP_GDN_TO_NP3, 5: TP_GDN_TO_WRP}
 EXITS = [((2, 44), TP_GDN_TO_NP3), ((2, 45), TP_GDN_TO_WRP)]
+# The Skeleton Leader's fight (room 2, cell (21,44)) is a stage of its own,
+# the boss stage (mods/sotn-ultimate/tools/slb_assets.py, stage STAGE_TE5),
+# reached through teleport TP_BOSS_STAGE (the retail debug teleport 0x7E,
+# unused in play, which the stage about to be left writes in RAM:
+# MOD_TP_BOSS_STAGE). The Garden keeps its own room 2, the scenery without
+# the boss: while he lives, its update makes that record a transition cell
+# into the teleport (mods/sotn-ultimate/src/garden/gdn/st_update.c).
+# ROOM_TRANSITIONS: room -> teleport, records written as transition cells
+TP_BOSS_STAGE = 0x7E
+ROOM_TRANSITIONS = {}
+# None: every room is written; else the rooms written, in order, numbered
+# from 0 (the boss stage: room 2 alone; the conversion and the tile packing
+# are the whole stage's either way)
+KEEP_ROOMS = None
 
 # The red mist behind the Garden: the Saturn draws it as a third map layer
 # (STAGE_15 room 0 layer 1, 256x256, repeating), which stays put on screen.
@@ -149,7 +177,6 @@ SPRITE_GROUPS = {
     "gardener": ("1",),
     "tree": ("0E",),
     "maneater": ("3",),
-    "boss": ("2",),
 }
 # banks whose palettes are kept whole, in order, for colour variants chosen by
 # the entity's palette (group, Saturn bank); mod_psx_sprites.h gets
@@ -201,10 +228,12 @@ SPRITE_SETS = [
     # the Man Eater (Saturn 0x3B-0x3C, bank 29): frames 1-55 (56-58 unused),
     # as they are (its feet at y = 0, on the walk sensor)
     (12, [("maneater", 0x060F8BFC, 0x060F9470, f) for f in range(1, 56)]),
-    # the Skeleton Leader (Saturn 0x26-0x2D, bank 25): frames 1-86, as they
-    # are (feet at +32, on its floor sensor)
+]
+# the boss stage's (slb_assets.py): the Skeleton Leader (Saturn 0x26-0x2D,
+# bank 25): frames 1-86, as they are (feet at +32, on its floor sensor); its
+# room's door pillar (Saturn 0x45): bank 16 frame 46
+BOSS_SPRITE_SETS = [
     (13, [("boss", 0x060F43C4, 0x060F6A90, f) for f in range(1, 87)]),
-    # its room's door pillar (Saturn 0x45): bank 16 frame 46
     (14, [("boss",) + SAT_BANK16 + (46,)]),
 ]
 # Saturn entity 0x11 (STAGE_15 0x060DC4B8) is a still decoration: params picks
@@ -217,6 +246,59 @@ SPRITE_SETS = [
 # (hedge 1, gazebo 2, trees 3); z 0x60 (the statues) is kept.
 DECORATIONS = (0x060F1F90, 6)
 DECORATION_GROUPS = ["candles", "candles", "scene", "scene", "scene", "scene"]
+# Room 2's garden scene (the "scene" variants: trees, hedges, gazebo) has a
+# narrower second look for the Ultimate balance (Classic: the plain 4/5, as
+# the Saturn's): x (numerator, denominator) of its width, its places pulled
+# in by the same about Saturn x centre (num, den, centre). A style choice
+# (2026-11-29: it keeps the scene in proportion with the narrowed
+# room), not the Saturn's drawing: a retail capture shows its trees about as
+# wide as the plain 4/5. The decorations' animset holds both looks (frames
+# 1-6 Classic, 7-12 Ultimate), the layout the Classic places, and
+# mod_bg_blocks.h g_ModSceneDx each variant's shift to its Ultimate place;
+# the stage's E_ID_11 picks the look every frame (src/garden/
+# mod_scene_block.h), so a balance change in the pause menu shows at once.
+# The Hell Garden's room is the same turned around (centre 320 - 144)
+SCENE_SQUEEZE = (7, 10, 144)
+# Room 2's four pillars (the Saturn room's map layer 2, in front of the
+# mist): the Saturn art tapers them a pixel or two at a time down their
+# length, and their tops stop a few pixels short of the ceiling's rocks; on
+# the Saturn its dark backdrop hides both, in front of the red mist they show
+# as notches and red slivers. pillar_fix() makes each pillar's outer edges
+# straight at its shaft's widest, with the pillar's own art (its widest
+# rows' edge columns), and runs its top up to the ceiling the same way
+# (2026-11-29: option A, its texture-following fill). (room, map
+# layer, the ceiling below: the Hell Garden's is turned over) or None
+PILLAR_FIX = (2, 2, False)
+# The pillars as Soldjermon drew them in his PS1-proportioned rip of the
+# Saturn Garden (The Spriters Resource; 2026-12-12, "v4"): thinner,
+# straight, widening evenly down, the inner two carried to the floor. Only
+# his outline is kept here, as numbers (each pillar's left and right edge at
+# row 0, widening PILLAR_GROW px a row on each side, measured on his sheet);
+# each row is the Saturn pillar's own row from the player's disc, resampled
+# evenly into it (its streaks stay continuous). None: the edge-extension fix
+# above (the Hell Garden keeps it).
+PILLAR_OUTLINES = [(55.52, 71.35), (102.55, 111.61), (143.65, 152.35), (183.58, 199.35)]
+# "v5" (2026-12-12, option 5), in place of the outlines above: the room
+# as converted with Soldjermon's per-tile choices and touch-ups
+# (gdn_cells.txt), each pillar then cut to his outline as he drew it: 20 px
+# (outer) / 13 px (inner) wide at the top, 1 px wider each side at the
+# `steps` rows. Rows where his pillar shows keep the converted pixels inside
+# the outline (his there); rows his scene hides take the converted row
+# resampled into it; the inner pillars' rows past the Saturn art take the
+# outer pillar's rows (resampled, the source offset matched at the seam)
+# and a base made from the outer one's. Pillars 3 and 4 are 2 and 1 copied
+# (+41, +128 px), as on his sheet. (pillars: (search columns, left and
+# right edge at the top, last row his edges show))
+PILLAR_V5 = {"steps": (72, 98, 130, 162, 194), "top": 56, "base": 196, "floor": 208,
+             "clear_from": 64, "band": 8,
+             "pillars": [((48, 80), 54, 73, 158), ((92, 125), 101, 113, 97)],
+             "copies": [((92, 125), 41), ((48, 80), 128)]}
+PILLAR_GROW = 0.03
+PILLAR_TOP, PILLAR_FLOOR, PILLAR_BASE = 44, 208, 12  # under the lintel, the floor, base rows
+# tiles repack() never merges away (pillar_fix() fills it)
+PINNED_TILES = set()
+# pillar_fix(): the largest transparent spot it fills (a pinhole)
+HOLE_MAX = 12
 SPRITE_QUADRANTS = [(t, q) for t in (18, 19) for q in range(4)] + [(20, 1), (20, 2), (20, 3)]
 # Enemies that exist on the PS1 come with their PS1 code, frames and art (as
 # the Saturn reuses them). Each takes its stage's 128x128 art block whole and
@@ -245,8 +327,9 @@ GLOW_FLIP = 0
 # banks of rotating entities (saturn_sprites.BLEED_BANKS): the Water Leaper
 # and the Human Face Tree
 BLEED_BANKS = (0x060F82C8, 0x060F6DC4)
-# the boss's death fire palette (MOD_PUFF_OPAQUE_OFFSET)
-PUFF_PALETTE = True
+# the boss's death fire palette (MOD_PUFF_OPAQUE_OFFSET): the boss stage's
+# (slb_assets.py) and the Hell Garden's Ifrit
+PUFF_PALETTE = False
 
 # room -> (tilemap, tiledef prefix, source stage) for the shared-tileset rooms
 SHARED_ROOMS = {4: ("wrp_tilemap_5", "wrp_tiledef_load", "wrp"),
@@ -285,8 +368,8 @@ CANDLE_ROOMS = (0, 1, 3)
 # (room, x, y, slot[, opens right]) on the PSX grid; params is the index in
 # the list (| 0x100 for a door opening to the right)
 RED_DOORS = [(0, 8, 97, 0x9D), (0, 8, 353, 0x9E)]
-# the boss room door's solid tile (mod_boss_door.h)
-BOSS_DOOR = True
+# the boss room door's solid tile (mod_boss_door.h): the boss stage's
+BOSS_DOOR = False
 # the Saturn entities placed as they are (Saturn id -> PSX enum name)
 SATURN_IDS = {0x09: "E_STAGE_NAME_POPUP",
               0x11: "E_ID_11", 0x1E: "E_MOD_DRIP_SPAWNER",
@@ -294,12 +377,64 @@ SATURN_IDS = {0x09: "E_STAGE_NAME_POPUP",
               0x2E: "E_MOD_TREE",
               0x35: "E_MOD_LEAPER_SPAWNER", 0x36: "E_THORNWEED",
               0x3B: "E_MOD_MANEATER", 0x3D: "E_MOD_GARDENER",
-              0x44: "E_MOD_BOSS_CONTROLLER",
               0x40: "E_MOD_SKBREEDER"}
 
 
+def rotated_column_table(paths):
+    """COLUMN_TABLE's files (see the converter's column_table) turned 180
+    degrees for a stage whose rooms are the tables' turned around: strips
+    and cells from the other end, dropped columns mirrored (c -> 4 - c in a
+    strip's 5-px groups, 19 - c in a cell's 20 px), pixels and their
+    sources mirrored. Strips the tables leave at the default (column 4)
+    become explicit 0s. Written to WORK; returns its path."""
+    sys.path.insert(0, os.path.join(ROOT, "tools/saturn"))
+    import tile_dumper
+    prg, mp = open(PRG, "rb").read(), open(MAP, "rb").read()
+    sizes = {}
+
+    def size(room, layer):
+        if (room, layer) not in sizes:
+            tmap = tile_dumper.stage_streams(prg, mp, room, layer)[2]
+            sizes[room, layer] = (struct.unpack_from(">H", tmap, 0)[0] * 8,
+                                  struct.unpack_from(">H", tmap, 2)[0] * 8)
+        return sizes[room, layer]
+    strips, rest = {}, []
+    for path in paths.split(":"):
+        for line in open(path):
+            q = line.split("#")[0].split()
+            if not q:
+                continue
+            if q[0] == "cell":
+                r, l, cy, cx = (int(v) for v in q[1:5])
+                sw, sh = size(r, l)
+                rest.append("cell %d %d %d %d %s" % (r, l, sh // 16 - 1 - cy, sw // 20 - 1 - cx,
+                                                     " ".join(str(19 - int(v)) for v in q[5:9])))
+            elif q[0] == "px":
+                r, l, y, x = (int(v) for v in q[1:5])
+                sw, sh = size(r, l)
+                src = "- -" if q[5] == "-" else "%d %d" % (sh - 1 - int(q[5]), sw - 1 - int(q[6]))
+                rest.append("px %d %d %d %d %s" % (r, l, sh - 1 - y, sw * 4 // 5 - 1 - x, src))
+            else:
+                strips[int(q[0]), int(q[1])] = q[2]
+    out = []
+    for (r, l), digits in sorted(strips.items()):
+        n = size(r, l)[0] // 20
+        full = [4 if i >= len(digits) or digits[i] == "." else int(digits[i]) for i in range(n)]
+        out.append("%d %d %s" % (r, l, "".join(str(4 - d) for d in reversed(full))))
+    # every other layer the tables touch: the default column turned around
+    for r, l in sorted({(int(x.split()[1]), int(x.split()[2])) for x in rest} - set(strips)):
+        out.append("%d %d %s" % (r, l, "0" * (size(r, l)[0] // 20)))
+    path = os.path.join(WORK, "columns_rotated.txt")
+    open(path, "w").write("# generated by gdn_assets.rotated_column_table\n" + "\n".join(out + rest) + "\n")
+    return path
+
+
 def converter():
-    if not os.path.exists(TOOL):
+    # (rebuilt when its sources are newer: the column table support,
+    # 2026-12-12, needs a converter built after it)
+    src = os.path.join(ROOT, "tools/saturn/assets/src")
+    newest = max(os.path.getmtime(os.path.join(src, f)) for f in os.listdir(src))
+    if not os.path.exists(TOOL) or os.path.getmtime(TOOL) < newest:
         env = dict(os.environ)
         tc = os.path.expanduser("~/.rustup/toolchains")  # a rustup install's cargo
         if os.path.isdir(tc) and os.listdir(tc):
@@ -310,14 +445,20 @@ def converter():
     if os.path.exists(WORK):
         shutil.rmtree(WORK)
     os.makedirs(WORK)
+    env = dict(os.environ, SOTN_MOD_UNCAPPED="1")
+    env.pop("SOTN_MOD_COLUMN_TABLE", None)
+    if COLUMN_TABLE:
+        env["SOTN_MOD_COLUMN_TABLE"] = (rotated_column_table(COLUMN_TABLE)
+                                        if COLUMN_ROTATE else COLUMN_TABLE)
     subprocess.run([TOOL, "map", "convert-psx", PRG, MAP, WORK],
-                   check=True, stdout=subprocess.DEVNULL,
-                   env=dict(os.environ, SOTN_MOD_UNCAPPED="1"))
+                   check=True, stdout=subprocess.DEVNULL, env=env)
 
 
 def main():
     converter()
     swap = gdn_tile_swap.apply(WORK, TILE_SWAP_FLIP)
+    if PILLAR_FIX:
+        print("pillars: %d cells redrawn, %d pixels" % pillar_fix(WORK, *PILLAR_FIX))
     if swap:
         print("ps1 tiles: %(cells)d cells, %(tiles)d tiles, %(graphics)d graphics, "
               "%(palettes_new)d new palettes, %(palettes_reused)d on existing ones, "
@@ -414,7 +555,8 @@ def main():
                 "flags": 515 if (loading or save) and part == "fg" else 3,
             }
         layers.append(entry)
-    json.dump(layers, open(os.path.join(OUT, "layers.json"), "w"), indent=2)
+    kept = list(range(len(layers))) if KEEP_ROOMS is None else list(KEEP_ROOMS)
+    json.dump([layers[i] for i in kept], open(os.path.join(OUT, "layers.json"), "w"), indent=2)
     trim_shared_tiledefs(layers)
 
     # red door tiles (see the top of this file)
@@ -439,7 +581,7 @@ def main():
                 n_tiles += 1
             closed.append(t if td["cols"][t] == 3 else solid[t])
         door_rows.append(closed + opened)
-    # the boss room's door (mods/sotn-ultimate/src/garden/gdn/e_mod_boss.h) closes its doorway with
+    # the boss room's door (mods/sotn-ultimate/src/garden/slb/e_mod_boss.h) closes its doorway with
     # a blank, solid tile: tile 0's art with collision 3
     if BOSS_DOOR:
         assert n_tiles < 0x1000, "tileset full"
@@ -467,11 +609,19 @@ def main():
         open(os.path.join(OUT, f"gdn_tiledef_gdn_{k}.bin"), "wb").write(data[:n_tiles])
 
     rooms = []
-    for i, r in enumerate(conv_rooms):
+    for k, i in enumerate(kept):
+        r = conv_rooms[i]
+        if i in ROOM_TRANSITIONS:
+            # (the asset tool keeps layerId as a signed byte, see below)
+            tp = ROOM_TRANSITIONS[i]
+            rooms.append({"left": r["left"], "top": r["top"], "right": r["right"],
+                          "bottom": r["bottom"], "layerId": tp - 256 if tp > 127 else tp,
+                          "tileDefId": -1, "entityGfxId": 0, "entityLayoutId": 0})
+            continue
         rooms.append({"left": r["left"], "top": r["top"], "right": r["right"],
-                      "bottom": r["bottom"], "layerId": i, "tileDefId": 0,
+                      "bottom": r["bottom"], "layerId": k, "tileDefId": 0,
                       "entityGfxId": CONTEXT_BANKS[ROOM_CONTEXT[i]] + 1
-                      if i in ROOM_CONTEXT else 0, "entityLayoutId": i + 1})
+                      if i in ROOM_CONTEXT else 0, "entityLayoutId": k + 1})
     # exits: transition cells next to the loading rooms
     for (x, y), tp in EXITS:
         # the asset tool keeps layerId as a signed byte; the game reads the
@@ -493,7 +643,7 @@ def main():
                     "params": 0, "yOrder": len(ents) + 1})
         return out
     lists = [layout([])]  # layout 0
-    for i in range(7):
+    for i in kept:
         doors = [(n, d) for n, d in enumerate(RED_DOORS) if d[0] == i]
         ents = [{"x": d[1], "y": d[2], "id": "E_RED_DOOR", "flags": 0, "slot": d[3],
                  "spawnId": 0, "params": n | (0x100 if door_right(d) else 0)}
@@ -507,6 +657,7 @@ def main():
         if i in CANDLE_ROOMS:
             ents += saturn_candles(i)
         ents += saturn_entities(i, SATURN_IDS)
+        ents += [dict(e) for e in EXTRA_ENTITIES.get(i, [])]
         lists.append(layout(ents))
     json.dump({"entities": lists, "indices": list(range(len(lists)))},
               open(os.path.join(OUT, "entity_layouts.json"), "w"), indent=2)
@@ -519,14 +670,541 @@ def main():
     # the includes stage_data.c needs for the generated tilemaps
     with open(os.path.join(SRC, "mod_tilemaps.h"), "w") as f:
         f.write("// Generated by mods/sotn-ultimate/tools/gdn_assets.py, do not edit\n")
+        # (the written rooms' only)
+        used = [lay for i in kept for lay in layers[i].values()]
         for t in tilemaps:
-            f.write("#include <gen/%s.h>\n" % t[:-4])
+            if any(lay["data"] == t for lay in used):
+                f.write("#include <gen/%s.h>\n" % t[:-4])
         for t in ["gdn_tiledef_gdn"] + sorted({v[1][:-5] for v in shared.values()}):
-            f.write("#include <gen/%s.h>\n" % t)
+            if t == "gdn_tiledef_gdn" or any(lay["tiledef"] == t + ".json" for lay in used):
+                f.write("#include <gen/%s.h>\n" % t)
 
     os.makedirs(os.path.join(ROOT, "build/us"), exist_ok=True)
     open(F_FILE, "wb").write(fte1)
     print(f"gdn: {len(rooms)} rooms, {len(layers)} layers, {len(tilemaps)} tilemaps")
+
+
+def pillar_v5_paint(room, layer, colour):
+    """PILLAR_V5 (see there): {(x, y): RGB or None}. colour(x, y): the
+    converted background layer's pixel (RGB or None)."""
+    cfg = PILLAR_V5
+    top, base, floor = cfg["top"], cfg["base"], cfg["floor"]
+    grid = {}
+
+    def g(x, y):
+        if (x, y) not in grid:
+            grid[x, y] = colour(x, y)
+        return grid[x, y]
+
+    def widest(y, lo, hi):
+        xs = [x for x in range(lo, hi) if g(x, y) is not None]
+        if not xs:
+            return None
+        runs, a, b = [], xs[0], xs[0]
+        for x in xs[1:]:
+            if x != b + 1:
+                runs.append((a, b))
+                a = x
+            b = x
+        runs.append((a, b))
+        return max(runs, key=lambda r: r[1] - r[0])
+
+    def resample(row, wdt):
+        n = len(row)
+        return [row[min(n - 1, int((i + 0.5) * n / wdt))] for i in range(wdt)]
+
+    new = {}
+
+    def put(x, y, c):
+        new[x, y] = c
+
+    def get(x, y):
+        return new[x, y] if (x, y) in new else g(x, y)
+    outer = cfg["pillars"][0][0]
+    for (lo, hi), l0, r0, vis in cfg["pillars"]:
+        art = [y for y in range(top, base) if (lambda sp: sp and sp[1] - sp[0] > 8)(widest(y, lo, hi))]
+        last = max(art)
+        # rows past the art (an inner pillar below the Saturn's trees): the
+        # outer pillar's, the source offset that best continues the seam
+        dy = 0
+        if last < base - 1:
+            def src_row(y, wdt):
+                sp = widest(y, *outer)
+                return resample([g(x, y) for x in range(sp[0], sp[1] + 1)], wdt)
+            sp = widest(last, lo, hi)
+            wdt = sp[1] - sp[0] + 1
+            best = None
+            for d in range(-40, 41):
+                ys = range(last - 15, last + 1)
+                if not all(top + 4 <= y + d < base for y in ys):
+                    continue
+                e = 0
+                for y in ys:
+                    a = src_row(y + d, wdt)
+                    b = [g(x, y) for x in range(sp[0], sp[1] + 1)]
+                    e += sum(sum(abs(u - v) for u, v in zip(p, q)) if p and q else 255
+                             for p, q in zip(a, b))
+                if best is None or e < best[0]:
+                    best = (e, d)
+            dy = best[1]
+        for y in range(top, base):
+            st = sum(y >= r for r in cfg["steps"])
+            L, R = l0 - st, r0 + st
+            if y <= last:
+                sp = widest(y, lo, hi)
+                # (the row's whole extent, gaps included: a see-through gap
+                # in the author's redrawn pillar made the widest run short and
+                # the row was squeezed, its stripes shifted, 2026-12-12)
+                xs = [x for x in range(lo, hi) if g(x, y) is not None]
+                if xs:
+                    sp = (xs[0], xs[-1])
+                row = [g(x, y) for x in range(sp[0], sp[1] + 1)]
+                # (every row cut the same way while the converted row is
+                # wide enough: switching to a squeezed row below his
+                # visible rows showed as a seam, 2026-12-12)
+                if sp[0] <= L + 2 and sp[1] >= R - 2:
+                    # (up to 2 px short of the outline: cut anyway, the
+                    # missing edge pixels from the nearest row that has
+                    # them, 2026-12-12: a squeezed row shifted stripes)
+                    row = []
+                    for x in range(L, R + 1):
+                        c = g(x, y)
+                        for d in range(1, 9):
+                            if c is not None:
+                                break
+                            for yy in (y - d, y + d):
+                                if top <= yy < base and g(x, yy) is not None:
+                                    c = g(x, yy)
+                                    break
+                        row.append(c)
+                else:
+                    row = resample(row, R - L + 1)
+            else:
+                sy = y + dy
+                while sy >= base:
+                    sy -= 32
+                sp = widest(sy, *outer)
+                row = resample([g(x, sy) for x in range(sp[0], sp[1] + 1)], R - L + 1)
+            for x in range(lo, hi):
+                put(x, y, None)
+            for i, c in enumerate(row):
+                put(L + i, y, c)
+        if last < base - 1:
+            # its base: the outer pillar's base rows, 4 px wider than the shaft
+            st = sum(base - 1 >= r for r in cfg["steps"])
+            wdt = r0 - l0 + 1 + 2 * st + 4
+            c0 = (l0 + r0) // 2 - wdt // 2
+            for y in range(base, floor):
+                sp = widest(y, *outer)
+                for i, c in enumerate(resample([g(x, y) for x in range(sp[0], sp[1] + 1)], wdt)):
+                    if c is not None:
+                        put(c0 + i, y, c)
+    band = cfg["band"]
+    for (lo, hi), _, _, _ in cfg["pillars"]:
+        for y in range(cfg["clear_from"], base):
+            for x in list(range(lo - band, lo)) + list(range(hi, hi + band)):
+                put(x, y, None)
+    for (lo, hi), dx in cfg["copies"]:
+        for y in range(top, floor):
+            xs = range(lo, hi) if y < cfg["clear_from"] else range(lo - band, hi + band)
+            for x in xs:
+                put(x + dx, y, get(x, y))
+    return {k: v for k, v in new.items() if v != g(*k)}
+
+
+def pillar_v4_paint(room, layer, px, im_w, im_h, index):
+    """PILLAR_OUTLINES: room's pillars rebuilt into Soldjermon's outline from
+    the Saturn art (full width, the player's disc): {(x, y): RGB or None}
+    (None: the old pillar pixel there goes, the mist shows)"""
+    sys.path.insert(0, os.path.join(ROOT, "tools/saturn"))
+    import tile_dumper
+    prg, mp = open(PRG, "rb").read(), open(MAP, "rb").read()
+
+    def layer_px(lay):
+        chars, pal, tmap = tile_dumper.stage_streams(prg, mp, room, lay)
+        w, h, raw, _ = tile_dumper.render_layer(chars, pal, tmap, transparent_zero=True)
+        return w, h, raw
+    sw, sh, sbg = layer_px(layer)
+    _, _, sfg = layer_px(0)
+
+    def sat(x, y):
+        o = (y * sw + x) * 4
+        return tuple(sbg[o:o + 4])
+
+    def sat_bgonly(x, y):
+        o = (y * sw + x) * 4
+        return sbg[o + 3] and not sfg[o + 3]
+
+    def runs(y):
+        out, x = [], 0
+        while x < sw:
+            if sat_bgonly(x, y):
+                a = x
+                while x < sw and sat_bgonly(x, y):
+                    x += 1
+                out.append((a, x - 1))
+            x += 1
+        return out
+
+    def span(k, y):
+        l0, r0 = PILLAR_OUTLINES[k]
+        c = (l0 + r0) / 2 / 0.8
+        r = [q for q in runs(y) if q[1] - q[0] < 60 and abs((q[0] + q[1]) / 2 - c) <= 14]
+        return min(r, key=lambda q: abs((q[0] + q[1]) / 2 - c)) if r else None
+
+    paint = {}
+    # every old pillar pixel in the pillars' band goes first
+    for k, (l0, r0) in enumerate(PILLAR_OUTLINES):
+        for y in range(PILLAR_TOP, PILLAR_FLOOR):
+            for x in range(int(l0) - 12, int(r0) + 13):
+                if 0 <= x < im_w and y < im_h and px[x, y][3] and not index("fg", x, y):
+                    paint[x, y] = None
+    for k, (l0, r0) in enumerate(PILLAR_OUTLINES):
+        rows = [y for y in range(PILLAR_TOP, PILLAR_FLOOR) if span(k, y)]
+        last = max(rows)
+        # the shaft's vertical repeat (for rows past its art: the inner
+        # pillars below the trees, a top short of the lintel)
+        period, best = 32, None
+        shaft = [y for y in rows if y >= PILLAR_TOP + 16]
+        for P in range(8, 64):
+            d = n = 0
+            for y in shaft:
+                if y + P in shaft:
+                    a, b = span(k, y), span(k, y + P)
+                    for i in range(8):
+                        d += sum(abs(u - v) for u, v in zip(sat(a[0] + 2 + i, y)[:3], sat(b[0] + 2 + i, y + P)[:3]))
+                        n += 1
+            if n > 200 and (best is None or d / n < best):
+                period, best = P, d / n
+        for y in range(PILLAR_TOP, PILLAR_FLOOR):
+            t0 = int(round(l0 - PILLAR_GROW * y))
+            t1 = int(round(r0 + PILLAR_GROW * y))
+            if y >= PILLAR_FLOOR - PILLAR_BASE and y > last:
+                sy, sp = y, span(0, y)          # an outer pillar's base
+            else:
+                sy = y
+                while sy > last:
+                    sy -= period
+                while sy >= 0 and not span(k, sy):
+                    sy += period if sy < rows[0] else -period
+                sp = span(k, sy) if sy >= 0 else None
+            if not sp:
+                continue
+            s0, s1 = sp
+            n = s1 - s0 + 1
+            wdt = t1 - t0 + 1
+            for i in range(wdt):
+                c = sat(s0 + min(n - 1, int((i + 0.5) * n / wdt)), sy)
+                if c[3] and not index("fg", t0 + i, y):
+                    # (the preview's colours: 5-bit expanded as 255 // 31)
+                    paint[t0 + i, y] = tuple((v >> 3) * 255 // 31 for v in c[:3])
+    return paint
+
+
+def pillar_fix(work, room, layer, below):
+    """PILLAR_FIX: room's pillars (the converter's native preview of that map
+    layer: where they are, their colours) in its background layer's cells.
+    Each edited cell gets a new tile (graphic appended, the cell's own
+    palette, nearest colours; an empty cell takes the palette of the pillar
+    tile beside it, collision 0), as gdn_tile_swap.apply. Pixels are
+    painted where both of the room's layers are transparent, or over the
+    background layer's own pillar pixels. Returns (cells, pixels)."""
+    from PIL import Image
+    graphics = bytearray(open(os.path.join(work, "graphics.bin"), "rb").read())
+    pal_raw = open(os.path.join(work, "palettes.bin"), "rb").read()
+    palettes = [struct.unpack_from("<16H", pal_raw, i) for i in range(0, len(pal_raw), 32)]
+    td = {k: bytearray(open(os.path.join(work, f"tiledefs.{k}.bin"), "rb").read())
+          for k in ("gfx_page", "gfx_index", "clut", "collision")}
+    conv = json.load(open(os.path.join(work, "rooms.layers.json")))[room]
+    tms, w = {}, None
+    for part in ("fg", "bg"):
+        d = open(os.path.join(work, conv[part]["data"] + ".tilelayout.bin"), "rb").read()
+        tms[part] = list(struct.unpack("<%dH" % (len(d) // 2), d))
+        w = (conv[part]["right"] - conv[part]["left"] + 1) * 16
+    h = len(tms["bg"]) // w * 16
+    W = w * 16
+
+    def index(part, x, y):
+        t = tms[part][(y >> 4) * w + (x >> 4)]
+        if not t:
+            return 0
+        sl = conv_slot(td["gfx_page"][t], td["gfx_index"][t])
+        return graphics[sl * 256 + (y & 15) * 16 + (x & 15)]
+
+    im = Image.open(os.path.join(work, "native_room%d_layer%d.preview.png" % (room, layer)))
+    im = im.convert("RGBA")
+    px = im.load()
+    # the pillars: each row's runs of opaque pixels, grouped by their centre
+    pillars = []
+    for y in range(min(h, im.height)):
+        x = 0
+        while x < min(W, im.width):
+            if px[x, y][3]:
+                x0 = x
+                while x < im.width and px[x, y][3]:
+                    x += 1
+                c = (x0 + x) // 2
+                for pl in pillars:
+                    if abs(pl["c"] - c) <= 20:
+                        break
+                else:
+                    pl = {"c": c, "rows": {}}
+                    pillars.append(pl)
+                pl["rows"][y] = (x0, x - 1)
+            x += 1
+    # The pillars' own art carried out to their straight edges
+    # (2026-11-29: a fill that repeats the edge pixel smears the stripes
+    # sideways): each row narrower than the shaft's widest takes its edge
+    # columns, its old outline column included, from the widest row whose
+    # pixels next to that edge match its own best (the nearest of equals).
+    # The stripes have no clean vertical period, so whole rows are matched.
+    # A pillar standing on the floor keeps its pedestal (its last 12 rows on
+    # that side) as it is. The top, under the ceiling, continues with the
+    # rows S below it (S: the shaft's best vertical repeat, 8 or more).
+    paint = {}  # (x, y) -> colour (preview RGB; None: cleared)
+    if PILLAR_OUTLINES and PILLAR_V5:
+        def bg_colour(x, y):
+            if not (0 <= x < W and 0 <= y < h):
+                return None
+            t = tms["bg"][(y >> 4) * w + (x >> 4)]
+            i = index("bg", x, y)
+            return gdn_tile_swap.prgb(palettes[td["clut"][t]][i]) if i else None
+        if PILLAR_ROTATE:
+            # (the room turned back: the Garden's outline and copies apply)
+            turned = pillar_v5_paint(room, layer, lambda x, y: bg_colour(W - 1 - x, h - 1 - y))
+            paint = {(W - 1 - x, h - 1 - y): c for (x, y), c in turned.items()}
+        else:
+            paint = pillar_v5_paint(room, layer, bg_colour)
+        pillars = []
+    elif PILLAR_OUTLINES:
+        paint = pillar_v4_paint(room, layer, px, im.width, im.height, index)
+        pillars = []  # (the edge extension below does not run)
+
+    def art(x, y):
+        return px[x, y] if 0 <= x < im.width and 0 <= y < im.height else (0, 0, 0, 0)
+    for pl in pillars:
+        rows = pl["rows"]
+        if max(rows) - min(rows) > 120:
+            foot = min(rows) if below else max(rows)
+            rows = {y: v for y, v in rows.items() if abs(y - foot) >= 12}
+        L = min(v[0] for v in rows.values())
+        R = max(v[1] for v in rows.values())
+        wide_l = [y for y, v in rows.items() if v[0] == L]
+        wide_r = [y for y, v in rows.items() if v[1] == R]
+        for y, (l, r) in rows.items():
+            # (a converted tile can miss one of the layer's columns: its
+            # transparent pixels across the row take the layer's)
+            for x in range(l + 1, r):
+                if px[x, y][3] and not index("fg", x, y) and not index("bg", x, y):
+                    paint[x, y] = px[x, y][:3]
+            if l > L:
+                ys = min(wide_l, key=lambda s: (sum(art(x, y) != art(x, s)
+                                                    for x in range(l + 1, min(l + 9, r))), abs(s - y)))
+                for x in range(L, l + 1):
+                    if px[x, ys][3]:
+                        paint[x, y] = px[x, ys][:3]
+            if r < R:
+                ys = min(wide_r, key=lambda s: (sum(art(x, y) != art(x, s)
+                                                    for x in range(max(l + 1, r - 8), r)), abs(s - y)))
+                for x in range(r, R + 1):
+                    if px[x, ys][3]:
+                        paint[x, y] = px[x, ys][:3]
+        S, best = 16, -1.0
+        for P in range(8, 64):
+            same = tot = 0
+            for y, (l, r) in rows.items():
+                if y + P in rows:
+                    l2, r2 = rows[y + P]
+                    for x in range(max(l, l2) + 1, min(r, r2)):
+                        tot += 1
+                        same += px[x, y][:3] == px[x, y + P][:3]
+            if tot > 200 and same / tot > best:
+                S, best = P, same / tot
+        end = max(rows) if below else min(rows)
+        step = 1 if below else -1
+        for x in range(L, R + 1):
+            y = end + step
+            n = 0
+            while 0 <= y < h and n < 16 and not index("fg", x, y) and not index("bg", x, y):
+                src = (x, y - step * S)
+                if src in paint:
+                    paint[x, y] = paint[src]
+                elif art(*src)[3]:
+                    paint[x, y] = art(*src)[:3]
+                y += step
+                n += 1
+    cells = {}
+    for (x, y), col in sorted(paint.items(), key=lambda kv: kv[0]):
+        # (over the room's own pixels only where they are the pillar's: its
+        # background layer, the layer's art there)
+        if index("fg", x, y) or (index("bg", x, y) and not px[x, y][3]
+                                 and not (PILLAR_OUTLINES and PILLAR_V5)):
+            continue
+        cells.setdefault(((y >> 4), (x >> 4)), []).append((x, y, col))
+
+    # and the room's pinholes: small transparent spots in the art (at most
+    # HOLE_MAX pixels, enclosed by opaque pixels, the pillars' fill or the
+    # room's edge), which showed the mist as red dots in the rocks; each
+    # pixel filled with the colour of the nearest opaque pixel left of it (or
+    # right), in that cell's tile
+    def opaque(x, y):
+        return index("fg", x, y) or index("bg", x, y)
+
+    def solid(x, y):
+        return not (0 <= x < W and 0 <= y < h) or (x, y) in paint or opaque(x, y)
+
+    def colour(x, y):
+        part = "fg" if index("fg", x, y) else "bg"
+        t = tms[part][(y >> 4) * w + (x >> 4)]
+        return gdn_tile_swap.prgb(palettes[td["clut"][t]][index(part, x, y)])
+
+    pins = {}
+    seen = set()
+    for y in range(h):
+        for x in range(W):
+            if (x, y) in seen or solid(x, y):
+                continue
+            comp = [(x, y)]
+            seen.add((x, y))
+            i = 0
+            while i < len(comp):
+                cx, cy = comp[i]
+                i += 1
+                for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    q = (cx + a, cy + b)
+                    if q not in seen and not solid(*q):
+                        seen.add(q)
+                        comp.append(q)
+            if len(comp) > HOLE_MAX:
+                continue
+            for hx, hy in comp:
+                nx = hx - 1
+                while nx >= 0 and not opaque(nx, hy):
+                    nx -= 1
+                if nx < 0:
+                    nx = hx + 1
+                    while not opaque(nx, hy):
+                        nx += 1
+                part = "fg" if tms["fg"][(hy >> 4) * w + (hx >> 4)] else "bg"
+                pins.setdefault((part, hy >> 4, hx >> 4), []).append((hx, hy, colour(nx, hy)))
+
+    def slot_place(sl):
+        page = 0
+        while sl >= (240 if page < 4 else 256):
+            sl -= 240 if page < 4 else 256
+            page += 1
+        return page, (sl // 16) << 4 | (sl % 16)
+
+    painted = 0
+    new_tile = {}
+    band_cluts = None  # (v4: the pillar band's palettes, the cells' candidates)
+    for (cy, cx), pixs in sorted(cells.items()):
+        old = tms["bg"][cy * w + cx]
+        if old:
+            k = td["clut"][old]
+            sl = conv_slot(td["gfx_page"][old], td["gfx_index"][old])
+            idx = bytearray(graphics[sl * 256:(sl + 1) * 256])
+            coll = td["collision"][old]
+        else:
+            # the palette of the pillar tile beside it (left first)
+            near = [tms["bg"][cy * w + nx] for nx in (cx - 1, cx + 1) if 0 <= nx < w]
+            near = [t for t in near if t]
+            if PILLAR_OUTLINES and not near:
+                # (an inner pillar's new lower cells: the palette is chosen
+                # below, from the pillar band's)
+                near = [t for t in tms["bg"] if t]
+            assert near, ("pillar cell without a neighbour", room, cy, cx)
+            k = td["clut"][near[0]]
+            idx = bytearray(256)
+            coll = 0
+        pc = [gdn_tile_swap.prgb(v) for v in palettes[k]]
+        if PILLAR_OUTLINES:
+            # the cell's colours after the paint (None: transparent), then
+            # the palette that holds them best (an inner pillar's new base
+            # takes the outer bases' purples)
+            rgb = [None if not i else pc[i] for i in idx]
+            for x, y, col in pixs:
+                rgb[(y & 15) * 16 + (x & 15)] = col
+            if not any(rgb):
+                tms["bg"][cy * w + cx] = 0
+                painted += len(pixs)
+                continue
+
+            def err(pal):
+                q = [gdn_tile_swap.prgb(v) for v in pal]
+                q = [c for c in q[1:] if c is not None]
+                return sum(min(sum((a - b) ** 2 for a, b in zip(c, qq)) for qq in q)
+                           for c in set(c for c in rgb if c))
+            if band_cluts is None:
+                band_cluts = sorted(set(
+                    td["clut"][tms["bg"][yy * w + xx]]
+                    for yy in range(PILLAR_TOP >> 4, (PILLAR_FLOOR >> 4) + 1)
+                    for xx in range(w) if yy * w + xx < len(tms["bg"]) and tms["bg"][yy * w + xx]))
+            cands = sorted(set(band_cluts) | {k})
+            k = min(cands, key=lambda kk: (err(palettes[kk]), kk != k))
+            pc = [gdn_tile_swap.prgb(v) for v in palettes[k]]
+            for i, c in enumerate(rgb):
+                idx[i] = 0 if c is None else min(
+                    range(1, 16), key=lambda j: (float("inf") if pc[j] is None else
+                                                 sum((a - b) ** 2 for a, b in zip(c, pc[j])), j))
+            painted += len(pixs)
+        else:
+          for x, y, col in pixs:
+            best = min(range(1, 16), key=lambda i: (float("inf") if pc[i] is None else
+                                                    sum((a - b) ** 2 for a, b in zip(col, pc[i])), i))
+            idx[(y & 15) * 16 + (x & 15)] = best
+            painted += 1
+        key = (bytes(idx), k, coll)
+        if key not in new_tile:
+            assert len(td["clut"]) < 0x1000, "tileset full"
+            page, ind = slot_place(len(graphics) // 256)
+            graphics += idx
+            for kk, v in (("gfx_page", page), ("gfx_index", ind), ("clut", k),
+                          ("collision", coll)):
+                td[kk].append(v)
+            new_tile[key] = len(td["clut"]) - 1
+        tms["bg"][cy * w + cx] = new_tile[key]
+    # the pillars' cells keep their tiles: repack() never merges them away
+    # (a merge into a near tile lost an edge column: a hole beside the fill)
+    for pl in pillars:
+        for y, (l, r) in pl["rows"].items():
+            for x in range(l, r + 1):
+                t = tms["bg"][(y >> 4) * w + (x >> 4)]
+                if t:
+                    PINNED_TILES.add(t)
+    for (cy, cx) in cells:
+        PINNED_TILES.add(tms["bg"][cy * w + cx])
+    for (part, cy, cx), pixs in sorted(pins.items()):
+        old = tms[part][cy * w + cx]
+        if not old:
+            continue  # (no tile in either layer: nothing to fill in)
+        k = td["clut"][old]
+        sl = conv_slot(td["gfx_page"][old], td["gfx_index"][old])
+        idx = bytearray(graphics[sl * 256:(sl + 1) * 256])
+        coll = td["collision"][old]
+        pc = [gdn_tile_swap.prgb(v) for v in palettes[k]]
+        for x, y, col in pixs:
+            idx[(y & 15) * 16 + (x & 15)] = min(
+                range(1, 16), key=lambda i: (float("inf") if pc[i] is None else
+                                             sum((a - b) ** 2 for a, b in zip(col, pc[i])), i))
+            painted += 1
+        key = (bytes(idx), k, coll)
+        if key not in new_tile:
+            assert len(td["clut"]) < 0x1000, "tileset full"
+            page, ind = slot_place(len(graphics) // 256)
+            graphics += idx
+            for kk, v in (("gfx_page", page), ("gfx_index", ind), ("clut", k),
+                          ("collision", coll)):
+                td[kk].append(v)
+            new_tile[key] = len(td["clut"]) - 1
+        tms[part][cy * w + cx] = new_tile[key]
+    for part in ("fg", "bg"):
+        d = struct.pack("<%dH" % len(tms[part]), *tms[part])
+        open(os.path.join(work, conv[part]["data"] + ".tilelayout.bin"), "wb").write(d)
+    open(os.path.join(work, "graphics.bin"), "wb").write(graphics)
+    for kk, v in td.items():
+        open(os.path.join(work, f"tiledefs.{kk}.bin"), "wb").write(v)
+    return len(cells) + len(pins), painted
 
 
 def door_right(door):
@@ -726,9 +1404,34 @@ def sprites():
         bank, frames, pal, z, order = struct.unpack_from(">IIHHB", st.prg, o)
         anim = struct.unpack_from(">I", st.prg, o + 24)[0]
         frame = st.prg[anim - st.base + 1]
-        decos.append(((DECORATION_GROUPS[v], bank, frames, frame),
+        # (a variant of a group the stage hasn't: an empty frame)
+        decos.append(((DECORATION_GROUPS[v], bank, frames, frame)
+                      if DECORATION_GROUPS[v] in SPRITE_GROUPS else None,
                       0x67 + order if z == 0x20 else z))
-    sets = [(n, [d[0] for d in decos] if f == "decorations" else f) for n, f in SPRITE_SETS]
+    # the Ultimate look (SCENE_SQUEEZE): the scene's frames narrowed, after
+    # the Classic ones; the others' left empty
+    scene = [v for v in range(deco_n) if SCENE_SQUEEZE and DECORATION_GROUPS[v] == "scene"]
+    narrow = [d[0] + (0, 0, SCENE_SQUEEZE[:2]) if v in scene and d[0] else None
+              for v, d in enumerate(decos)]
+    sets = [(n, [d[0] for d in decos] + (narrow if scene else []) if f == "decorations" else f)
+            for n, f in SPRITE_SETS]
+    scene_dx = {}
+    if scene:
+        # each scene variant's shift from its Classic place (the layout's,
+        # x 4/5) to its Ultimate one, from the room lists that place it
+        num, den, c = SCENE_SQUEEZE
+        lists = struct.unpack_from(">I", st.prg, 8)[0] - st.base
+        for room in range(ORDINARY_ROOMS):
+            p = struct.unpack_from(">I", st.prg, lists + 4 * (room + 1))[0] - st.base
+            while True:
+                x, y, eid, slot, params = struct.unpack_from(">HHHHH", st.prg, p)
+                p += 10
+                if x == 0xFFFF:
+                    break
+                if x != 0xFFFE and eid & 0x1FFF == 0x11 and params in scene:
+                    dx = (c + (x - c) * num // den) * 4 // 5 - x * 4 // 5
+                    assert scene_dx.get(params, dx) == dx, ("scene variant placed twice", params)
+                    scene_dx[params] = dx
     glow_bank, glow_recs, glow_n = CANDLE_GLOW
     glow_imgs = [struct.unpack_from(">hhh", st.prg, glow_recs - st.base + f * 10)
                  for f in range(glow_n)]
@@ -745,13 +1448,14 @@ def sprites():
         for g, bank in PALETTE_BLOCKS.values():
             sheets[g].palette_block(st, bank)
         banks = [(n, [None if e is None else
-                      shifted(sheets[e[0]].frame(st, *e[1:4], e[5] if len(e) > 5 else 0),
+                      shifted(sheets[e[0]].frame(st, *e[1:4], e[5] if len(e) > 5 else 0,
+                                                 e[6] if len(e) > 6 else (1, 1)),
                               e[4] if len(e) > 4 else 0)
                       for e in frames])
                  for n, frames in sets]
         glow = [sheets["candles"].image_part(st, glow_bank, img, dx, dy, GLOW_COLOURS,
                                              GLOW_FLIP)
-                for dx, dy, img in glow_imgs]
+                for dx, dy, img in glow_imgs] if "candles" in SPRITE_GROUPS else []
         return banks, glow
 
     # pass 1 lists each group's images, pass 2 measures them packed tallest
@@ -786,6 +1490,8 @@ def sprites():
             break
         sizes[short] += 1
     banks, glow = fill(sheets)
+    # parts drawn together from one point still meet (JOIN_GROUPS)
+    saturn_sprites.check_join_groups()
 
     path = os.path.join(OUT, "us/sprite_banks.json")
     sb = json.load(open(path))
@@ -805,7 +1511,14 @@ def sprites():
             f.write("    {.animSet = ANIMSET_OVL(3), .zPriority = 0x%02X, .unk5A = 0, .palette = 0,\n"
                     "     .drawFlags = ENTITY_DEFAULT, .blendMode = BLEND_NO, .flags = 0,\n"
                     "     .animFrames = g_ModBgBlockAnim%d},\n" % (z, v))
-        f.write("};\n// clang-format on\n")
+        f.write("};\n")
+        if scene_dx:
+            # (SCENE_SQUEEZE: src/garden/mod_scene_block.h)
+            f.write("// the Ultimate look: [0] the frames to add (the variants), then\n"
+                    "// variant n's shift to its place (0x7FFF: one look only)\n")
+            f.write("s16 g_ModSceneDx[] = {%d, %s};\n" % (len(decos), ", ".join(
+                str(scene_dx.get(v, 0x7FFF)) for v in range(len(decos)))))
+        f.write("// clang-format on\n")
 
     # the art blocks, then one graphics bank per context
     blocks = []  # (quadrant, array name, 4bpp pixels, contexts)
@@ -1083,6 +1796,11 @@ def stage_name_pixels():
     return bytes(img[y][x] | img[y][x + 1] << 4 for y in range(128) for x in range(0, 128, 2))
 
 
+# entities of our own per room, added after the Saturn's (rgdn_assets.py /
+# rprs_assets.py: the inverted castle's area name banners, inv_names.py)
+EXTRA_ENTITIES = {}
+
+
 def saturn_entities(room, ids):
     """The Saturn room's layout records whose entity id is in ids (Saturn id
     -> PSX enum name), as they are but for x (4/5)."""
@@ -1137,6 +1855,21 @@ def conv_slot(page, index):
     return sum(240 if p < 4 else 256 for p in range(page)) + (index >> 4) * 16 + (index & 15)
 
 
+# a list: repack() appends each background merge (tile, into, cost) to it
+MERGE_LOG = None
+# repack(): the most two tiles' mean colours may differ in hue (degrees,
+# where both have colour; the colour test measures brightness: dark purple
+# wall rock merged into the water area's dark red pillar tile passed it and
+# showed as a red square on the Hell Garden's back wall, 2026-12-04)
+HUE_MAX = 60
+# (tiles a hue test kept apart)
+HUE_KEPT = []
+# repack()'s merge cost: the weight of an error gathered in a row or column
+LINE_WEIGHT = 3
+# and of a texture lost or gained (a stone wall's grain for a flat tile)
+DETAIL_WEIGHT = 32
+
+
 def repack(td, n_tiles, conv_layers):
     graphics = open(os.path.join(WORK, "graphics.bin"), "rb").read()
     pal_raw = open(os.path.join(WORK, "palettes.bin"), "rb").read()
@@ -1188,14 +1921,79 @@ def repack(td, n_tiles, conv_layers):
             px_cache[t] = render(t)
         return px_cache[t]
 
+    # A merge's cost: the squared colour error summed over the pixels (a
+    # transparent / opaque mismatch counts as the largest), plus
+    # LINE_WEIGHT x how far that error gathers in one row or column beyond an
+    # even spread (the worst row's / column's share x 16 - the total): a
+    # shifted pipe, railing or edge puts it all in a line or two, which shows
+    # as a break; noise (foliage, the red sky's gradient) spreads it, which
+    # doesn't. Plus DETAIL_WEIGHT x the texture lost or gained (detail()): a
+    # stone wall's grain swapped for a flat tile. Integers (the builder's
+    # port sorts the same); logged in 1/256ths
+    detail_cache = {}
+
+    def detail(t):
+        # the tile's texture: its neighbouring pixels' squared colour
+        # differences (opaque pairs), across and down
+        if t not in detail_cache:
+            pix, d = px(t), 0
+            for k in range(256):
+                p = pix[k]
+                if p is None:
+                    continue
+                for n in ((k + 1) if k & 15 != 15 else None, (k + 16) if k < 240 else None):
+                    q = None if n is None else pix[n]
+                    if q is not None:
+                        d += (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2
+            detail_cache[t] = d
+        return detail_cache[t]
+
     def cost(a, b):
-        e = 0
-        for p, q in zip(px(a), px(b)):
+        col, row, tot = [0] * 16, [0] * 16, 0
+        for k, (p, q) in enumerate(zip(px(a), px(b))):
             if (p is None) != (q is None):
-                e += 3 * 255 * 255
+                e = 3 * 255 * 255
             elif p is not None:
-                e += (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2
-        return e / 256
+                e = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2
+            else:
+                continue
+            col[k & 15] += e
+            row[k >> 4] += e
+            tot += e
+        return (tot + LINE_WEIGHT * (max(max(col), max(row)) * 16 - tot) +
+                DETAIL_WEIGHT * abs(detail(a) - detail(b)))
+
+    def far(a, b):
+        # > 0: the tiles' colours differ visibly: a mean over their pixels
+        # (transparent as black) of the channels' mean difference above 24
+        tot = n = 0
+        for p, q in zip(px(a), px(b)):
+            if p is None and q is None:
+                continue
+            p = p or (0, 0, 0)
+            q = q or (0, 0, 0)
+            tot += abs(p[0] - q[0]) + abs(p[1] - q[1]) + abs(p[2] - q[2])
+            n += 1
+        return tot - 72 * n
+
+    def hue_far(a, b):
+        # the angle between the tiles' mean colours' chroma (their colour
+        # minus its grey), where both have some
+        ch = []
+        for t in (a, b):
+            acc, n = [0, 0, 0], 0
+            for p in px(t):
+                if p is not None:
+                    acc[0] += p[0]; acc[1] += p[1]; acc[2] += p[2]; n += 1
+            m = [v / max(1, n) for v in acc]
+            g = sum(m) / 3
+            ch.append([v - g for v in m])
+        na = math.sqrt(sum(v * v for v in ch[0]))
+        nb = math.sqrt(sum(v * v for v in ch[1]))
+        if na < 6 or nb < 6:
+            return False
+        cos = sum(x * y for x, y in zip(ch[0], ch[1])) / (na * nb)
+        return math.degrees(math.acos(max(-1.0, min(1.0, cos)))) > HUE_MAX
 
     def signature(t, shift):
         out = []
@@ -1213,39 +2011,60 @@ def repack(td, n_tiles, conv_layers):
                             acc[3] >> 2))
         return tuple(out)
 
+    # The candidates: each background tile paired with the most used tile
+    # (foreground first) of its group, grouped by coarse look (signature) at
+    # every level from fine (4) to coarse (8), its cheapest pairing kept; then
+    # merged cheapest first, all levels together, until the graphics fit (one
+    # level at a time, a fine level's every candidate went in before a cheaper
+    # coarse one was looked at: a shifted pipe over the red sky in both
+    # Gardens' room 1)
     merged_costs = []
     targets = set()  # tiles other tiles were merged into
-    shift = 4
-    while needed() > cap:
-        assert shift <= 8, "Garden tiles don't fit even merging coarsely"
+    best = {}
+    for shift in range(4, 9):
         buckets = {}
         for t in used:
-            if t not in remap:
-                buckets.setdefault(signature(t, shift), []).append(t)
-        cands = []
+            buckets.setdefault(signature(t, shift), []).append(t)
         for group in buckets.values():
             if len(group) < 2:
                 continue
             rep = max(group, key=lambda t: (t in fg, uses[t]))
             for a in group:
-                if a != rep and a not in fg:
+                # (never into a tile with a hole where this one has art:
+                # the mist behind the room showed through as red pinholes)
+                # (nor into a tile with under half or over twice its texture,
+                # or of visibly other colours: rock grain swapped for the
+                # flat dark tile showed as black squares on the Garden's
+                # back walls; an audit of every merged cell, 2026-11-29)
+                # (nor into a tile of another palette: dark purple wall rock
+                # merged into the water area's dark red pillar tile, near by
+                # the colour test as both are dark, showed as a red square
+                # on the Hell Garden's back wall, 2026-12-04)
+                if a != rep and a not in fg and a not in PINNED_TILES and not any(
+                        p is not None and q is None for p, q in zip(px(a), px(rep))) and \
+                        detail(rep) * 2 >= detail(a) and \
+                        detail(a) * 2 >= detail(rep) and far(a, rep) <= 0 and \
+                        not (hue_far(a, rep) and HUE_KEPT.append((a, rep)) is None):
                     # repeated tiles form patterns (the curtains under the
                     # bridge), so they weigh more than once per use
-                    cands.append((cost(a, rep) * uses[a] ** 2, a, rep))
-        cands.sort()
-        for c, a, rep in cands:
-            if needed() <= cap:
-                break
-            if a in remap or rep in remap or a in targets or refs[slot[a]] != 1:
-                continue      # keep graphics other tiles share; never chain
-            # (a target merged away in a later, coarser pass left the tiles
-            # merged into it pointing at a dropped, empty tile: holes in the
-            # background, e.g. a pipe junction in both Gardens' room 3)
-            remap[a] = rep
-            targets.add(rep)
-            refs[slot[a]] -= 1
-            merged_costs.append(c)
-        shift += 1
+                    c = cost(a, rep) * uses[a] ** 2  # (ints)
+                    if a not in best or c < best[a][0]:
+                        best[a] = (c, a, rep)
+    for c, a, rep in sorted(best.values()):
+        if needed() <= cap:
+            break
+        if a in remap or rep in remap or a in targets or refs[slot[a]] != 1:
+            continue      # keep graphics other tiles share; never chain
+        # (a target merged away later left the tiles merged into it pointing
+        # at a dropped, empty tile: holes in the background, e.g. a pipe
+        # junction in both Gardens' room 3)
+        remap[a] = rep
+        targets.add(rep)
+        refs[slot[a]] -= 1
+        merged_costs.append(c / 256)
+        if MERGE_LOG is not None:
+            MERGE_LOG.append((a, rep, c / 256))
+    assert needed() <= cap, "Garden tiles don't fit even merging coarsely (%d > %d)" % (needed(), cap)
     kept = sorted(t for t in used if t not in remap)
     for path, (part, tm) in layouts.items():
         new = [remap.get(t, t) for t in tm]
@@ -1520,5 +2339,60 @@ def backdrop(td, n_tiles, fte1, vram4):
     return n_tiles
 
 
+# Narrowing reviewed frame by frame with the 2026-12-18 (the
+# Garden's own run only: the other stages import this module, and a bank
+# number is an address in one stage's PRG)
+LEAPER_BANK, BREEDER_BANK, TREE_BANK = 0x060F82C8, 0x060FA7B8, 0x060F6DC4
+
+
+def narrowing():
+    ss = saturn_sprites
+    ss.COLUMN_PICK.add(LEAPER_BANK)
+    ss.RARE_PICK.add(LEAPER_BANK)
+    ss.SHAPE_BANKS.update((BREEDER_BANK, TREE_BANK))
+    # the Skeleton Breeder's head and jaw: the author's hand edits, as the
+    # Saturn columns kept and pixels taken from the Saturn image
+    # (per width: the image is stored once, at its widest, 13 (NW_MAX), so
+    # every frame shows the edit; 12 is only measured, in sprites()' pass 1)
+    ss.COLUMN_KEEP[BREEDER_BANK, 1] = {13: [0, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15],
+                                       12: None}
+    ss.PIXEL_FIX[BREEDER_BANK, 1] = [(5, 1, (4, 3))]
+    ss.COLUMN_KEEP[BREEDER_BANK, 2] = {7: [0, 1, 3, 4, 5, 6, 7], 6: None}  # (as image 1)
+    ss.PIXEL_FIX[BREEDER_BANK, 2] = [(3, 1, (3, 2)), (3, 2, (3, 2)), (4, 3, (3, 4))]
+    # frame 2's jaw sits a Saturn pixel nearer the head than the others'
+    ss.FRAME_DX[BREEDER_BANK, 2, 2] = 1
+    # and frame 11's, which also covered the eye's black pixel
+    ss.FRAME_DX[BREEDER_BANK, 11, 2] = 1
+    # its beast's death (frame 12) and debris (32-37) spin: a transparent
+    # border round their images, or the PSX samples the next image's edge (a
+    # slanted line and loose dots; player report 2026-12-21)
+    ss.PAD_IMAGES.update((BREEDER_BANK, i) for i in (1, 2, 3, 12, 13, 20, 47, 48, 49, 50, 51))
+    # the same past the border columns of the Leaper and the Tree's fruits
+    # (the whole Tree's would need a sixth quadrant: no room)
+    ss.GUARD_BANKS.add(LEAPER_BANK)
+    ss.GUARD_BANKS.update((TREE_BANK, i) for i in range(27, 42))
+    ss.GUARD_BANKS.update((TREE_BANK, i) for i in range(64, 77))  # its leaves
+    # the Tree's face in frames 3-4: the mirrored pick with Saturn column 29
+    # kept and 32 dropped, so the upper teeth are 3, 3, 3, 2 wide (the right
+    # gap a pixel right, as the author drew it)
+    ss.COLUMN_KEEP[TREE_BANK, 7] = [0, 1, 3, 4, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+                                    21, 23, 24, 25, 26, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38,
+                                    40, 41, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54]
+    # faces 18-20 (frames 12-14) have face 7's mouth: its columns keep their
+    # teeth gaps too (their own mirrored pick dropped Saturn column 30, a gap)
+    for face in (18, 19, 20):
+        ss.COLUMN_KEEP[TREE_BANK, face] = list(ss.COLUMN_KEEP[TREE_BANK, 7])
+    # its fruits (the growing fruit, frames 26-37): the shape method too
+    # (2026-12-19, after a week on the even sampling)
+    # the fruits and their caps sway (drawn rotated): a transparent border
+    # round each, or the PSX samples the next image's edge (a bar under
+    # them; player report 2026-12-19)
+    ss.PAD_IMAGES.update((TREE_BANK, i) for i in (27, 28, 29, 30, 31, 32, 33, 34, 35,
+                                                  36, 37, 38, 39, 40, 41))
+    # frame 8's right eye (drawn mirrored) centred in its narrowed socket
+    ss.FRAME_DX[TREE_BANK, 8, 16] = 2
+
+
 if __name__ == "__main__":
+    narrowing()
     main()

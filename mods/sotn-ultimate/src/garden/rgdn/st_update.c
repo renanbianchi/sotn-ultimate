@@ -80,8 +80,17 @@ void ModRgdnUpdate(void) {
     // the half-resolution mist over the whole screen
     prim->x0 = prim->x2 = 0;
     prim->x1 = prim->x3 = 256;
-    prim->y0 = prim->y1 = 0;
-    prim->y2 = prim->y3 = 240;
+    // (the inverted Garden's is rotated: its last 16 rows
+    // are flat, so with Screen "Full" the quad's bottom is drawn 16 lower and
+    // the art reaches the bottom; 2026-12-04)
+    {
+        s32 y = MOD_FULL_SCREEN() ? 16 : 0;
+
+        // (one edge moves: the quad still starts at the screen's top, or the
+        // black backdrop showed there, 2026-12-04)
+        prim->y0 = prim->y1 = 0;
+        prim->y2 = prim->y3 = 240 + y;
+    }
     prim->u0 = prim->u2 = 0;
     prim->u1 = prim->u3 = MOD_BACKDROP_W;
     prim->v0 = prim->v1 = 0;

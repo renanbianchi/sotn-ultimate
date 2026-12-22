@@ -17,7 +17,8 @@ void EntityEnemyBlood(Entity*);
 void EntityMessageBox(Entity*);
 void EntityDummy(Entity*);
 void EntityDummy(Entity*);
-void EntityBackgroundBlock(Entity*);
+void EntityModSceneBlock(
+    Entity*); // (EntityBackgroundBlock, ../mod_scene_block.h)
 void EntityLockCamera(Entity*);
 void EntityUnkId13(Entity*);
 void EntityExplosionVariants(Entity*);
@@ -77,8 +78,8 @@ PfnEntityUpdate EntityUpdates[] = {
     EntityMessageBox,
     EntityDummy,
     EntityDummy,
-    EntityBackgroundBlock, // unused
-    EntityLockCamera,      // unused? looks debugging stuff
+    EntityModSceneBlock,
+    EntityLockCamera, // unused? looks debugging stuff
     EntityUnkId13,
     EntityExplosionVariants,
     EntityGreyPuff,

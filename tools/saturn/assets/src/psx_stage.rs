@@ -335,14 +335,111 @@ pub fn render_layer(
     )?;
     let palette = decode_stream(map_data, stream(manifest, room, layer, Kind::Palette)?)?;
     let tilemap = decode_stream(map_data, stream(manifest, room, layer, Kind::Tilemap)?)?;
-    render_decoded_layer(
+    let map = column_table(room, layer)?;
+    render_decoded_layer_strips(
         &chars,
         &palette,
         &tilemap,
         scale_model,
         4,
+        map.as_ref(),
         &format!("room {room} layer {layer}"),
     )
+}
+
+/// How one layer is narrowed (SOTN_MOD_COLUMN_TABLE, see column_table).
+#[derive(Default)]
+struct PixelMap {
+    /// dropped column (0-4) per 20-px strip
+    strips: Option<Vec<u8>>,
+    /// per 16x16 output cell (row, column): the 4 of its 20 source columns dropped
+    cells: HashMap<(usize, usize), [usize; 4]>,
+    /// output pixel (y, x) <- source pixel (y, x), or cleared
+    pixels: Vec<((usize, usize), Option<(usize, usize)>)>,
+}
+
+/// SOTN_MOD_COLUMN_TABLE: text files (`:`-separated paths; `#` comments)
+/// saying how each layer is narrowed from 320 to 256 px (raster model):
+///   `room layer digits`   the column (0-4) each 20-px Saturn strip drops,
+///                         one digit per strip from the room's left; `.` or
+///                         a strip past the end keeps the default 4
+///   `cell room layer cy cx a b c d`  the 16x16 output cell (cy, cx) drops
+///                         source columns a-d (0-19) of its 20-px strip
+///   `px room layer y x sy sx`  output pixel (y, x) is source pixel (sy, sx);
+///                         `- -` makes it transparent
+/// Later lines win. (SOTN Ultimate: the Underground Garden, after
+/// Soldjermon's PS1-proportioned rip: mods/sotn-ultimate/tools/gdn_columns.txt
+/// and gdn_cells.txt hold only numbers, applied to the user's disc.)
+fn column_table(room: usize, layer: usize) -> Result<Option<PixelMap>> {
+    let Ok(paths) = std::env::var("SOTN_MOD_COLUMN_TABLE") else {
+        return Ok(None);
+    };
+    let mut map = PixelMap::default();
+    let mut any = false;
+    for path in paths.split(':').filter(|p| !p.is_empty()) {
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| Error::Format(format!("column table {path}: {e}")))?;
+        for (n, line) in text.lines().enumerate() {
+            let line = line.split('#').next().unwrap_or("").trim();
+            let parts: Vec<&str> = line.split_whitespace().collect();
+            if parts.is_empty() {
+                continue;
+            }
+            let bad = || Error::Format(format!("column table {path}:{}: bad line", n + 1));
+            let num = |s: &str| s.parse::<usize>().map_err(|_| bad());
+            let (kind, rest) = match parts[0] {
+                "cell" | "px" => (parts[0], &parts[1..]),
+                _ => ("strip", &parts[..]),
+            };
+            if rest.len() < 2 || num(rest[0])? != room || num(rest[1])? != layer {
+                continue;
+            }
+            any = true;
+            match kind {
+                "strip" => {
+                    let digits = rest.get(2).ok_or_else(bad)?;
+                    let mut out = Vec::with_capacity(digits.len());
+                    for c in digits.bytes() {
+                        out.push(match c {
+                            b'0'..=b'4' => c - b'0',
+                            b'.' => 4,
+                            _ => return Err(bad()),
+                        });
+                    }
+                    map.strips = Some(out);
+                }
+                "cell" => {
+                    if rest.len() != 8 {
+                        return Err(bad());
+                    }
+                    let mut d = [0usize; 4];
+                    for i in 0..4 {
+                        d[i] = num(rest[4 + i])?;
+                        if d[i] >= 20 {
+                            return Err(bad());
+                        }
+                    }
+                    d.sort_unstable();
+                    if d.windows(2).any(|w| w[0] == w[1]) {
+                        return Err(bad());
+                    }
+                    map.cells.insert((num(rest[2])?, num(rest[3])?), d);
+                }
+                _ => {
+                    if rest.len() != 6 {
+                        return Err(bad());
+                    }
+                    let src = if rest[4] == "-" {
+                        None
+                    } else {
+                        Some((num(rest[4])?, num(rest[5])?))
+                    };
+                    map.pixels.push(((num(rest[2])?, num(rest[3])?), src));
+                }
+            }
+        }
+    }
+    Ok(any.then_some(map))
 }
 
 pub fn render_layer_raster_phase(
@@ -379,6 +476,19 @@ fn render_decoded_layer(
     tilemap: &[u8],
     scale_model: ScaleModel,
     discarded_column: usize,
+    label: &str,
+) -> Result<Raster> {
+    render_decoded_layer_strips(chars, palette, tilemap, scale_model, discarded_column, None, label)
+}
+
+/// render_decoded_layer with, optionally, a PixelMap (see column_table)
+fn render_decoded_layer_strips(
+    chars: &[u8],
+    palette: &[u8],
+    tilemap: &[u8],
+    scale_model: ScaleModel,
+    discarded_column: usize,
+    map: Option<&PixelMap>,
     label: &str,
 ) -> Result<Raster> {
     let width = be_u16(&tilemap, 0, "tilemap width")? as usize;
@@ -440,13 +550,30 @@ fn render_decoded_layer(
         match scale_model {
             ScaleModel::Raster => {
                 for x in 0..output.width {
-                    let group = x / 4;
-                    let within = x % 4;
-                    let source_within = within + usize::from(within >= discarded_column);
+                    let source_x = match map.and_then(|m| m.cells.get(&(y / 16, x / 16))) {
+                        Some(dropped) => {
+                            let mut c = x % 16;
+                            for &d in dropped.iter() {
+                                if c >= d {
+                                    c += 1;
+                                }
+                            }
+                            x / 16 * 20 + c
+                        }
+                        None => {
+                            let group = x / 4;
+                            let within = x % 4;
+                            let dropped = map
+                                .and_then(|m| m.strips.as_ref())
+                                .and_then(|t| t.get(group / 4))
+                                .map_or(discarded_column, |&c| usize::from(c));
+                            group * 5 + within + usize::from(within >= dropped)
+                        }
+                    };
                     output.pixels[y * output.width + x] =
-                        source.pixels[y * source.width + group * 5 + source_within];
+                        source.pixels[y * source.width + source_x];
                     output.indices[y * output.width + x] =
-                        source.indices[y * source.width + group * 5 + source_within];
+                        source.indices[y * source.width + source_x];
                 }
             }
             ScaleModel::TileGroups => {
@@ -467,6 +594,27 @@ fn render_decoded_layer(
                     }
                 }
             }
+        }
+    }
+    if let Some(map) = map {
+        for &((y, x), src) in &map.pixels {
+            if y >= output.height || x >= output.width {
+                return Err(Error::Format(format!("{label}: pixel ({y}, {x}) is outside the layer")));
+            }
+            let (pixel, index) = match src {
+                Some((sy, sx)) if sy < source.height && sx < source.width => (
+                    source.pixels[sy * source.width + sx],
+                    source.indices[sy * source.width + sx],
+                ),
+                Some((sy, sx)) => {
+                    return Err(Error::Format(format!(
+                        "{label}: source pixel ({sy}, {sx}) is outside the layer"
+                    )))
+                }
+                None => (None, 0),
+            };
+            output.pixels[y * output.width + x] = pixel;
+            output.indices[y * output.width + x] = index;
         }
     }
     Ok(output)

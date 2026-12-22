@@ -242,10 +242,7 @@ static void BossInit(Entity* self, u16 frame, u16 enemy) {
     InitializeEntity(init); // step -> 1; keeps a nonzero zPriority
 }
 
-static bool BossFlagSet(void) {
-    return g_CastleFlags[0x100 + (MOD_GDN_BOSS_FLAG >> 3)] &
-           (1 << (MOD_GDN_BOSS_FLAG & 7));
-}
+static bool BossFlagSet(void) { return MOD_GDN_BOSS_BEATEN(); }
 
 // ---------------- Saturn 0x44: the fight controller ----------------
 void EntityModBossController(Entity* self) {

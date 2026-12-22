@@ -88,8 +88,9 @@ void EntityModCeilingWater(Entity* self) {
 // stored rotated here, mods/sotn-ultimate/tools/gdn_assets.py SHIMMER_FLIP),
 // opaque, at priority 0x9C. A strip past the screen's right is hidden, and once
 // one would start left of the screen it and the rest are; with the surface off
-// screen vertically nothing changes. Segment advances: the Saturn's 128 x 4
-// and 20 (0x060EE628) x4/5; each strip is drawn at its image's full width.
+// screen vertically all are (the Saturn left them as they were). Segment
+// advances: the Saturn's 128 x 4 and 20 (0x060EE628) x4/5; each strip is drawn
+// at its image's full width.
 #include "mod_shimmer.h"
 
 static const u8 g_ModShimmerAdvance[] = {102, 102, 102, 102, 16};
@@ -126,11 +127,19 @@ void EntityModCeilingShimmer(Entity* self) {
     }
     seg = g_ModShimmerSegs[self->pose == 3 ? 1 : self->pose];
     x = g_Tilemap.width - pool[0] - g_Tilemap.scrollX.i.hi;
-    y = g_Tilemap.height - pool[3] - g_Tilemap.scrollY.i.hi;
+    // (on the water's last 2 rows, as the Garden's lie on its first 2:
+    // just under it they showed 1-2 px below the water, 2026-12-04)
+    y = g_Tilemap.height - pool[3] - g_Tilemap.scrollY.i.hi - 2;
+    prim = &g_PrimBuf[self->primIndex];
     if ((u16)y > 239) {
+        // (the Saturn left them where they were; the bars hid them, but
+        // with Screen "Full" they stayed on the screen's top,
+        // 2026-12-04)
+        for (; prim; prim = prim->next) {
+            prim->drawMode = DRAW_HIDE;
+        }
         return;
     }
-    prim = &g_PrimBuf[self->primIndex];
     for (i = 0; prim; i++, prim = prim->next) {
         if (x < 0) {
             break;
